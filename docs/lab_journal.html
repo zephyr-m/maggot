@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ствол и отростки</title>
+<meta name="claude:search" content="Лабораторный журнал прототипа нейросети с явными правилами, авторами и весами доверия. Пять экспериментов от игрушечного мира до MiniGrid и Split-MNIST с графиками, таблицами результатов и выводами для спецификации. Тёмно-синяя страница в духе научного отчёта.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f8fb,#0a2540);--ink:light-dark(#0a2540,#eef6ff);--mut:light-dark(#3d5a78,#9fc3e3);--sky:light-dark(#1d6fb8,#8fd3ff);--pink:#ff5c8a;--card:light-dark(#ffffff,#0f3157);--line:light-dark(#d4e2ee,#1d4670)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.6 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.08;margin:0 0 .5em}h2{font-size:clamp(26px,4vw,38px);font-weight:300}h3{font-size:19px;font-weight:600;margin-top:1.2em}
+.w{max-width:1240px;margin:0 auto;padding:0 20px}section{padding:44px 0;border-top:1px solid var(--line)}
+p,li{max-width:70ch}a{color:var(--sky)}strong{color:var(--sky)}.pk{color:var(--pink);font-weight:600}
+img{width:100%;height:auto;border-radius:10px;background:#fff;display:block;margin:14px 0}
+table{border-collapse:collapse;width:100%;margin:14px 0;font-size:15px}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:600}
+code,pre{font-family:ui-monospace,Menlo,monospace;font-size:13.5px}pre{background:var(--card);padding:14px;border-radius:10px}
+pre,.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+
+<style>
+.hero{background:#0a2540;color:#eef6ff;padding:44px 0 30px}
+.hero h1{font-size:clamp(34px,6vw,54px);font-weight:300;letter-spacing:-.01em}
+.hero p{color:#9fc3e3;font-size:18px}
+.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:26px}
+.big div{background:#0f3157;border-radius:12px;padding:16px 18px}
+.big b{display:block;font-size:40px;font-weight:800;line-height:1;color:#8fd3ff}.big b.pk{color:#ff5c8a}
+.big span{color:#c7def2;font-size:14.5px}
+.nav{display:flex;gap:16px;padding:14px 0;white-space:nowrap}
+.nav a{color:#8fd3ff;text-decoration:none;font-size:15px}
+.hero img{background:#fff;margin-top:22px}
+</style>
+<header class="hero"><div class="w">
+<h1>Ствол и отростки: модель ловит устаревшего учителя и не забывает, что лава жжёт</h1>
+<p>Одна ночь, пять экспериментов, от игрушечного мира до стандартных MiniGrid и Split-MNIST. Два главных обещания спецификации подтвердились, и тесты нашли дыру в разделе об авторах.</p>
+<div class="big">
+<div><b class="pk">100% против 24%</b><span>угадывание «сгорит в лаве» после смены правил: наш агент против обычной сети</span></div>
+<div><b>0.05–0.3</b><span>доверие к учителю ровно в изменившихся правилах, в остальных около 0.9</span></div>
+<div><b>78% против 20%</b><span>Split-MNIST: ствол + память ситуаций против EWC/SI/LwF</span></div>
+</div>
+<img src="v4_organism.png" alt="Точность за всю жизнь в MiniGrid и адаптация после смены правил">
+<nav class="nav scroll"><a href="#v0">v0 авторы</a><a href="#v1">v1 забывание</a><a href="#v2">v2 ситуации</a><a href="#v3">v3 Split-MNIST</a><a href="#v4">v4 организм</a><a href="#spec">правки спеки</a><a href="#notes">новые мысли</a><a href="#boundary">граница</a><a href="#distinction">различение</a><a href="#stages">стадии</a><a href="#sleep">сон</a><a href="#open">открытое</a><a href="#refs">родня</a></nav>
+</div></header>
+
+<section id="idea"><div class="w">
+<h2>Идея в двух абзацах</h2>
+<p>У трансформера правила игры размазаны по весам вместе со знаниями, и поправить их нельзя. Здесь правила лежат явно: запись «ситуация, действие, исход, автор, вес». У каждого автора (физика, человек, книга, сама модель) есть вес доверия: сбылось его предсказание — вес растёт, не сбылось — падает. Физика побеждает всегда.</p>
+<p>Модель растёт как организм: в детстве ствол учит физику, потом появляются головы. Диалог в моменте ставит флаг «возможно, я ошиблась», а подсознание пакетно разбирает флаги во сне. Полная спецификация лежит в архиве, в папке <code>spec/</code>.</p>
+</div></section>
+
+<section id="v0"><div class="w">
+<h2>v0. Веса доверия сходятся к правде</h2>
+<p>Игрушечный мир, три автора с известной надёжностью, правила меняются посреди жизни.</p>
+<ul>
+<li>Веса сошлись точно: надёжный 0.95, лгун 0.5, специалист 0.95 только в своей игре. Когда надёжный начал врать, его вес упал до <strong>0.05</strong>, а в остальных играх остался прежним.</li>
+<li>Калибровка лучше, чем у MLP: ECE <strong>0.010</strong> против 0.019.</li>
+<li>Без сна модель после смены правил не восстанавливается (70%).</li>
+<li><span class="pk">Минус:</span> MLP адаптируется быстрее, за 14 шагов против 102.</li>
+</ul>
+<img src="v0_results.png" alt="v0: точность и веса доверия">
+</div></section>
+
+<section id="v1"><div class="w">
+<h2>v1. Явные правила не забываются, EWC забывает</h2>
+<p>30 игр идут по очереди, на втором круге у половины правила переворачиваются.</p>
+<table class="stack"><thead><tr><th>Метод</th><th>Все игры в конце</th><th>Перенос на новую игру</th></tr></thead><tbody>
+<tr><td>Правила + сон</td><td><strong>100%</strong></td><td>88%</td></tr><tr><td>MLP</td><td>51%</td><td>92%</td></tr><tr><td>Лучший EWC</td><td>59%</td><td>93%</td></tr></tbody></table>
+<p>EWC застревает в дилемме стабильности и пластичности: либо помнит, либо переучивается. Оговорка: таблица правил не мешает сама себе по построению.</p>
+<img src="v1_forgetting.png" alt="v1: забывание и адаптация">
+</div></section>
+
+<section id="v2"><div class="w">
+<h2>v2. Ствол сам находит 30 ситуаций из 30</h2>
+<p>Номера игры нет, на входе только шумный вектор. Память прототипов «ключ → правило» заводит новый ключ, когда пример далёк от всех известных, а стартовое мнение берёт у похожих соседей.</p>
+<ul><li>Точность в конце <strong>100%</strong> (MLP 51%, EWC 52–55%).</li><li>Перенос <strong>96%</strong>, лучше MLP (93%).</li><li><span class="pk">Оговорка:</span> вектор выдавался готовым, порог подобран руками.</li></ul>
+<img src="v2_keys.png" alt="v2: забывание и адаптация без номера игры">
+</div></section>
+
+<section id="v3"><div class="w">
+<h2>v3. Split-MNIST: идея держит, но Replay сильнее</h2>
+<p>Стандартный бенчмарк, сложный режим (номер этапа при тесте не даётся), соперники из Avalanche, 3 сида.</p>
+<table class="stack"><thead><tr><th>Метод</th><th>Точность, %</th></tr></thead><tbody>
+<tr><td>Cumulative (верхняя граница)</td><td>97.5</td></tr><tr><td>Replay-500</td><td>88.1</td></tr><tr><td>SLDA на том же стволе</td><td>82.0</td></tr><tr><td><strong>Ствол + память ситуаций</strong></td><td><strong>78.4</strong></td></tr><tr><td>NCM</td><td>41.7</td></tr><tr><td>EWC / SI / LwF / Naive</td><td>19.8</td></tr></tbody></table>
+<p><span class="pk">Минусы:</span> первые цифры почти забыты (33%, баг во взвешивании соседей). Памяти тратится примерно в 5 раз больше, чем у Replay. Замороженный ствол упирается в то, что видел в детстве.</p>
+<img src="v3_splitmnist.png" alt="v3: Split-MNIST">
+</div></section>
+
+<section id="v4"><div class="w">
+<h2>v4. Организм в MiniGrid: учитель пойман точечно</h2>
+<p>4 мира, сырое окно 7×7, предсказание исхода своего действия. Правила переключаются туда-обратно в двух мирах, а учитель всё время учит старому. Выбор игры устроен как процесс китайского ресторана (DP-mixture), доверие — иерархический Байес: автор → игра → правило.</p>
+<div class="scroll"><table><thead><tr><th></th><th>Наш</th><th>Без авторов</th><th>MLP</th><th>Replay-500</th></tr></thead><tbody>
+<tr><td>Тест, все миры</td><td>92.0</td><td>87.1</td><td>90.1</td><td>92.7</td></tr>
+<tr><td>«Сгорит в лаве»</td><td><strong>100</strong></td><td>92.2</td><td class="pk">24.1</td><td>95.2</td></tr>
+<tr><td>Затронутые сменой</td><td>43.1</td><td>26.0</td><td>65.6</td><td>48.4</td></tr>
+<tr><td>ECE</td><td>0.019</td><td>0.078</td><td>0.008</td><td>0.019</td></tr></tbody></table></div>
+<ul>
+<li>Доверие к учителю упало до 0.05–0.3 только в изменившихся правилах. Доверие по правилу работает лучше доверия по игре (43% против 40%).</li>
+<li>Обычная сеть после смены правил разучилась бояться лавы. Физику как автора никто не перебьёт.</li>
+<li><span class="pk">Минусы:</span> MLP перестраивается быстрее. Игр найдено около 9 вместо 4, чистота узнавания 79%.</li>
+<li>По пути исправлен баг самого теста: метрика смены правил сначала была разбавлена событиями, которых смена не касалась.</li>
+</ul>
+</div></section>
+
+<section id="spec"><div class="w">
+<h2>Что поменять в спецификации</h2>
+<ol>
+<li><strong>§4 Автор:</strong> вес автора считать по правилу и с учётом времени, иерархически (автор → игра → правило). Вес по игре не ловит устаревший авторитет.</li>
+<li><strong>§3 Слои:</strong> физика как неперебиваемый автор подтвердилась как защита самого опасного знания от забывания.</li>
+<li><strong>§3 Формат:</strong> вместо тензора правил запись (ситуация, действие, исход, автор, вес). Это работает и читается.</li>
+<li><strong>§5 Головы:</strong> общий ствол и маленькие головы сверху, плюс сеть значимости, которая переключает режимы по удивлению.</li>
+<li><strong>§8:</strong> ствол и метакогниция учатся после рождения. Решение принято.</li>
+<li><strong>§9 (новый):</strong> у правила есть условия рождения, а у автора цепочка источников. Ниже подробно.</li>
+</ol>
+</div></section>
+
+<section id="notes"><div class="w">
+<h2>Новые мысли: §9 спецификации</h2>
+<ul>
+<li><strong>Условия рождения правила.</strong> Вместо срока годности правило помнит, когда, в какой ситуации и от кого оно пришло. Сменилась ситуация — правило уходит на пересмотр во сне.</li>
+<li><strong>Знаний из вакуума не бывает.</strong> Плохая репутация снижает вес автора, но не выключает его. Изредка ему дают слово, чтобы он мог реабилитироваться. Репутация считается по темам.</li>
+<li><strong>Тысяча голосов — не тысяча авторов.</strong> Помечается цепочка источников: повторы одного источника не складываются, мнение через посредника ослабляется.</li>
+<li><strong>Конфликт — сигнал.</strong> Когда авторы противоречат друг другу, кто-то врёт, ошибается модель мира или не хватает переменной. В последнем случае ситуацию надо разделить, а не гасить спор весами.</li>
+<li><strong>Стратегия доверия выучивается</strong> как правило: в физике верить опыту, в законах источнику, во вкусе себе.</li>
+<li><strong>Детектор вранья</strong> (эпистемическая бдительность, Sperber) идёт поздней стадией, когда уже есть модель мира: проверять согласие с известным и мотив автора.</li>
+<li><strong>Организм, а не химера:</strong> всё — правило с автором и условиями рождения, которое проверяется опытом.</li>
+</ul>
+</div></section>
+
+<section id="boundary"><div class="w">
+<h2>§10. Граница: механизм в архитектуру, содержание нет</h2>
+<ol>
+<li><strong>Может ли это оказаться неправдой?</strong> Если да, это правило с автором. В архитектуре только то, что не говорит о мире.</li>
+<li><strong>Верно ли это в любом возможном мире?</strong> Да — архитектура.</li>
+<li><strong>Нужно ли это до первого опыта?</strong> Удивление, любопытство, рефлексы — архитектура.</li>
+</ol>
+<p>Физика спорная: она может ошибаться. В архитектуру идёт механизм почти безусловного доверия, а сама физика учится в детстве. <span class="pk">При сомнении не зашивать:</span> ошибку в правиле можно поправить, в архитектуре нельзя.</p>
+<p>Опоры: Sutton (The Bitter Lesson), Zador (генетическое бутылочное горлышко), Spelke (Core knowledge).</p>
+</div></section>
+
+<section id="distinction"><div class="w">
+<h2>§11. Различение — атом архитектуры</h2>
+<p>Различение есть у всего живого. Бактерия отличает «слаще, чем секунду назад», нейрон отличает «порог пройден или нет». На нём стоит вся спецификация: автор отличает источники, правило связывает «если A, то B», выбор игры отличает ситуации, конфликт мнений показывает, что различения не хватает. Главная дыра прототипа, дробление игр, — это сломанное различение.</p>
+<ul>
+<li><strong>На уровне элемента:</strong> predictive coding (Rao &amp; Ballard, 1999). Элемент выдаёт не значение, а разницу между ожиданием и увиденным. Сюда же латеральное торможение и contrastive learning (CPC, InfoNCE).</li>
+<li><strong>Тест Бейтсона:</strong> выглядят по-разному, а правила одинаковые — модель должна слить. Выглядят одинаково, а правила разные — модель должна разделить. Метрика: различает ли модель по последствиям, а не по внешности. Сейчас прототип валит оба пункта.</li>
+<li><strong>Опоры:</strong> Spencer-Brown (Laws of Form), Bateson («различие, которое создаёт различие»), Maturana, Luhmann, Дао дэ цзин (гл. 1).</li>
+</ul>
+</div></section>
+
+<section id="stages"><div class="w">
+<h2>§12. Стадии и вехи: тесты пишутся до кода</h2>
+<p>Случайными тестами дальше идти нельзя. Для каждой стадии заранее фиксируются тест, порог и соперник (предрегистрация, вехи развития как в Denver scale). На следующую стадию модель идёт, только когда закрыты все вехи текущей, на отложенных сидах. Порядок роста — снизу вверх: различение → ствол → правила → авторы → сон и головы.</p>
+<h3>1. Зачатие</h3>
+<p>Внешнего мира почти нет: модель учится на собственной спонтанной активности (как сетчатка плода, Shatz) и на приглушённом потоке простой физики. Формируются атом различения, ствол и первая голова, до рождения отпочковываются ещё две.</p>
+<ul>
+<li><strong>1.1 Привыкание и растормаживание:</strong> на постоянное молчит, на новое реагирует.</li>
+<li><strong>1.2 Тест Бейтсона:</strong> сливает внешне разное с одинаковыми последствиями, разделяет внешне одинаковое с разными.</li>
+<li><strong>1.3 Нарушение ожидания:</strong> удивление на невозможной сцене выше (IntPhys).</li>
+<li><strong>1.4 Калибровка:</strong> знает, где не уверена.</li>
+<li><strong>1.5 Почкование:</strong> у трёх голов разные функции на общем стволе, а не копии.</li>
+</ul>
+<h3>2. Рождение — переход, а не обучение с заморозкой</h3>
+<p>Короткое событие: вход становится полным, появляются новые каналы и внешние авторы, включаются собственный гомеостаз и мембрана.</p>
+<ul>
+<li><strong>2.1 Выжить при шоке:</strong> навыки из утробы не рушатся при смене мира.</li>
+<li><strong>2.2 Голос матери:</strong> узнаёт в полном потоке то, что знало по приглушённому (DeCasper &amp; Fifer, 1980).</li>
+<li><strong>2.3 Мембрана:</strong> подсознание отдаёт выводы наверх, метакогниция не правит их в моменте.</li>
+<li><strong>2.4 Первые авторы:</strong> человек с нейтральным доверием, физика уже высоко.</li>
+</ul>
+<h3>3. Обучение</h3>
+<ul>
+<li>Всё, что проверено ночью: забывание, устаревший учитель, лава, смена правил, калибровка.</li>
+<li>Из §9: тысяча повторяющих против десяти независимых, реабилитация автора, пересмотр правила при смене условий его рождения.</li>
+</ul>
+</div></section>
+
+<section id="sleep"><div class="w">
+<h2>§13. Сон: доза сна — смешивающая переменная</h2>
+<p>В прототипе сон шёл по таймеру с цифрами с потолка, и в v0 именно он тормозил адаптацию. <span class="pk">Часть «провалов» может быть недосыпом.</span> Доза сна указывается в каждом тесте наравне с сидом.</p>
+<h3>Что такое сон</h3>
+<p>Это состояние, в котором вход снаружи закрыт (как таламус перекрывает органы чувств), и система работает над своим материалом:</p>
+<ol>
+<li><strong>Повтор и закрепление:</strong> день переносится в долгую память (Complementary Learning Systems, sharp-wave ripples).</li>
+<li><strong>Перенормировка:</strong> за день связи растут, во сне все разом ужимаются, чтобы не терять контраст (Tononi &amp; Cirelli, SHY).</li>
+<li><strong>Уборка:</strong> вычистить мусорные правила и прототипы, сжать память (аналог глимфатической системы).</li>
+<li><strong>Сновидения:</strong> проверка правил на выдуманных сценах (generative replay, Shin 2017; Dreamer).</li>
+</ol>
+<h3>Сколько спать</h3>
+<p>Двухпроцессная модель Борбели. <strong>Процесс S — давление сна:</strong> накопленные флаги и удивление, переполненная память, рост весов. Спать, пока давление не сбросится, а не по часам. <strong>Процесс C — базовый ритм.</strong> Доза зависит от стадии: плод почти всё время спит, новорождённый 16–17 часов, взрослый около 8.</p>
+<h3>Вехи сна</h3>
+<ul>
+<li><strong>С1 Прирост без новых данных:</strong> после сна лучше, хотя ничего нового не видела (Walker, 2002).</li>
+<li><strong>С2 Кривая доза–ответ:</strong> один тест при разных дозах. Если результат зависит от дозы, вывод об архитектуре не делается.</li>
+<li><strong>С3 Давление сброшено:</strong> флаги и удивление после сна вернулись к норме.</li>
+<li><strong>С4 Нет вреда от пробуждения:</strong> сразу после сна не хуже, чем до.</li>
+</ul>
+</div></section>
+
+<section id="open"><div class="w">
+<h2>Что открыто</h2>
+<ul>
+<li><strong>Главный корень:</strong> ствол видит картинку, а не правила. Его нужно учить видеть мир так, чтобы правила предсказывались лучше всего. Тогда игра выделяется сама как набор одинаковых законов (latent cause inference, Gershman), а удивление появляется без таймера.</li>
+<li>Стабильная связь ствола с правилами, когда ствол растёт (сейчас ключи пересчитываются во сне по сохранённым образцам).</li>
+<li>Почкование голов (Net2Net), физика интуицией (V-JEPA, Physion, IntPhys).</li>
+<li>Язык как ещё одна игра ствола: ориентир TinyStories, внутри ствола RWKV или Mamba.</li>
+</ul>
+<h3>Как запустить</h3>
+<pre>pip install numpy matplotlib scikit-learn torch torchvision avalanche-lib minigrid scipy
+python experiments/organism.py 0 1 2 &amp;&amp; python experiments/report.py</pre>
+<p>Без видеокарты, весь набор считается на ноутбуке за 10–15 минут. Пути вывода в скриптах поменяйте на свои.</p>
+</div></section>
+
+<section id="refs"><div class="w">
+<h2>Родственные работы</h2>
+<p>WorldCoder, HtT, ∂ILP, Popper · Markov Logic Networks, PSL, Dung / ASPIC+ · Subjective Logic (Jøsang), Beta Reputation, TruthFinder · CLARION, LIDA, Complementary Learning Systems, Wake-sleep, Sleep-time compute · Net2Net, Progressive Nets · Memory Layers, Self-RAG · PLATO, IntPhys, V-JEPA 2 · Options framework, Soar · Neural Episodic Control, SLDA · Avalanche, MiniGrid · Daw 2005, Gershman.</p>
+</div></section>
+</body></html>
