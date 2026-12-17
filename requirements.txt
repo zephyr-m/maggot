@@ -1,0 +1,4 @@
+numpy
+matplotlib
+pymunk>=7.0
+pytest

@@ -13,6 +13,9 @@ experiments/
   bench_splitmnist.py    v3: стандартный бенчмарк Split-MNIST, соперники из Avalanche
   organism.py            v4: живой прототип целиком в MiniGrid
   report.py              графики и сводка для v4
+  physics_demo.py        демо 2D-утробы на Pymunk
+worlds/physics2d.py      утроба: 2D-мир с физикой (Pymunk), API как у Gym
+tests/                   pytest на физику мира
 results/                 png и json по каждой версии
 docs/lab_journal.html    лабораторный журнал (HTML-отчёт по всем экспериментам)
 ```
@@ -20,11 +23,13 @@ docs/lab_journal.html    лабораторный журнал (HTML-отчёт 
 ## Как запустить
 
 ```
-pip install numpy matplotlib scikit-learn torch torchvision avalanche-lib minigrid scipy
+pip install numpy matplotlib scikit-learn torch torchvision avalanche-lib minigrid scipy pymunk
 python experiments/trunk_v0.py            # ~1 мин
 python experiments/trunk_v1_forgetting.py # ~15 с
 python experiments/trunk_v2_keys.py       # ~15 с
 python experiments/bench_splitmnist.py    # ~6 мин на CPU, скачает MNIST
+python experiments/physics_demo.py       # ~5 с, утроба на Pymunk
+python -m pytest tests                  # ~1 с
 python experiments/organism.py 0 1 2      # ~3.5 мин, потом python experiments/report.py
 ```
 
