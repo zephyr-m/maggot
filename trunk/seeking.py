@@ -31,7 +31,7 @@ import numpy as np
 
 class Seeking:
     def __init__(self, tau, window=16, boredom=0.9, scale=0.1):
-        """tau — медиана ошибки ствола в утробе; window — окно прогресса (кадров);
+        """tau — τ ствола (Trunk.tau) на отложенной утробе; window — окно прогресса (кадров);
         boredom — затухание средней ценности для влечения; scale — ценность, при которой
         влечение падает в e раз."""
         self.tau, self.window, self.boredom, self.scale = float(tau), window, boredom, scale
@@ -72,17 +72,3 @@ class Seeking:
     def interest(self):
         """Регион с наибольшим прогрессом обучения (None, если регионов нет)."""
         return max(self.lp, key=self.lp.get) if self.lp else None
-
-
-def womb_tau(trunk, clips):
-    """τ — медиана ошибки ожидания ствола на клипах (без обучения)."""
-    was, trunk.learning = trunk.learning, False
-    try:
-        errs = []
-        for c in clips:
-            trunk.reset()
-            errs += [trunk.step(f) for f in c][1:]
-        return float(np.median(errs))
-    finally:
-        trunk.learning = was
-        trunk.reset()

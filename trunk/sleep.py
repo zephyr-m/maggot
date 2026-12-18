@@ -29,6 +29,7 @@ import numpy as np
 
 from milestones import stimuli
 from trunk import Trunk, womb
+from trunk.trunk import CONTEXT
 
 BASE_EPOCHS = 20
 RESOLVE_TOL = 0.01  # флаг снимается, если за эпоху повтора удивление упало меньше чем на 1%
@@ -69,34 +70,21 @@ class SleepingTrunk:
         self.day = day_clips(20_000 + seed, n_day)
         self.heldout = day_clips(30_000 + seed, n_heldout)
         self.rng = np.random.default_rng(seed)
-        # τ фиксируется до дня: медиана медленной ошибки на кадрах нового мира
-        self.tau = float(np.median(self._errors(self.day, fast=False)))
+        # τ фиксируется до дня: та же τ ствола, измеренная медленным ожиданием на мире дня
+        self.tau = trunk.tau(self.day, slow=True)
         self.buffer, self.flags = [], np.zeros(0, bool)
 
     # ---------- измерения ----------
-    def _errors(self, clips, fast=True):
-        t = self.t
-        was, t.learning = t.learning, False
-        saved = t.fast.K, t.fast.V
-        if not fast:
-            t.fast.clear()
-        try:
-            out = []
-            for c in clips:
-                t.reset()
-                out += [t.step(f) for f in c][2:]
-            return np.array(out)
-        finally:
-            t.fast.K, t.fast.V = saved
-            t.learning = was
-            t.reset()
+    def _errors(self, clips, slow=False):
+        """Ошибки на кадрах с полным контекстом по всем клипам."""
+        return np.concatenate([self.t.errors(c, slow)[CONTEXT:] for c in clips])
 
     def accuracy(self, split):
         clips = self.day if split == "day" else self.heldout
         return float(np.mean(self._errors(clips) < self.tau) * 100)
 
     def _surprise(self):
-        return np.maximum(0.0, self._errors(self.buffer, fast=False) / self.tau - 1.0)
+        return np.maximum(0.0, self._errors(self.buffer, slow=True) / self.tau - 1.0)
 
     def pressure(self):
         """Неразобранные флаги, каждый с силой своего удивления."""

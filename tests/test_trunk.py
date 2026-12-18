@@ -77,12 +77,10 @@ def test_protocol():
 
 def test_trunk_predicts_better_than_copylast():
     t = trained(SEED)
-    t.learning = False
     clips = womb.womb_clips(SEED + 500, n_env=20, n_events=40, n_drift=20, n_waves=20)
     ours, last = [], []
     for c in clips:
-        t.reset()
-        ours += [t.step(f) for f in c][2:]
+        ours += list(t.errors(c)[2:])
         last += [np.mean((c[i] - c[i - 1]) ** 2) for i in range(2, len(c))]
     assert np.mean(ours) < 0.9 * np.mean(last)
 
@@ -148,3 +146,27 @@ def test_1_4_on_heldout_seeds():
 def test_trunk_passes_on_heldout_seeds(check, kw):
     r = suite.run(check, **kw)
     assert r.passed, (str(r), r.details["per_criterion"])
+
+
+def test_frozen_is_the_only_way_to_look():
+    """ZEP-35: frozen() не меняет ни медленные веса, ни быструю память, возвращает learning;
+    slow=True смотрит без быстрой памяти; τ — одна и та же у головы и ствола."""
+    t = Trunk(3)
+    t.fit(womb.womb_clips(3, n_env=10, n_events=20, n_drift=10, n_waves=10), space_epochs=2, time_epochs=2)
+    clip = womb.womb_clips(4, n_env=0, n_events=1, n_drift=0, n_waves=0)[0]
+    for f in clip:  # день: учится только быстрая память
+        t.step(f)
+    t.reset()
+    before = [a.copy() for a in (t.space.W, t.where.W, *t.time.p.values(), t.fast.K, t.fast.V)]
+    t.learning = True
+    fast_err = t.errors(clip)
+    slow_err = t.errors(clip, slow=True)
+    after = (t.space.W, t.where.W, *t.time.p.values(), t.fast.K, t.fast.V)
+    assert all(np.array_equal(a, b) for a, b in zip(before, after, strict=True))
+    assert t.learning and not t.rs
+    assert fast_err[2:].mean() < slow_err[2:].mean()  # быстрая память помнит клип
+    clips = womb.womb_clips(5, n_env=4, n_events=4, n_drift=4, n_waves=4)
+    head = ConfidenceHead().fit(t, clips)
+    from trunk.head import collect
+
+    assert head.tau == float(np.median(collect(t, clips)[1])) == t.tau(clips)

@@ -64,17 +64,12 @@ def probe_sets(seed, n_per_class=60):
 def rollout(trunk, clip, k_imag=K_IMAG):
     """Ствол видит clip, потом k_imag шагов кормит себя своим же ожиданием кадра.
     Возвращает последнее состояние. Ствол не учится."""
-    was, trunk.learning = trunk.learning, False
-    try:
-        trunk.reset()
+    with trunk.frozen():
         for f in clip:
             trunk.step(f)
         for _ in range(k_imag):
             trunk.step(trunk.predict()[0])
         return trunk.rs[-1].copy()
-    finally:
-        trunk.learning = was
-        trunk.reset()
 
 
 def features(trunk, clip):

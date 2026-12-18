@@ -53,17 +53,6 @@ def fingerprint(trunk):
     return h.hexdigest()
 
 
-def _errors(trunk, clip):
-    was, trunk.learning = trunk.learning, False
-    try:
-        trunk.reset()
-        e = np.array([trunk.step(f) for f in clip])
-    finally:
-        trunk.learning = was
-        trunk.reset()
-    return e
-
-
 def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30):
     """Все стимулы одного обследования (одни и те же для всех недель)."""
     rng = np.random.default_rng(80_000 + seed)
@@ -80,11 +69,11 @@ def scan(trunk, sets):
         feat = rollout if kind == "rollout" else features
         X = np.array([feat(trunk, c) for c in clips])
         out["probes"][name] = ridge_probe(X, y, k)
-    out["pred_err"] = float(np.mean([_errors(trunk, c)[1:].mean() for c in sets["heldout"]]))
+    out["pred_err"] = float(np.mean([trunk.errors(c)[1:].mean() for c in sets["heldout"]]))
     imp, pos = [], []
     for a, b, ev in sets["voe"]:
-        pos.append(_errors(trunk, a)[ev : ev + 2].mean())
-        imp.append(_errors(trunk, b)[ev : ev + 2].mean())
+        pos.append(trunk.errors(a)[ev : ev + 2].mean())
+        imp.append(trunk.errors(b)[ev : ev + 2].mean())
     out["surprise"] = float(np.mean(imp) / (np.mean(pos) + 1e-12))
     return out
 

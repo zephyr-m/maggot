@@ -14,20 +14,18 @@ import numpy as np
 from scipy.optimize import minimize
 
 from trunk import womb
+from trunk.trunk import CONTEXT
 
 
 def rollout(trunk, clip):
-    """Пройти клип без обучения. Для каждого t ≥ 2 вернуть (признаки до кадра t, ошибка на t, e_{t−1})."""
-    was, trunk.learning = trunk.learning, False
-    try:
-        trunk.reset()
-        feats, errs, prev = [], [], []
-        e_hist = []
-        body = womb.body_of(clip)
+    """Пройти клип без обучения. Для каждого t ≥ CONTEXT вернуть (признаки до кадра t, ошибка на t, e_{t−1})."""
+    feats, errs, prev, e_hist = [], [], [], []
+    body = womb.body_of(clip)
+    with trunk.frozen():
         for t, f in enumerate(clip):
-            if t >= 2:
+            if t >= CONTEXT:
                 r1, r0 = trunk.rs[-1], trunk.rs[-2]
-                _, _z, h = trunk._expect_r(r1, r0, body[t, : womb.N_CMD])
+                _, h = trunk.expectation(body[t, : womb.N_CMD])
                 le = np.log(np.array(e_hist[-2:]) + 1e-6)
                 feats.append(
                     np.concatenate([h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)]])
@@ -35,12 +33,9 @@ def rollout(trunk, clip):
                 prev.append(e_hist[-1])
             e = trunk.step(f, body[t])
             e_hist.append(e)
-            if t >= 2:
+            if t >= CONTEXT:
                 errs.append(e)
-        return np.array(feats), np.array(errs), np.array(prev)
-    finally:
-        trunk.learning = was
-        trunk.reset()
+    return np.array(feats), np.array(errs), np.array(prev)
 
 
 def collect(trunk, clips):
@@ -54,7 +49,7 @@ class ConfidenceHead:
 
     def fit(self, trunk, clips):
         X, E, _ = collect(trunk, clips)
-        self.tau = float(np.median(E))
+        self.tau = trunk.tau(clips)  # то же, что медиана E: одно определение τ на весь ствол
         y = (self.tau > E).astype(float)
         self.mu, self.sd = X.mean(0), X.std(0) + 1e-8
         Z = np.c_[(X - self.mu) / self.sd, np.ones(len(X))]
