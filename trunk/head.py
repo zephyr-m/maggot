@@ -9,6 +9,7 @@ p = P(ошибка предсказания следующего кадра < τ
 Соперник для вехи 1.4 (та же сеть без головы): «сырой» логит log τ − log e_t —
 «следующая ошибка будет как последняя»; к нему применяется temperature scaling.
 """
+
 import numpy as np
 from scipy.optimize import minimize
 
@@ -25,10 +26,11 @@ def rollout(trunk, clip):
         for t, f in enumerate(clip):
             if t >= 2:
                 r1, r0 = trunk.rs[-1], trunk.rs[-2]
-                _, z, h = trunk._expect_r(r1, r0)
+                _, _z, h = trunk._expect_r(r1, r0)
                 le = np.log(np.array(e_hist[-2:]) + 1e-6)
-                feats.append(np.concatenate([h, r1, r1 - r0, le,
-                                             [np.linalg.norm(r1 - r0), np.linalg.norm(r1)]]))
+                feats.append(
+                    np.concatenate([h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)]])
+                )
                 prev.append(e_hist[-1])
             e = trunk.step(f)
             e_hist.append(e)
@@ -41,7 +43,7 @@ def rollout(trunk, clip):
 
 
 def collect(trunk, clips):
-    F, E, P = zip(*(rollout(trunk, c) for c in clips))
+    F, E, P = zip(*(rollout(trunk, c) for c in clips), strict=False)
     return np.concatenate(F), np.concatenate(E), np.concatenate(P)
 
 
@@ -52,7 +54,7 @@ class ConfidenceHead:
     def fit(self, trunk, clips):
         X, E, _ = collect(trunk, clips)
         self.tau = float(np.median(E))
-        y = (E < self.tau).astype(float)
+        y = (self.tau > E).astype(float)
         self.mu, self.sd = X.mean(0), X.std(0) + 1e-8
         Z = np.c_[(X - self.mu) / self.sd, np.ones(len(X))]
 

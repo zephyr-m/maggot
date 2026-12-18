@@ -6,10 +6,12 @@
   auc − AUC(пиксели) ≥ 0,15
   auc − AUC(автоэнкодер) ≥ 0,05
 """
+
 import numpy as np
 
 from baselines.rivals import PCAAutoencoder, PixelEmbed
-from milestones import stimuli, thresholds as T
+from milestones import stimuli
+from milestones import thresholds as T
 from milestones.metrics import auc
 from milestones.seeds import Criterion, check_single
 

@@ -1,4 +1,5 @@
 """Метрики для вех: AUC, ECE, temperature scaling, линейная CKA."""
+
 import numpy as np
 from scipy.optimize import minimize_scalar
 from scipy.stats import rankdata

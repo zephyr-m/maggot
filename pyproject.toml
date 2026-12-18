@@ -17,3 +17,77 @@ min-similarity-lines = 5
 ignore-imports = true
 ignore-comments = true
 ignore-docstrings = true
+
+# ---------- Стиль «один путь» (Дзен Python: «должен быть один — и желательно только один — очевидный способ») ----------
+# Один форматтер: ruff format (Black-совместимый). Black не ставим.
+# Ruff со строгим набором: где у Python два способа сделать одно и то же, правило оставляет один.
+
+[tool.ruff]
+line-length = 110
+target-version = "py312"
+# Архив ночи 17.12 (v0–v4) заморожен и не правится (ZEP-39).
+extend-exclude = ["experiments/trunk_v0.py", "experiments/trunk_v1_forgetting.py", "experiments/trunk_v2_keys.py",
+                  "experiments/bench_splitmnist.py", "experiments/organism.py", "experiments/report.py"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W", "F",  # pycodestyle, pyflakes
+    "I",            # один порядок импортов
+    "UP",           # одна (современная) форма синтаксиса
+    "B",            # bugbear
+    "SIM", "C4", "PIE", "RET", "FURB", "PERF",  # одна, самая прямая конструкция
+    "PTH",          # пути только через pathlib, не os.path
+    "PL",           # pylint
+    "N",            # имена
+    "ISC", "Q",     # строки: одни кавычки, без неявной склейки
+    "TID",          # импорты только абсолютные
+    "ERA",          # без закомментированного кода
+    "RUF",
+]
+ignore = [
+    # Принцип, не долг:
+    "RUF001", "RUF002", "RUF003",   # кириллица и математические знаки в тексте — намеренно
+    "N803", "N806", "N812",         # математическая нотация: X, W, Z, T (thresholds as T)
+    "PLR2004",                      # числа-пороги исследования живут в коде и в thresholds.py
+    "PLR0911", "PLR0912", "PLR0913", "PLR0915", "PLR0917",  # сложность — не вопрос стиля
+    "E501",                         # длину строк держит форматтер
+    "ISC001",                       # конфликтует с форматтером
+]
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.format]
+quote-style = "double"
+# Пороги вех заморожены хешем (test_thresholds_frozen, пререгистрация): файл меняется только
+# отдельным коммитом с причиной, форматтер его не трогает.
+exclude = ["milestones/thresholds.py"]
+
+[tool.ruff.lint.per-file-ignores]
+# ZEP-41: старый код до включения стиля «один путь». Закрывая задачу, убери строки. Новые файлы — без исключений.
+"baselines/sb3_womb.py" = ["B023", "PLC0415", "PTH103", "PTH118", "PTH120", "PTH123"]
+"baselines/toys.py" = ["PLW2901"]
+"experiments/physics_demo.py" = ["PTH100", "PTH118", "PTH120"]
+"experiments/trunk_stage1.py" = ["PTH118", "PTH120", "PTH123"]
+"experiments/ultrasound.py" = ["PLC0415", "PTH118", "PTH120", "PTH123"]
+"kaggle/run_kaggle.py" = ["PLW1510", "PTH110", "PTH112", "PTH118", "PTH119", "PTH207"]
+"milestones/seeds.py" = ["PLC0415", "PLW2901"]
+"runs/checkpoint.py" = ["PTH100", "PTH103", "PTH105", "PTH110", "PTH120", "PTH123"]
+"runs/config.py" = ["PTH100", "PTH120", "PTH123", "SIM115"]
+"runs/journal.py" = ["PTH100", "PTH103", "PTH110", "PTH120", "PTH123"]
+"runs/run.py" = ["B023", "PLC0415", "PTH100", "PTH118", "PTH120", "PTH123", "SIM115"]
+"tests/conftest.py" = ["PTH118", "PTH120"]
+"tests/test_mental_age.py" = ["E731"]
+"tests/test_milestone_tools.py" = ["PTH118", "PTH120", "PTH123"]
+"tests/test_physics2d.py" = ["PTH118", "PTH120"]
+"tests/test_prereg.py" = ["PLC0415", "PTH118", "PTH120", "PTH123", "PTH207", "SIM115"]
+"tests/test_runs.py" = ["PLC0415", "PTH118", "PTH120"]
+"tests/test_sb3_baselines.py" = ["PLC0415"]
+"tests/test_seeking.py" = ["E731"]
+"tests/test_sleep_trunk.py" = ["PLC0415"]
+"tests/test_trunk.py" = ["PLC0415"]
+"tests/test_womb_env.py" = ["PLC0415"]
+"trunk/sleep.py" = ["PLW2901"]
+"trunk/trunk.py" = ["B007"]
+"worlds/physics2d.py" = ["PLC0415"]
+"worlds/womb_env.py" = ["RET503", "RUF012"]

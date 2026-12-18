@@ -141,8 +141,9 @@ WorldCoder, Hypotheses-to-Theories (HtT), ∂ILP, Popper · Markov Logic Network
 - **Слои** ([import-linter](https://github.com/seddonym/import-linter), `.importlinter`): worlds ← trunk ← baselines ← milestones ← ultrasound ← runs. Нижний слой не импортирует верхний.
 - **Копии** (pylint `duplicate-code`, `pyproject.toml`): 5+ одинаковых строк в двух местах живого кода.
 - **Мёртвый код** ([vulture](https://github.com/jendrikseipp/vulture), `vulture_whitelist.py`).
+- **Стиль «один путь»** ([Ruff](https://docs.astral.sh/ruff/), `pyproject.toml`): на каждое действие одна конструкция (Дзен Python). Строгий набор правил (pathlib вместо os.path, один порядок импортов, одна форма синтаксиса, без закомментированного кода) и один форматтер `ruff format`. Black не ставим. Старый код в исключениях с пометкой ZEP-41; `milestones/thresholds.py` форматтер не трогает (хеш порогов).
 
-Известные дыры из аудита 18.12 записаны исключениями со ссылкой на задачу (ZEP-34, ZEP-38, ZEP-39, ZEP-40). Новое исключение — только вместе с задачей; закрывая задачу, убери её строки. Локально: `pip install -r requirements-lint.txt`, затем `PYTHONPATH=. lint-imports`, `python -m vulture`, `pylint worlds trunk baselines milestones ultrasound runs`.
+Известные дыры из аудита 18.12 записаны исключениями со ссылкой на задачу (ZEP-34, ZEP-38, ZEP-39, ZEP-40, ZEP-41). Новое исключение — только вместе с задачей; закрывая задачу, убери её строки. Локально: `pip install -r requirements-lint.txt`, затем `ruff format . && ruff check .`, `PYTHONPATH=. lint-imports`, `python -m vulture`, `pylint worlds trunk baselines milestones ultrasound runs`.
 
 ## Тесты вех (стадия 1)
 

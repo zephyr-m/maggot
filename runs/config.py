@@ -4,6 +4,7 @@
 сама; если git недоступен (например, Kaggle без .git), её нужно передать в конфиге
 или в переменной окружения MAGGOT_GIT_HASH. Незакоммиченные правки отмечаются «+dirty».
 """
+
 import json
 import os
 import subprocess
@@ -22,10 +23,16 @@ def git_hash(root=ROOT):
     if env:
         return env
     try:
-        h = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True,
-                           text=True, check=True).stdout.strip()
-        dirty = subprocess.run(["git", "status", "--porcelain", "--untracked-files=no"], cwd=root,
-                               capture_output=True, text=True, check=True).stdout.strip()
+        h = subprocess.run(
+            ["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=root,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
         return h + ("+dirty" if dirty else "")
     except (OSError, subprocess.CalledProcessError):
         return None
@@ -34,8 +41,8 @@ def git_hash(root=ROOT):
 @dataclass
 class RunConfig:
     name: str
-    experiment: str              # что гонять: stage1 | v4
-    seed: object                 # int или список сидов
+    experiment: str  # что гонять: stage1 | v4
+    seed: object  # int или список сидов
     sleep_dose: float
     stage: int
     git_hash: str
@@ -61,6 +68,12 @@ def load(path_or_dict):
     extra = set(raw) - known
     if extra:
         raise ConfigError(f"неизвестные поля {sorted(extra)}")
-    return RunConfig(name=raw.get("name", "run"), experiment=raw.get("experiment", "stage1"),
-                     seed=raw["seed"], sleep_dose=float(raw["sleep_dose"]), stage=int(raw["stage"]),
-                     git_hash=raw["git_hash"], params=raw.get("params", {}))
+    return RunConfig(
+        name=raw.get("name", "run"),
+        experiment=raw.get("experiment", "stage1"),
+        seed=raw["seed"],
+        sleep_dose=float(raw["sleep_dose"]),
+        stage=int(raw["stage"]),
+        git_hash=raw["git_hash"],
+        params=raw.get("params", {}),
+    )

@@ -1,9 +1,11 @@
 """Сон ствола (1.F, ZEP-15) на вехах сна С1–С4 (ZEP-16)."""
+
 import copy
 
 import pytest
 
-from milestones import m1_3_violation as m13, sleep
+from milestones import m1_3_violation as m13
+from milestones import sleep
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk.sleep import make_sleeper
 
@@ -35,7 +37,9 @@ def test_sleep_keeps_womb_skills():
 @pytest.mark.slow
 def test_sleep_suite_on_heldout_seeds():
     res = sleep.run_suite(make_sleeper)
-    assert all(r.passed for r in res.values()), {k: (str(v), v.details["per_criterion"]) for k, v in res.items()}
+    assert all(r.passed for r in res.values()), {
+        k: (str(v), v.details["per_criterion"]) for k, v in res.items()
+    }
 
 
 def test_dreams_reduce_forgetting():

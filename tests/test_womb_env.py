@@ -33,7 +33,7 @@ def test_reach_rewards_success():
     env.reset(seed=0)
     env.target_x = 0.7
     for _ in range(200):
-        _, r, term, trunc, _ = env.step(2)
+        _, r, term, _trunc, _ = env.step(2)
         if term:
             break
     assert term and r == 1.0
@@ -42,6 +42,7 @@ def test_reach_rewards_success():
 def test_spontaneous_waves():
     """Волны идут одна за другой, между ними есть тихие кадры (рефрактерный период)."""
     from worlds.waves import wave_clip
+
     c = wave_clip(np.random.default_rng(0), n_frames=80)
     assert c.shape == (80, 16, 16) and c.dtype == np.float32
     loud = c.reshape(80, -1).max(1) > 0.3

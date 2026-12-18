@@ -1,4 +1,5 @@
 """Базовая ценность SEEKING (ZEP-23): любопытство из ошибки ствола, без внешней награды."""
+
 import copy
 
 import numpy as np
@@ -60,16 +61,16 @@ def test_trunk_habituates_and_wonders():
     clip = stimuli.habituation_clip(rng, n_frames=16)
     sk = Seeking(tau)
     first = None
-    for rep in range(6):
+    for _rep in range(6):
         t.reset()
-        t.step(clip[0])                              # первый кадр без контекста не считается
+        t.step(clip[0])  # первый кадр без контекста не считается
         out = [sk.observe(t.step(f), "same") for f in clip[1:]]
         if first is None:
             first = np.mean([o["surprise"] for o in out])
     assert np.mean([o["surprise"] for o in out]) < 0.1 * first
     assert out[-1]["value"] < 0.05 and out[-1]["drive"] > 0.5
 
-    possible, impossible, ev = stimuli.voe_pair("vanish", rng)
+    _possible, impossible, ev = stimuli.voe_pair("vanish", rng)
     t.learning = False
     t.reset()
     seen = [sk.observe(t.step(f), "vanish") for f in impossible][ev:]

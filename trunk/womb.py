@@ -5,6 +5,7 @@
   * возможные события (невозможного в утробе нет);
   * спонтанная активность: волны сетчатки (worlds/waves.py) и медленно плывущие пятна.
 """
+
 import gymnasium as gym
 import numpy as np
 
@@ -39,5 +40,9 @@ def drift_clips(rng, n, length=16):
 def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150):
     """Весь опыт утробы для одного сида (сиды утробы не пересекаются с тестовыми стимулами)."""
     rng = np.random.default_rng(10_000 + seed)
-    return (womb_env_clips(rng, n_env) + stimuli.voe_possible_clips(rng, n_events)
-            + drift_clips(rng, n_drift) + wave_clips(rng, n_waves))
+    return (
+        womb_env_clips(rng, n_env)
+        + stimuli.voe_possible_clips(rng, n_events)
+        + drift_clips(rng, n_drift)
+        + wave_clips(rng, n_waves)
+    )

@@ -7,6 +7,7 @@
 Сессия рвётся ~ через 12 часов: подключите вывод прошлой версии ноутбука как входные
 данные (Add data → Notebook output), и прогон продолжится с чекпоинта, а не с нуля.
 """
+
 import glob
 import os
 import shutil
@@ -21,10 +22,12 @@ OUT = "/kaggle/working"
 src = "/kaggle/temp/maggot"
 if not os.path.isdir(src):
     subprocess.run(["git", "clone", "--depth", "50", "--branch", REF, REPO, src], check=True)
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", os.path.join(src, "requirements.txt")], check=True)
+subprocess.run(
+    [sys.executable, "-m", "pip", "install", "-q", "-r", os.path.join(src, "requirements.txt")], check=True
+)
 for ck in glob.glob("/kaggle/input/*/*.ckpt") + glob.glob("/kaggle/input/*/journal.csv"):
     dst = os.path.join(OUT, os.path.basename(ck))
     if not os.path.exists(dst):
-        shutil.copy(ck, dst)                       # продолжение с прошлой сессии
+        shutil.copy(ck, dst)  # продолжение с прошлой сессии
         print("resume from", ck)
 sys.exit(subprocess.run([sys.executable, "-m", "runs.run", CONFIG, "--out", OUT], cwd=src).returncode)

@@ -4,13 +4,32 @@
 игрушечный эталон проходит каждую веху (порог достижим), а соперник
 не проходит (тест не пустой).
 """
+
 import numpy as np
 import pytest
 
 from baselines.rivals import CopyLast, OnlineAutoencoder, PixelEmbed
 from baselines.toys import MemoryPredictor, PhysicsProbeEmbed, ToySleeper
-from milestones import (m1_1_habituation as m11, m1_2_bateson as m12, m1_3_violation as m13,
-                        m1_4_calibration as m14, m1_5_budding as m15, sleep, stimuli, suite)
+from milestones import (
+    m1_1_habituation as m11,
+)
+from milestones import (
+    m1_2_bateson as m12,
+)
+from milestones import (
+    m1_3_violation as m13,
+)
+from milestones import (
+    m1_4_calibration as m14,
+)
+from milestones import (
+    m1_5_budding as m15,
+)
+from milestones import (
+    sleep,
+    stimuli,
+    suite,
+)
 from milestones.thresholds import HELDOUT_SEEDS
 
 SEED = HELDOUT_SEEDS[0]
@@ -51,17 +70,18 @@ def test_1_3_random_trunk_fails():
     def rand(seed):
         rng = np.random.default_rng(seed)
         return MemoryPredictor().fit([rng.random((16, 16, 16)).astype(np.float32) for _ in range(50)])
+
     assert not m13.check(rand, SEED, per_kind=10).passed
 
 
 # ---------- 1.4 ----------
 def _calib_data(seed, n=4000):
     rng = np.random.default_rng(seed)
-    d = rng.normal(0, 1.5, n)                       # трудность сцены
-    p_good = 1 / (1 + np.exp(d))                    # истинная P(ошибка мала)
+    d = rng.normal(0, 1.5, n)  # трудность сцены
+    p_good = 1 / (1 + np.exp(d))  # истинная P(ошибка мала)
     good = rng.random(n) < p_good
     errors = np.where(good, rng.uniform(0, 1, n), rng.uniform(1, 2, n))
-    return p_good, -3 * d, errors                   # логиты самоуверенны в 3 раза
+    return p_good, -3 * d, errors  # логиты самоуверенны в 3 раза
 
 
 def test_1_4_calibrated_head_passes_raw_fails():
@@ -92,7 +112,7 @@ def test_1_5_distinct_heads_pass_copies_fail():
 
 # ---------- С1–С4 ----------
 def test_sleep_suite_good_sleeper_passes():
-    res = sleep.run_suite(lambda s: ToySleeper(s))
+    res = sleep.run_suite(ToySleeper)
     assert all(r.passed for r in res.values()), {k: str(v) for k, v in res.items()}
 
 
@@ -107,11 +127,14 @@ def test_sleep_suite_catches_bad_sleepers():
 
 # ---------- полный прогон на 3 отложенных сидах ----------
 @pytest.mark.slow
-@pytest.mark.parametrize("check,kw", [
-    (m11.check, dict(make_model=lambda s: MemoryPredictor())),
-    (m12.check, dict(make_encoder=lambda s: PhysicsProbeEmbed())),
-    (m13.check, dict(make_model=_womb_trained)),
-])
+@pytest.mark.parametrize(
+    "check,kw",
+    [
+        (m11.check, {"make_model": lambda s: MemoryPredictor()}),
+        (m12.check, {"make_encoder": lambda s: PhysicsProbeEmbed()}),
+        (m13.check, {"make_model": _womb_trained}),
+    ],
+)
 def test_reference_passes_on_heldout_seeds(check, kw):
     r = suite.run(check, **kw)
     assert r.passed, (str(r), r.details["per_criterion"])

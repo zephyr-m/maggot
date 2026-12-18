@@ -8,10 +8,12 @@
   pair_acc_minus_copylast_pp                                     ≥ 10
 Соперник «случайный ствол» — запускается тем же check с другой фабрикой.
 """
+
 import numpy as np
 
 from baselines.rivals import CopyLast
-from milestones import stimuli, thresholds as T
+from milestones import stimuli
+from milestones import thresholds as T
 from milestones.seeds import Criterion, check_single
 
 NAME = "1.3 violation of expectation"

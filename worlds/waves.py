@@ -6,6 +6,7 @@ Meister et al. 1991, https://doi.org/10.1126/science.2035024).
 Смысла и правил в волнах нет: они учат различать, не уча фактам.
 Кадр 16×16, размыт по построению (гладкое кольцо), с шумом, как в render16.
 """
+
 import numpy as np
 
 from worlds import render16
@@ -19,7 +20,7 @@ def wave_clip(rng, n_frames=16, noise=0.02):
     t0, cx, cy, v, w, life = -1, 0.0, 0.0, 0.0, 0.0, 0
     refractory = 0
     for t in range(n_frames):
-        if t0 < 0 and refractory <= 0:                       # новая волна
+        if t0 < 0 and refractory <= 0:  # новая волна
             t0, cx, cy = t, *rng.uniform(0.0, 1.0, 2)
             v, w = rng.uniform(0.04, 0.09), rng.uniform(0.05, 0.1)
             life = int(rng.integers(8, 14))

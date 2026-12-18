@@ -1,6 +1,8 @@
-import os, sys
+import os
+import sys
+
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from worlds.physics2d import PhysicsWorld, H
+from worlds.physics2d import H, PhysicsWorld
 
 
 def test_unsupported_object_falls():

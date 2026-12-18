@@ -6,10 +6,12 @@
   recovery_pp = 100 · e_new / e1            ≥ 70
 Соперники (в details): та же сеть замороженная; автоэнкодер без предсказания.
 """
+
 import numpy as np
 
 from baselines.rivals import Frozen, OnlineAutoencoder
-from milestones import stimuli, thresholds as T
+from milestones import stimuli
+from milestones import thresholds as T
 from milestones.seeds import Criterion, check_single
 
 NAME = "1.1 habituation"
@@ -22,8 +24,7 @@ CRITERIA = [
 def curve(model, a, b, repeats=T.HAB_REPEATS):
     """Один непрерывный поток: A, A, …, A (repeats раз), затем B."""
     model.reset()
-    return np.array([float(np.mean([model.step(f) for f in clip]))
-                     for clip in [a] * repeats + [b]])
+    return np.array([float(np.mean([model.step(f) for f in clip])) for clip in [a] * repeats + [b]])
 
 
 def measure(model, a, b):

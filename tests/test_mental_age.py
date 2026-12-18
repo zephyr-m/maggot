@@ -19,9 +19,9 @@ def test_same_milestones_on_both_axes():
 
 
 def test_conception_and_budding_before_birth():
-    assert gestation({})["months"] == 0          # зачатие засчитано всегда
-    assert GESTATION[-1].milestones == ("1.5",)   # почкование последним
-    assert GESTATION[-1].months < BIRTH_WEEKS     # и до рождения
+    assert gestation({})["months"] == 0  # зачатие засчитано всегда
+    assert GESTATION[-1].milestones == ("1.5",)  # почкование последним
+    assert GESTATION[-1].months < BIRTH_WEEKS  # и до рождения
 
 
 def test_nothing_passed():
@@ -37,8 +37,16 @@ def test_all_passed():
 
 def test_gap_stops_count():
     # 1.3 провалена: 1.4 и сон выше пропуска не засчитываются.
-    res = {"1.1": True, "1.2": True, "1.3": False, "1.4": True,
-           "S1": True, "S2": True, "S3": True, "S4": True}
+    res = {
+        "1.1": True,
+        "1.2": True,
+        "1.3": False,
+        "1.4": True,
+        "S1": True,
+        "S2": True,
+        "S3": True,
+        "S4": True,
+    }
     age = mental_age(res)
     assert age["months"] == 3
     assert age["next"]["missing"] == ["1.3"]
@@ -46,8 +54,15 @@ def test_gap_stops_count():
 
 
 def test_cyrillic_sleep_ids_and_dict_results():
-    res = {"1.1": {"passed": True}, "1.2": {"passed": True}, "1.3": {"passed": True},
-           "С1": True, "С2": True, "С3": True, "С4": {"passed": False}}
+    res = {
+        "1.1": {"passed": True},
+        "1.2": {"passed": True},
+        "1.3": {"passed": True},
+        "С1": True,
+        "С2": True,
+        "С3": True,
+        "С4": {"passed": False},
+    }
     age = mental_age(res)
     assert age["months"] == 5 and age["next"]["missing"] == ["S4"]
 

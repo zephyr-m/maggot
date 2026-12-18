@@ -1,4 +1,5 @@
 """Конфиг прогона, журнал и чекпоинты (ZEP-2..4)."""
+
 import json
 import os
 
@@ -23,9 +24,10 @@ def test_config_git_hash_auto_and_typos(monkeypatch):
     cfg = load(dict(BASE, git_hash="auto"))
     assert cfg.git_hash and len(cfg.git_hash) >= 40
     with pytest.raises(ConfigError):
-        load(dict(BASE, sleep_dos=1.0))                        # опечатка не проходит молча
+        load(dict(BASE, sleep_dos=1.0))  # опечатка не проходит молча
     import runs.config as rc
-    monkeypatch.setattr(rc, "git_hash", lambda: None)          # нет git и нет хеша в конфиге
+
+    monkeypatch.setattr(rc, "git_hash", lambda: None)  # нет git и нет хеша в конфиге
     with pytest.raises(ConfigError):
         rc.load(dict(BASE, git_hash="auto"))
 
@@ -42,7 +44,7 @@ def test_checkpoint_resume(tmp_path):
     ck = Checkpoint(p, every=0)
     ck.blob("trunk", lambda: calls.append("fit") or 42)
     ck.finish("1001/1.1", {"ok": 1})
-    ck2 = Checkpoint(p)                                        # «новая сессия»
+    ck2 = Checkpoint(p)  # «новая сессия»
     assert ck2.done("1001/1.1") and not ck2.done("1001/1.2")
     assert ck2.blob("trunk", lambda: calls.append("fit again") or 0) == 42
     assert calls == ["fit"]

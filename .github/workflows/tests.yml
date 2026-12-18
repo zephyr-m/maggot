@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 jobs:
   # Архитектура (ZEP-40): контракты слоёв (.importlinter), копии (pylint duplicate-code),
-  # мёртвый код (vulture + vulture_whitelist.py). Известные дыры — исключения со ссылкой на ZEP-34…40.
+  # мёртвый код (vulture + vulture_whitelist.py), стиль «один путь» (ruff check + ruff format). Известные дыры — исключения со ссылкой на ZEP-34…41.
   lint:
     runs-on: ubuntu-latest
     steps:
@@ -16,6 +16,10 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: pip install -r requirements-lint.txt
+      - name: Стиль «один путь» (ruff check, строгий набор)
+        run: ruff check --output-format=github .
+      - name: Один форматтер (ruff format)
+        run: ruff format --check --diff .
       - name: Слои (import-linter)
         run: PYTHONPATH=. lint-imports
       - name: Копии (pylint duplicate-code)

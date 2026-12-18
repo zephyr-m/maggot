@@ -1,5 +1,6 @@
 """Игрушечные эталоны: показывают, что пороги вех достижимы и тест не сломан.
 Это не ствол. Ствол появится в задаче 1.C и пройдёт те же тесты."""
+
 import numpy as np
 
 from baselines.rivals import mse
@@ -35,7 +36,8 @@ class MemoryPredictor:
         pred = self.predict()
         err = mse(frame, pred if pred is not None else np.zeros_like(frame))
         if self.learning and self.hist and len(self.keys) < self.max_items:
-            self.keys.append(self._key()); self.vals.append(frame)
+            self.keys.append(self._key())
+            self.vals.append(frame)
             self._K = None
         self.hist.append(frame)
         return err
@@ -47,7 +49,8 @@ class MemoryPredictor:
             for f in c:
                 f = np.asarray(f, np.float32)
                 if self.hist:
-                    self.keys.append(self._key()); self.vals.append(f)
+                    self.keys.append(self._key())
+                    self.vals.append(f)
                 self.hist.append(f)
         self._K = None
         self.reset()
@@ -62,12 +65,18 @@ class PhysicsProbeEmbed:
     def _peaks(f, k=2):
         f = np.asarray(f, float)
         pad = np.pad(f, 1, constant_values=-np.inf)
-        nb = np.stack([pad[1 + dy:1 + dy + f.shape[0], 1 + dx:1 + dx + f.shape[1]]
-                       for dy in (-1, 0, 1) for dx in (-1, 0, 1) if dy or dx])
+        nb = np.stack(
+            [
+                pad[1 + dy : 1 + dy + f.shape[0], 1 + dx : 1 + dx + f.shape[1]]
+                for dy in (-1, 0, 1)
+                for dx in (-1, 0, 1)
+                if dy or dx
+            ]
+        )
         is_max = (f >= nb.max(0)) & (f > 0.15)
         ys, xs = np.nonzero(is_max)
         order = np.argsort(-f[ys, xs])[:k]
-        pts = sorted(zip(xs[order], ys[order]))
+        pts = sorted(zip(xs[order], ys[order], strict=False))
         while len(pts) < k:
             pts.append(pts[-1] if pts else (0, 0))
         return np.ravel(pts)

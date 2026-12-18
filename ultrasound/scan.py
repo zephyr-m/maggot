@@ -12,6 +12,7 @@ w/38 полной жизни в утробе (эпох обучения Trunk.fi
   * удивление: ошибка на невозможном событии / на возможном в кадрах события (1.3);
   * «картинка УЗИ»: словарь элемента различения W и проекция состояний.
 """
+
 import copy
 import hashlib
 
@@ -23,7 +24,7 @@ from ultrasound.probes import features, probe_sets, ridge_probe, rollout
 
 BIRTH = 38
 WEEKS = (0, 4, 8, 12, 16, 20, 24, 27, 30, 32, 34, 36, 38)
-FULL_SPACE, FULL_TIME = 30, 60          # полная доза утробы, как в Trunk.fit
+FULL_SPACE, FULL_TIME = 30, 60  # полная доза утробы, как в Trunk.fit
 
 
 def dose(week, birth=BIRTH):
@@ -66,7 +67,7 @@ def _errors(trunk, clip):
 def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30):
     """Все стимулы одного обследования (одни и те же для всех недель)."""
     rng = np.random.default_rng(80_000 + seed)
-    held = (womb.womb_env_clips(rng, n_heldout // 2) + stimuli.voe_possible_clips(rng, n_heldout // 2))
+    held = womb.womb_env_clips(rng, n_heldout // 2) + stimuli.voe_possible_clips(rng, n_heldout // 2)
     kinds = ("through_wall", "vanish", "teleport")
     voe = [stimuli.voe_pair(kinds[i % 3], rng) for i in range(n_voe)]
     return {"probes": probe_sets(seed, n_per_class), "heldout": held, "voe": voe}
@@ -82,8 +83,8 @@ def scan(trunk, sets):
     out["pred_err"] = float(np.mean([_errors(trunk, c)[1:].mean() for c in sets["heldout"]]))
     imp, pos = [], []
     for a, b, ev in sets["voe"]:
-        pos.append(_errors(trunk, a)[ev:ev + 2].mean())
-        imp.append(_errors(trunk, b)[ev:ev + 2].mean())
+        pos.append(_errors(trunk, a)[ev : ev + 2].mean())
+        imp.append(_errors(trunk, b)[ev : ev + 2].mean())
     out["surprise"] = float(np.mean(imp) / (np.mean(pos) + 1e-12))
     return out
 

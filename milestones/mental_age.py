@@ -13,6 +13,7 @@
 
 Спецификация и источники: spec/mental_age.md.
 """
+
 import json
 import sys
 from dataclasses import dataclass
@@ -21,24 +22,25 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Step:
-    months: float          # LADDER: возраст ребёнка, мес; GESTATION: недели от зачатия
-    milestones: tuple      # id вех, все должны пройти
+    months: float  # LADDER: возраст ребёнка, мес; GESTATION: недели от зачатия
+    milestones: tuple  # id вех, все должны пройти
     label: str
-    source: str            # опора в психологии развития
+    source: str  # опора в психологии развития
 
 
 # Только измеряемые сегодня вехи. Будущие ступени — в spec/mental_age.md.
 LADDER = (
     Step(0, ("1.1",), "привыкание к повтору", "Bayley-4 habituation; Colombo 1993"),
     Step(3, ("1.2",), "перцептивные категории", "Quinn & Eimas 1996"),
-    Step(5, ("1.3",), "нарушение ожидания: постоянство, твёрдость",
-         "Baillargeon 1987; Spelke 1992"),
-    Step(9, ("S1", "S2", "S3", "S4"), "консолидация во сне",
-         "Seehagen 2015; Friedrich 2015"),
-    Step(20, ("1.4",), "метакогниция: знает, что не знает",
-         "Goupil, Romand-Monnier & Kouider 2016"),
-    Step(24, ("1.5",), "разделение функций, конец сенсомоторной стадии",
-         "Piaget, sensorimotor 6; Bayley-4 24 mo"),
+    Step(5, ("1.3",), "нарушение ожидания: постоянство, твёрдость", "Baillargeon 1987; Spelke 1992"),
+    Step(9, ("S1", "S2", "S3", "S4"), "консолидация во сне", "Seehagen 2015; Friedrich 2015"),
+    Step(20, ("1.4",), "метакогниция: знает, что не знает", "Goupil, Romand-Monnier & Kouider 2016"),
+    Step(
+        24,
+        ("1.5",),
+        "разделение функций, конец сенсомоторной стадии",
+        "Piaget, sensorimotor 6; Bayley-4 24 mo",
+    ),
 )
 
 BIRTH_WEEKS = 38
@@ -49,11 +51,9 @@ BIRTH_WEEKS = 38
 # сюда, когда у неё будет тест; пока не блокирует счёт.
 GESTATION = (
     Step(0, (), "зачатие: инициализация ствола", "—"),
-    Step(24, ("1.1",), "кора получает вход, привыкание плода",
-         "Kostović & Judaš 2010; Hepper & Leader 1996"),
+    Step(24, ("1.1",), "кора получает вход, привыкание плода", "Kostović & Judaš 2010; Hepper & Leader 1996"),
     Step(27, ("1.2",), "кора различает стимулы", "Kostović & Judaš 2010"),
-    Step(30, ("1.3",), "реакция коры на рассогласование (MMN плода)",
-         "Draganova et al. 2005"),
+    Step(30, ("1.3",), "реакция коры на рассогласование (MMN плода)", "Draganova et al. 2005"),
     Step(32, ("S1", "S2", "S3", "S4"), "циклы сна плода", "Nijhuis et al. 1982"),
     Step(34, ("1.4",), "первая голова оценивает себя", "—, аналог"),
     Step(36, ("1.5",), "почкование: заложенные головы специализируются", "spec §5"),
@@ -88,11 +88,14 @@ def mental_age(results, ladder=LADDER):
     return {
         "months": None if reached is None else reached.months,
         "label": "не оценено" if reached is None else reached.label,
-        "next": None if blocker is None else {
-            "months": blocker[0].months, "label": blocker[0].label,
-            "missing": blocker[1]},
-        "above_basal": sorted(m for s in ladder[ladder.index(blocker[0]) + 1:]
-                              for m in s.milestones if passed.get(m)) if blocker else [],
+        "next": None
+        if blocker is None
+        else {"months": blocker[0].months, "label": blocker[0].label, "missing": blocker[1]},
+        "above_basal": sorted(
+            m for s in ladder[ladder.index(blocker[0]) + 1 :] for m in s.milestones if passed.get(m)
+        )
+        if blocker
+        else [],
     }
 
 
@@ -116,8 +119,7 @@ def main(argv=None):
     g, age = gestation(res), mental_age(res)
     print(fmt(g, "нед", f"📅 срок от зачатия (рождение {BIRTH_WEEKS})"))
     print(fmt(age))
-    return {"gestation_weeks": g["months"], "mental_months": age["months"],
-            "gestation": g, "mental": age}
+    return {"gestation_weeks": g["months"], "mental_months": age["months"], "gestation": g, "mental": age}
 
 
 if __name__ == "__main__":

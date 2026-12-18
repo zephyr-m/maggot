@@ -6,6 +6,7 @@
 Это санити-чек среды и стенда, а не веха: доказывает, что Womb-v0 обучаема
 стандартным RL и что сводка по сидам работает.
 """
+
 import json
 import os
 import sys
@@ -13,9 +14,9 @@ import sys
 import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from milestones.seeds import rliable_iqm  # noqa: E402
-from milestones.thresholds import HELDOUT_SEEDS  # noqa: E402
-from worlds.womb_env import WombEnv  # noqa: E402
+from milestones.seeds import rliable_iqm
+from milestones.thresholds import HELDOUT_SEEDS
+from worlds.womb_env import WombEnv
 
 ROOT = os.path.join(os.path.dirname(__file__), "..")
 
@@ -31,7 +32,7 @@ def evaluate(policy, seed, episodes=20):
         obs, _ = env.reset(seed=seed * 1000 + ep)
         done = False
         while not done:
-            obs, r, term, trunc, _ = env.step(policy(obs))
+            obs, _r, term, trunc, _ = env.step(policy(obs))
             done = term or trunc
         succ.append(float(term))
     return 100 * float(np.mean(succ))  # % эпизодов, где цель достигнута
@@ -39,6 +40,7 @@ def evaluate(policy, seed, episodes=20):
 
 def run(timesteps=20000, seeds=HELDOUT_SEEDS, algos=("PPO", "A2C")):
     import stable_baselines3 as sb3
+
     scores = {"random": []}
     for s in seeds:
         rng = np.random.default_rng(s)
@@ -49,8 +51,7 @@ def run(timesteps=20000, seeds=HELDOUT_SEEDS, algos=("PPO", "A2C")):
             model = getattr(sb3, name)("MlpPolicy", make_env(), seed=s, verbose=0, device="cpu")
             model.learn(total_timesteps=timesteps)
             scores[name].append(evaluate(lambda o: int(model.predict(o, deterministic=True)[0]), s))
-    summary = {k: {"per_seed": v, "mean": float(np.mean(v)), **rliable_iqm(v)} for k, v in scores.items()}
-    return summary
+    return {k: {"per_seed": v, "mean": float(np.mean(v)), **rliable_iqm(v)} for k, v in scores.items()}
 
 
 if __name__ == "__main__":

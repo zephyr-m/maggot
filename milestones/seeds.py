@@ -3,6 +3,7 @@
 Правило для всех вех: проходит среднее по сидам, а худший сид хуже порога
 не больше чем на допуск. Сводка добавляет IQM и 95% bootstrap-интервал.
 """
+
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -11,16 +12,16 @@ import numpy as np
 @dataclass(frozen=True)
 class Criterion:
     metric: str
-    op: str          # ">=", ">", "<=", "<"
+    op: str  # ">=", ">", "<=", "<"
     threshold: float
-    tol: float       # допуск худшего сида
+    tol: float  # допуск худшего сида
 
 
 @dataclass
 class MilestoneResult:
     name: str
     passed: bool
-    metrics: dict                      # метрика -> значение (один сид) или список (по сидам)
+    metrics: dict  # метрика -> значение (один сид) или список (по сидам)
     criteria: list = field(default_factory=list)
     details: dict = field(default_factory=dict)
 
@@ -56,16 +57,25 @@ def aggregate(results, require_mean_minus_std_positive=()):
         worst = v.min() if c.op in (">=", ">") else v.max()
         relaxed = c.threshold - c.tol if c.op in (">=", ">") else c.threshold + c.tol
         worst_ok = _holds(worst, c.op, relaxed)
-        why[c.metric] = {"mean": float(v.mean()), "worst": float(worst),
-                         "mean_ok": bool(mean_ok), "worst_ok": bool(worst_ok)}
+        why[c.metric] = {
+            "mean": float(v.mean()),
+            "worst": float(worst),
+            "mean_ok": bool(mean_ok),
+            "worst_ok": bool(worst_ok),
+        }
         ok &= mean_ok and worst_ok
     for m in require_mean_minus_std_positive:
         v = per_seed[m]
         lo = float(v.mean() - v.std(ddof=1)) if len(v) > 1 else float(v.mean())
         why[m + ":mean-std"] = lo
         ok &= lo > 0
-    return MilestoneResult(results[0].name, bool(ok), {k: v.tolist() for k, v in per_seed.items()},
-                           criteria, {"per_criterion": why, "summary": summarize(per_seed)})
+    return MilestoneResult(
+        results[0].name,
+        bool(ok),
+        {k: v.tolist() for k, v in per_seed.items()},
+        criteria,
+        {"per_criterion": why, "summary": summarize(per_seed)},
+    )
 
 
 def run_over_seeds(check, seeds, **kw):
@@ -78,8 +88,12 @@ def summarize(per_seed, reps=2000):
     out = {}
     for k, v in per_seed.items():
         v = np.asarray(v, float)
-        row = {"mean": float(v.mean()), "std": float(v.std(ddof=1)) if len(v) > 1 else 0.0,
-               "min": float(v.min()), "max": float(v.max())}
+        row = {
+            "mean": float(v.mean()),
+            "std": float(v.std(ddof=1)) if len(v) > 1 else 0.0,
+            "min": float(v.min()),
+            "max": float(v.max()),
+        }
         row.update(rliable_iqm(v, reps=reps))
         out[k] = row
     return out
@@ -88,10 +102,10 @@ def summarize(per_seed, reps=2000):
 def rliable_iqm(values, reps=2000):
     """IQM и stratified bootstrap 95% CI. Без rliable возвращает пустой словарь."""
     try:
-        from rliable import library as rly, metrics as rlm
+        from rliable import library as rly
+        from rliable import metrics as rlm
     except Exception:  # rliable не установлен или сломан
         return {}
     scores = {"x": np.asarray(values, float).reshape(-1, 1)}  # [сиды, задачи]
-    point, ci = rly.get_interval_estimates(
-        scores, lambda s: np.array([rlm.aggregate_iqm(s)]), reps=reps)
+    point, ci = rly.get_interval_estimates(scores, lambda s: np.array([rlm.aggregate_iqm(s)]), reps=reps)
     return {"iqm": float(point["x"][0]), "ci95": [float(ci["x"][0, 0]), float(ci["x"][1, 0])]}

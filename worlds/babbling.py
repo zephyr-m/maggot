@@ -17,11 +17,12 @@ von Holst & Mittelstaedt 1950; Sperry 1950) и сверяет её с ощуще
   sensed[t]   — проприоцепция: смещение агента dx, dy (в долях мира) и опора;
   frames[t]   — кадр 16×16 «через живот», как в Womb-v0 obs_mode="pixels".
 """
+
 import gymnasium as gym
 import numpy as np
 
 import worlds.womb_env  # noqa: F401  регистрирует Womb-v0
-from worlds.physics2d import ACTIONS, W, H
+from worlds.physics2d import ACTIONS, H, W
 
 N_ACTIONS = len(ACTIONS)
 
@@ -37,21 +38,24 @@ def babble_actions(rng, n_steps, rest=(2, 8), burst=(2, 6)):
 
 def babble(rng, n_steps, n_objects=3, noise=0.02):
     """Один эпизод лепета в Womb-v0. Возвращает dict(command, sensed, frames, actions)."""
-    env = gym.make("Womb-v0", obs_mode="pixels", n_objects=n_objects, noise=noise,
-                   max_steps=n_steps + 1)
+    env = gym.make("Womb-v0", obs_mode="pixels", n_objects=n_objects, noise=noise, max_steps=n_steps + 1)
     frame, _ = env.reset(seed=int(rng.integers(2**31)))
     world = env.unwrapped.world
     actions = babble_actions(rng, n_steps)
     sensed = np.empty((n_steps, 3), np.float32)
-    frames = np.empty((n_steps,) + frame.shape, np.float32)
+    frames = np.empty((n_steps, *frame.shape), np.float32)
     for t, a in enumerate(actions):
         x0, y0 = world.agent.position
         frames[t], *_ = env.step(int(a))
         x1, y1 = world.agent.position
         sensed[t] = ((x1 - x0) / W, (y1 - y0) / H, float(world.on_ground()))
     env.close()
-    return {"actions": actions, "command": np.eye(N_ACTIONS, dtype=np.float32)[actions],
-            "sensed": sensed, "frames": frames}
+    return {
+        "actions": actions,
+        "command": np.eye(N_ACTIONS, dtype=np.float32)[actions],
+        "sensed": sensed,
+        "frames": frames,
+    }
 
 
 def efference_clips(rng, n, length=16, n_objects=3):

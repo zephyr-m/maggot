@@ -8,6 +8,7 @@
 Наблюдение: [x, y, vx, vy агента, on_ground] + [x, y, vx, vy] каждого предмета,
 координаты нормированы на размер мира.
 """
+
 import numpy as np
 import pymunk
 
@@ -92,8 +93,7 @@ class PhysicsWorld:
 
     def obs(self):
         a = self.agent
-        v = [a.position.x / W, a.position.y / H, a.velocity.x / W, a.velocity.y / H,
-             float(self.on_ground())]
+        v = [a.position.x / W, a.position.y / H, a.velocity.x / W, a.velocity.y / H, float(self.on_ground())]
         for b in self.objects:
             v += [b.position.x / W, b.position.y / H, b.velocity.x / W, b.velocity.y / H]
         return np.asarray(v, dtype=np.float32)
@@ -101,11 +101,16 @@ class PhysicsWorld:
     def render_rgb(self, scale=1):
         """Кадр как массив HxWx3 (без pygame, через matplotlib)."""
         import matplotlib
+
         matplotlib.use("Agg")
         import matplotlib.pyplot as plt
         from pymunk.matplotlib_util import DrawOptions
+
         fig, ax = plt.subplots(figsize=(6 * scale, 4 * scale), dpi=80)
-        ax.set_xlim(0, W); ax.set_ylim(0, H); ax.set_aspect("equal"); ax.axis("off")
+        ax.set_xlim(0, W)
+        ax.set_ylim(0, H)
+        ax.set_aspect("equal")
+        ax.axis("off")
         self.space.debug_draw(DrawOptions(ax))
         fig.canvas.draw()
         img = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
