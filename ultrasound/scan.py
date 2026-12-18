@@ -17,7 +17,8 @@ import numpy as np
 
 from trunk import seeking
 from ultrasound.probes import features, probe_sets, ridge_probe, rollout
-from worlds import scenes, womb
+from worlds import scenes
+from worlds.prenatal import womb
 
 
 def fingerprint(trunk):

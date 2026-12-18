@@ -7,7 +7,7 @@
 
 import numpy as np
 
-from worlds.womb_env import WombEnv
+from worlds.prenatal.womb_env import WombEnv
 
 ALGOS = ("PPO", "A2C")
 

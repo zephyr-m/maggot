@@ -16,7 +16,7 @@ from trunk.gestation import BIRTH, CALENDAR, born, dose, gestate
 from ultrasound import scan
 from ultrasound.probes import ridge_probe
 from ultrasound.scan import fingerprint, scan_sets
-from worlds import womb
+from worlds.prenatal import womb
 
 SEED = HELDOUT_SEEDS[0]
 

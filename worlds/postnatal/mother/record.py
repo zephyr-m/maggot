@@ -16,7 +16,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from worlds.mother import schedule
+from worlds.postnatal.mother import schedule
 
 try:
     import sounddevice

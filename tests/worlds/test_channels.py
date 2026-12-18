@@ -4,8 +4,8 @@ import numpy as np
 import pytest
 
 from trunk import Trunk
-from worlds import womb
-from worlds.heartbeat import BPM, FPS, heartbeat
+from worlds.prenatal import womb
+from worlds.prenatal.heartbeat import BPM, FPS, heartbeat
 
 KW = {"n_env": 80, "n_events": 40, "n_drift": 20, "n_waves": 20}
 

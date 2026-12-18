@@ -15,7 +15,7 @@ from scipy.optimize import minimize
 
 from trunk import seeking
 from trunk.trunk import CONTEXT
-from worlds import womb
+from worlds.prenatal import womb
 
 
 def features(trunk, command, e_hist, value=True):

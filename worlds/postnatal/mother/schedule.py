@@ -11,7 +11,7 @@ from dataclasses import asdict, dataclass
 import numpy as np
 
 from prereg.sealed import CONFIRM_SEEDS
-from worlds.mother.words import WORDS
+from worlds.postnatal.mother.words import WORDS
 
 EVENTS = ("появляется", "катится", "падает", "прячется", "выглядывает", "лежит", "едет", "прыгает")
 

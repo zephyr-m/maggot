@@ -10,25 +10,13 @@ import pytest
 
 from baselines.rivals import CopyLast, OnlineAutoencoder, PixelEmbed
 from baselines.toys import MemoryPredictor, PhysicsProbeEmbed, ToySleeper
-from milestones import (
-    m1_1_habituation as m11,
-)
-from milestones import (
-    m1_2_bateson as m12,
-)
-from milestones import (
-    m1_3_violation as m13,
-)
-from milestones import (
-    m1_4_calibration as m14,
-)
-from milestones import (
-    m1_5_budding as m15,
-)
-from milestones import (
-    seeds,
-    sleep,
-)
+from milestones import seeds
+from milestones.stage1 import m1_1_habituation as m11
+from milestones.stage1 import m1_2_bateson as m12
+from milestones.stage1 import m1_3_violation as m13
+from milestones.stage1 import m1_4_calibration as m14
+from milestones.stage1 import m1_5_budding as m15
+from milestones.stage1 import sleep
 from milestones.thresholds import HELDOUT_SEEDS
 from worlds import scenes
 

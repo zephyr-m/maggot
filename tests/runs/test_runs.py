@@ -35,7 +35,7 @@ def test_config_git_hash_auto_and_typos(monkeypatch):
 
 
 def test_repo_configs_valid():
-    root = Path(__file__).resolve().parent.parent / "runs"
+    root = Path(__file__).resolve().parents[2] / "runs"
     for f in (
         "stage1.json",
         "stage1_dose05.json",
@@ -91,7 +91,7 @@ def test_confirm_stays_sealed():
 @pytest.mark.parametrize(("config", "result"), [("stage1", "trunk_stage1"), ("ultrasound", "ultrasound")])
 def test_results_rebuilt_by_runs(tmp_path, config, result):
     """results/*.json — ровно то, что сейчас считает код через runs.run (ZEP-38)."""
-    root = Path(__file__).resolve().parent.parent
+    root = Path(__file__).resolve().parents[2]
     raw = json.loads((root / "runs" / f"{config}.json").read_text())
     raw["params"]["results"] = str(tmp_path / result)
     if config == "stage1":
@@ -115,7 +115,7 @@ def _flat(x, key=""):
 
 def test_repo_configs_use_heldout_seeds():
     """Прогоны стадии 1 и бейзлайны — на тех же отложенных сидах, что и вехи."""
-    root = Path(__file__).resolve().parent.parent / "runs"
+    root = Path(__file__).resolve().parents[2] / "runs"
     for f in ("stage1.json", "stage1_dose05.json", "ultrasound.json", "sb3.json"):
         assert tuple(load(root / f).seed) == HELDOUT_SEEDS, f
 

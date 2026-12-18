@@ -16,7 +16,7 @@ import copy
 
 from trunk.seeking import Seeking
 from trunk.trunk import Trunk
-from worlds import womb
+from worlds.prenatal import womb
 
 BIRTH = 38
 CALENDAR = (0, 4, 8, 12, 16, 20, 24, 27, 30, 32, 34, 36, 38)  # недели, на которых ствол доучивается

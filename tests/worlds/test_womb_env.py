@@ -2,8 +2,8 @@ import numpy as np
 import pytest
 from gymnasium.utils.env_checker import check_env
 
-from worlds.waves import wave_clip
-from worlds.womb_env import WombEnv
+from worlds.prenatal.waves import wave_clip
+from worlds.prenatal.womb_env import WombEnv
 
 
 @pytest.mark.parametrize("obs_mode,task", [("state", "none"), ("state", "reach"), ("pixels", "none")])

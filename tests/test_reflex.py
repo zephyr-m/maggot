@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from spine.reflex import LEFT, RIGHT, Appraisal, DelayLine, Dialog, ReflexArc, grow_spinal, live
-from worlds.babbling import Body, babble_actions
+from worlds.prenatal.babbling import Body, babble_actions
 
 SEEDS = range(5)
 BURN = 2500.0  # сильный толчок извне: «ожог»

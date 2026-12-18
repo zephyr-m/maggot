@@ -8,7 +8,8 @@ from milestones.thresholds import HELDOUT_SEEDS
 from trunk.gestation import born
 from trunk.mind import rules
 from trunk.mind.rules import PHYSICS, SELF, RuleBook, Trust
-from worlds import scenes, womb
+from worlds import scenes
+from worlds.prenatal import womb
 
 SEED = HELDOUT_SEEDS[0]
 TEACHER = "учитель"

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from worlds.babbling import EfferenceComparator, babble, babble_actions, efference_clips
+from worlds.prenatal.babbling import EfferenceComparator, babble, babble_actions, efference_clips
 
 
 def test_babble_is_bursts_with_rests_and_no_goal():

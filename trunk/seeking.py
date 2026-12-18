@@ -18,7 +18,7 @@
 
 Ствол считает SEEKING сам на каждом кадре с полным контекстом (Trunk.step, ZEP-36):
 влечение заводится при рождении (trunk.gestation.born) с τ ствола, сигналы кадра копятся
-в trunk.values. Регион — источник утробы (worlds.womb.SOURCES, clip.source); его может дать
+в trunk.values. Регион — источник утробы (worlds.prenatal.womb.SOURCES, clip.source); его может дать
 выбор игры (GameChoice, trunk/mind/salience.py, ZEP-28).
 
 Выбора действия до рождения нет (§5): здесь ценность только считается и отдаётся
@@ -31,7 +31,7 @@ from functools import partial
 
 import numpy as np
 
-from worlds.womb import body_of, source_of
+from worlds.prenatal.womb import body_of, source_of
 
 SIGNALS = ("surprise", "progress", "value", "drive")  # что SEEKING отдаёт наверх на каждый кадр
 

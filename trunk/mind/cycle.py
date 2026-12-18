@@ -33,7 +33,7 @@ from trunk.mind.rules import glance, meet
 from trunk.mind.salience import Salience, situation
 from trunk.mind.workspace import Workspace
 from trunk.trunk import CONTEXT
-from worlds.womb import BODY_DIM, N_CMD, body_of, source_of
+from worlds.prenatal.womb import BODY_DIM, N_CMD, body_of, source_of
 
 
 class Cycle:

@@ -1,4 +1,4 @@
-from worlds.physics2d import H, PhysicsWorld
+from worlds.prenatal.physics2d import H, PhysicsWorld
 
 
 def test_unsupported_object_falls():

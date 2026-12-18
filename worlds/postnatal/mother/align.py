@@ -10,8 +10,8 @@ import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from worlds.mother import schedule
-from worlds.mother.words import concept, tokenize
+from worlds.postnatal.mother import schedule
+from worlds.postnatal.mother.words import concept, tokenize
 
 LAG = 0.3  # с: от взгляда до слова
 

@@ -8,7 +8,7 @@ from pathlib import Path
 from milestones.thresholds import HELDOUT_SEEDS
 from prereg.sealed import CONFIRM_SEEDS
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 # Правишь PREREGISTRATION.md — отдельный коммит, запись в prereg/DEVIATIONS.md
 # и новый хеш здесь же.

@@ -14,7 +14,7 @@ import numpy as np
 
 from runs import journal
 from runs.config import ROOT, seeds_of
-from worlds.physics2d import PhysicsWorld
+from worlds.prenatal.physics2d import PhysicsWorld
 
 SHOW = (30, 120, 299)
 

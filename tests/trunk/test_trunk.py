@@ -10,27 +10,20 @@ import numpy as np
 import pytest
 
 from milestones import (
-    m1_1_habituation as m11,
-)
-from milestones import (
-    m1_2_bateson as m12,
-)
-from milestones import (
-    m1_3_violation as m13,
-)
-from milestones import (
-    m1_4_calibration as m14,
-)
-from milestones import (
     seeds,
 )
 from milestones.metrics import auc
+from milestones.stage1 import m1_1_habituation as m11
+from milestones.stage1 import m1_2_bateson as m12
+from milestones.stage1 import m1_3_violation as m13
+from milestones.stage1 import m1_4_calibration as m14
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk import DiffElement, Trunk, seeking
 from trunk.gestation import born, heldout_womb
 from trunk.head import ConfidenceHead, calibration_inputs, collect
 from trunk.where import where_code
-from worlds import render16, womb
+from worlds import render16
+from worlds.prenatal import womb
 
 SEED = HELDOUT_SEEDS[0]
 _CACHE = {}
