@@ -1,7 +1,8 @@
 """Проверочные стимулы и линейные зонды (probing, Alain & Bengio 2016,
 https://arxiv.org/abs/1610.01644) для УЗИ.
 
-Зонд — гребневой линейный классификатор поверх замороженных состояний ствола.
+Зонд — гребневой линейный классификатор поверх замороженных состояний ствола; точность —
+повторная k-fold кросс-валидация (ridge_probe).
 Он сам ничего не учит в стволе: читает, что в состояниях уже есть.
 Все стимулы свои (render16, Pymunk), сиды не пересекаются с утробой и вехами.
 """
@@ -13,6 +14,7 @@ from worlds.prenatal.waves import wave_clips
 from worlds.prenatal.womb import drift_clips, womb_env_clips
 
 K_OBS, K_IMAG = 3, 5  # видит 3 кадра, дальше «додумывает» 5
+N_PHYSICS = 8  # клипов «физики» на n_per_class: 480 при 60 — рост правила виден над шумом зонда (ZEP-59)
 
 
 def probe_sets(seed, n_per_class=60):
@@ -38,10 +40,10 @@ def probe_sets(seed, n_per_class=60):
         wave_clips(rng, n, n_frames=8),
     ]
     src_clips = [c[:8] for group in src for c in group]
-    rules, rule_y = [], []
-    for i in range(2 * n):
-        look = ((0.45, 0.03), (1.0, 0.09))[rng.integers(2)]
-        rules.append(scenes.bateson_clip(*scenes.BATESON_RULES[i % 4], *look, rng))
+    rules, rule_y, rrng = [], [], rng.spawn(1)[0]  # физика: свой генератор, остальные стимулы те же
+    for i in range(N_PHYSICS * n):
+        look = ((0.45, 0.03), (1.0, 0.09))[rrng.integers(2)]
+        rules.append(scenes.bateson_clip(*scenes.BATESON_RULES[i % 4], *look, rrng))
         rule_y.append(i % 4)
     fut = [scenes.future_clip(rng, K_OBS + K_IMAG) for _ in range(4 * n)]
     xf = np.array([f[1] for f in fut])
@@ -82,17 +84,23 @@ def features(trunk, clip):
     return np.concatenate([what.mean(0), what[-1] - what[0], where.mean(0), where[-1] - where[0]])
 
 
-def ridge_probe(X, y, n_classes, alpha=10.0, seed=0):
-    """Точность гребневого зонда на отложенной половине (разбиение стратифицировано)."""
-    rng = np.random.default_rng(seed)
-    tr, te = [], []
-    for c in range(n_classes):
-        idx = rng.permutation(np.flatnonzero(y == c))
-        tr += list(idx[: len(idx) // 2])
-        te += list(idx[len(idx) // 2 :])
-    tr, te = np.array(tr), np.array(te)
-    mu, sd = X[tr].mean(0), X[tr].std(0) + 1e-8
-    Xtr, Xte = (X[tr] - mu) / sd, (X[te] - mu) / sd
-    Y = np.eye(n_classes)[y[tr]]
-    W = np.linalg.solve(Xtr.T @ Xtr + alpha * np.eye(X.shape[1]), Xtr.T @ (Y - Y.mean(0)))
-    return float(np.mean((Xte @ W).argmax(1) == y[te]))
+def ridge_probe(X, y, n_classes, alpha=10.0, folds=5, reps=4):
+    """Точность гребневого зонда: повторная стратифицированная k-fold кросс-валидация
+    (reps раз по folds частей), средняя точность на отложенных частях. Каждый клип хоть
+    раз в проверке: на 60 отложенных одна ошибка — 1,7 п. п., и рост «физики» у сида
+    тонул в шуме (ZEP-59)."""
+    accs = []
+    for r in range(reps):
+        rng = np.random.default_rng(r)
+        part = np.empty(len(y), int)
+        for c in range(n_classes):  # стратификация: каждый класс поровну по частям
+            idx = rng.permutation(np.flatnonzero(y == c))
+            part[idx] = np.arange(len(idx)) % folds
+        for f in range(folds):
+            tr, te = part != f, part == f
+            mu, sd = X[tr].mean(0), X[tr].std(0) + 1e-8
+            Xtr, Xte = (X[tr] - mu) / sd, (X[te] - mu) / sd
+            Y = np.eye(n_classes)[y[tr]]
+            W = np.linalg.solve(Xtr.T @ Xtr + alpha * np.eye(X.shape[1]), Xtr.T @ (Y - Y.mean(0)))
+            accs.append(np.mean((Xte @ W).argmax(1) == y[te]))
+    return float(np.mean(accs))
