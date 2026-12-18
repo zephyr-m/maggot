@@ -1,11 +1,11 @@
-# Контракты слоёв (ZEP-40). Направление зависимостей: worlds ← spine ← trunk ← baselines ← milestones ← ultrasound ← runs.
+# Контракты слоёв (ZEP-40). Направление зависимостей: worlds ← spine ← parent ← baselines ← milestones ← ultrasound ← runs.
 # Каждое исключение ниже — известная дыра из аудита 18.12 со ссылкой на задачу Linear.
 # Новое исключение добавлять только вместе с задачей; закрывая задачу, убрать её строку.
 [importlinter]
 root_packages =
     worlds
     spine
-    trunk
+    parent
     baselines
     milestones
     ultrasound
@@ -13,13 +13,13 @@ root_packages =
 include_external_packages = False
 
 [importlinter:contract:layers]
-name = Слои модулей: worlds ← spine ← trunk ← baselines ← milestones ← ultrasound ← runs
+name = Слои модулей: worlds ← spine ← parent ← baselines ← milestones ← ultrasound ← runs
 type = layers
 layers =
     runs
     ultrasound
     milestones
     baselines
-    trunk
+    parent
     spine
     worlds

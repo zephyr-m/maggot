@@ -1,4 +1,4 @@
-"""Базовая ценность SEEKING (ZEP-23): любопытство из ошибки ствола, без внешней награды."""
+"""Базовая ценность SEEKING (ZEP-23): любопытство из ошибки родительской метакогниции, без внешней награды."""
 
 import pickle
 
@@ -6,7 +6,7 @@ import numpy as np
 from newborn import newborn
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk.seeking import Seeking
+from parent.seeking import Seeking
 from worlds import scenes
 from worlds.prenatal import womb
 
@@ -55,9 +55,9 @@ def test_interest_points_to_learning_region():
     assert sk.interest() == "falling"
 
 
-def test_trunk_habituates_and_wonders():
-    """Ствол из утробы: повтор одного клипа гасит ценность (быстрая память, SSA),
-    невозможное событие после этого снова удивляет. Ствол при этом не меняется."""
+def test_parent_habituates_and_wonders():
+    """Родительская метакогниция из утробы: повтор одного клипа гасит ценность (быстрая память, SSA),
+    невозможное событие после этого снова удивляет. Родительская метакогниция при этом не меняется."""
     t, tau = trained(SEED)
     rng = np.random.default_rng(5)
     clip = scenes.habituation_clip(rng, n_frames=16)
@@ -81,7 +81,7 @@ def test_trunk_habituates_and_wonders():
 
 
 def test_seeking_survives_checkpoint():
-    """Ствол с влечением сохраняется в чекпоинт прогона (pickle) и продолжает с того же места."""
+    """Родительская метакогниция с влечением сохраняется в чекпоинт прогона (pickle) и продолжает с того же места."""
     sk = Seeking(tau=1.0)
     for e in (2.0, 1.5, 1.0, 0.8, 0.6):
         sk.observe(e, "a")

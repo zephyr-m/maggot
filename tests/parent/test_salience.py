@@ -6,11 +6,11 @@ import pytest
 from newborn import newborn
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk.gestation import heldout_womb
-from trunk.head import ConfidenceHead, rollout
-from trunk.mind.salience import GameChoice, Salience, arbitrate, situation, uncertainty
-from trunk.seeking import Seeking
-from trunk.trunk import CONTEXT
+from parent.gestation import heldout_womb
+from parent.head import ConfidenceHead, rollout
+from parent.mind.salience import GameChoice, Salience, arbitrate, situation, uncertainty
+from parent.parent import CONTEXT
+from parent.seeking import Seeking
 from worlds import scenes
 from worlds.prenatal import waves, womb
 
@@ -62,8 +62,8 @@ def test_new_game_on_new_situation_and_on_conflict():
     assert len(gc) == 3
 
 
-def test_trunk_habituation_then_impossible_event():
-    """Ствол из утробы: повтор одного клипа гасит допуск в рабочую память, невозможное
+def test_parent_habituation_then_impossible_event():
+    """Родительская метакогниция из утробы: повтор одного клипа гасит допуск в рабочую память, невозможное
     событие после этого снова проходит (как SEEKING, но решает, что заметить)."""
     t, tau = trained()
     rng = np.random.default_rng(5)
@@ -104,8 +104,8 @@ def test_head_doubt_marks_impossible_event():
     assert all(wins)
 
 
-def test_games_from_trunk_do_not_mix_sources():
-    """Игры по ситуации ствола: источники утробы (лепет, события, дрейф, волны) не
+def test_games_from_parent_do_not_mix_sources():
+    """Игры по ситуации родительской метакогниции: источники утробы (лепет, события, дрейф, волны) не
     смешиваются в одной игре, а игр меньше, чем клипов. Номер игры — регион SEEKING."""
     t, tau = trained()
     rng = np.random.default_rng(7)

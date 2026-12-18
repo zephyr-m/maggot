@@ -1,6 +1,6 @@
-"""Эксперимент ultrasound: УЗИ ствола от зачатия до рождения (ZEP-26, ZEP-38).
+"""Эксперимент ultrasound: УЗИ родительской метакогниции от зачатия до рождения (ZEP-26, ZEP-38).
 
-Ствол растёт одним путём (trunk.gestation.gestate), на каждой неделе календаря —
+Родительская метакогниция растёт одним путём (parent.gestation.gestate), на каждой неделе календаря —
 срез (ultrasound.scan). Строка журнала = неделя одного сида. params.results —
 куда положить сводку и картинку (results/ultrasound.json, .png).
 """
@@ -8,9 +8,9 @@
 import json
 from pathlib import Path
 
+from parent.gestation import CALENDAR, gestate
 from runs import journal, tracking
 from runs.config import ROOT, seeds_of
-from trunk.gestation import CALENDAR, gestate
 from ultrasound.report import SHOW, plot, signals, summary
 from ultrasound.scan import picture, scan, scan_sets
 from worlds.prenatal import womb

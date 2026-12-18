@@ -2,13 +2,13 @@
 
   📅 срок: недели от зачатия до рождения (GESTATION, опора на развитие мозга плода);
   🧠 ментальный возраст: навыки → возраст ребёнка (LADDER, месяцы).
-Зачатие = неделя 0: инициализация ствола. Рождение = 38 нед, стадия 3, три головы.
+Зачатие = неделя 0: инициализация родительской метакогниции. Рождение = 38 нед, стадия 3, три головы.
 
 Правило как базальный уровень в шкалах Бейли: возраст = верхняя ступень
 лестницы, для которой пройдены все вехи этой ступени и всех ниже.
 Пропуск на любой ступени останавливает счёт, даже если выше что-то прошло.
 
-    python -m milestones.mental_age                       # results/trunk_stage1.json
+    python -m milestones.mental_age                       # results/parent_stage1.json
     python -m milestones.mental_age path/to/results.json
 
 Спецификация и источники: spec/mental_age.md.
@@ -50,7 +50,7 @@ BIRTH_WEEKS = 38
 # План: на 4 нед закладка трёх голов (веха 1.0, три мозговых пузыря). Войдёт
 # сюда, когда у неё будет тест; пока не блокирует счёт.
 GESTATION = (
-    Step(0, (), "зачатие: инициализация ствола", "—"),
+    Step(0, (), "зачатие: инициализация родительской метакогниции", "—"),
     Step(24, ("1.1",), "кора получает вход, привыкание плода", "Kostović & Judaš 2010; Hepper & Leader 1996"),
     Step(27, ("1.2",), "кора различает стимулы", "Kostović & Judaš 2010"),
     Step(30, ("1.3",), "реакция коры на рассогласование (MMN плода)", "Draganova et al. 2005"),
@@ -114,7 +114,7 @@ def fmt(age, unit="мес", title="🧠 ментальный возраст"):
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
-    path = Path(argv[0]) if argv else Path(__file__).parent.parent / "results" / "trunk_stage1.json"
+    path = Path(argv[0]) if argv else Path(__file__).parent.parent / "results" / "parent_stage1.json"
     res = json.loads(path.read_text())
     g, age = gestation(res), mental_age(res)
     print(fmt(g, "нед", f"📅 срок от зачатия (рождение {BIRTH_WEEKS})"))

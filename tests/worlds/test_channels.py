@@ -1,9 +1,9 @@
-"""Пренатальные каналы в стволе (ZEP-21, спека §12): ритм, эфферентная копия, пропуск канала."""
+"""Пренатальные каналы в родительской метакогниции (ZEP-21, спека §12): ритм, эфферентная копия, пропуск канала."""
 
 import numpy as np
 import pytest
 
-from trunk import Trunk
+from parent import Parent
 from worlds.prenatal import womb
 from worlds.prenatal.heartbeat import BPM, FPS, heartbeat
 
@@ -41,7 +41,7 @@ def test_body_dropout():
 
 @pytest.fixture(scope="module")
 def fitted():
-    tr = Trunk(7).fit(womb.womb_clips(7, body_dropout=0.0, **KW), space_epochs=10, time_epochs=40)
+    tr = Parent(7).fit(womb.womb_clips(7, body_dropout=0.0, **KW), space_epochs=10, time_epochs=40)
     tr.learning = False
     test = womb.womb_clips(
         8, n_env=30, n_events=0, n_drift=0, n_waves=0, body_dropout=0.0, push_rate=0.0
@@ -66,7 +66,7 @@ def _sense_errors(tr, clips, shuffle=False):
     return np.mean(E, 0), np.mean(base, 0)
 
 
-def test_trunk_uses_efference_copy(fitted):
+def test_parent_uses_efference_copy(fitted):
     """Своя копия команды предсказывает смещение тела лучше чужой (перемешанной)."""
     tr, test = fitted
     own, _ = _sense_errors(tr, test)
@@ -74,8 +74,8 @@ def test_trunk_uses_efference_copy(fitted):
     assert own[0] < 0.85 * shuffled[0] and own[1] < 0.85 * shuffled[1]  # dx, dy
 
 
-def test_trunk_learns_heart_rhythm(fitted):
-    """Следующий удар сердца ствол ждёт лучше, чем «средний уровень»."""
+def test_parent_learns_heart_rhythm(fitted):
+    """Следующий удар сердца родительская метакогниция ждёт лучше, чем «средний уровень»."""
     tr, test = fitted
     err, base = _sense_errors(tr, test)
     assert err[-1] < 0.7 * base[-1]

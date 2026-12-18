@@ -1,10 +1,10 @@
 """Первая голова (задача 1.E, ZEP-13): метакогниция, оценка собственной уверенности.
 
-Перед каждым кадром голова смотрит на внутреннее состояние ствола (что он ожидает,
-как быстро всё меняется, как сильно он ошибался только что) и выдаёт
-p = P(ошибка предсказания следующего кадра < τ). τ — медиана ошибки ствола в утробе.
+Перед каждым кадром голова смотрит на внутреннее состояние родительской метакогниции (что она ожидает,
+как быстро всё меняется, как сильно она ошибалась только что) и выдаёт
+p = P(ошибка предсказания следующего кадра < τ). τ — медиана ошибки родительской метакогниции в утробе.
 Сама голова — логистическая регрессия на этих признаках; учится на отдельных
-клипах утробы, которых ствол не видел (иначе ошибка занижена).
+клипах утробы, которых родительская метакогниция не видела (иначе ошибка занижена).
 
 Голова видит и журнал спинного мозга (ZEP-44): сработал ли рефлекс и «больно» на прошлом
 кадре (spine/reflex.py, FELT). Видит, но не запускает: в дугу сверху ничего не идёт.
@@ -16,58 +16,60 @@ p = P(ошибка предсказания следующего кадра < τ
 import numpy as np
 from scipy.optimize import minimize
 
+from parent import seeking
+from parent.parent import CONTEXT
 from spine.reflex import FELT
-from trunk import seeking
-from trunk.trunk import CONTEXT
 from worlds.prenatal import womb
 
 JOURNAL = [FELT.index("reflex"), FELT.index("hurt")]  # что метакогниция видит из журнала дуги
 
 
-def features(trunk, command, e_hist, value=True):
-    """Что голова видит перед кадром (нужен полный контекст, t ≥ CONTEXT): ожидание ствола
+def features(parent, command, e_hist, value=True):
+    """Что голова видит перед кадром (нужен полный контекст, t ≥ CONTEXT): ожидание родительской метакогниции
     при копии команды, r_t и его сдвиг, log двух прошлых ошибок, журнал дуги прошлого кадра
     (рефлекс, «больно»), сигналы ценности прошлого кадра (SEEKING и валентность).
-    Один путь для обучения головы (rollout) и для такта (trunk/mind/cycle.py)."""
-    r1, r0 = trunk.rs[-1], trunk.rs[-2]
-    _, h = trunk.expectation(command)
+    Один путь для обучения головы (rollout) и для такта (parent/mind/cycle.py)."""
+    r1, r0 = parent.rs[-1], parent.rs[-2]
+    _, h = parent.expectation(command)
     le = np.log(np.array(e_hist[-2:]) + 1e-6)
-    f_t = [h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)], trunk.felts[-1][JOURNAL]]
-    return np.concatenate([*f_t, seeking.signals(trunk.values)] if value else f_t)
+    f_t = [h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)], parent.felts[-1][JOURNAL]]
+    return np.concatenate([*f_t, seeking.signals(parent.values)] if value else f_t)
 
 
-def rollout(trunk, clip, value=True):
+def rollout(parent, clip, value=True):
     """Пройти клип без обучения. Для каждого t ≥ CONTEXT вернуть (признаки до кадра t, ошибка на t, e_{t−1}).
 
     value=True: в признаках и сигналы SEEKING прошлого кадра (метакогниция видит ценность, §13)."""
     feats, errs, prev, e_hist = [], [], [], []
     body, felt = womb.body_of(clip), womb.felt_of(clip)
-    with trunk.frozen():
-        trunk.region = womb.source_of(clip)
+    with parent.frozen():
+        parent.region = womb.source_of(clip)
         for t, f in enumerate(clip):
             if t >= CONTEXT:
-                feats.append(features(trunk, body[t, : womb.N_CMD], e_hist, value))
+                feats.append(features(parent, body[t, : womb.N_CMD], e_hist, value))
                 prev.append(e_hist[-1])
-            e = trunk.step(f, body[t], felt[t])
+            e = parent.step(f, body[t], felt[t])
             e_hist.append(e)
             if t >= CONTEXT:
                 errs.append(e)
     return np.array(feats), np.array(errs), np.array(prev)
 
 
-def collect(trunk, clips, value=True):
-    F, E, P = zip(*(rollout(trunk, c, value) for c in clips), strict=True)
+def collect(parent, clips, value=True):
+    F, E, P = zip(*(rollout(parent, c, value) for c in clips), strict=True)
     return np.concatenate(F), np.concatenate(E), np.concatenate(P)
 
 
 class ConfidenceHead:
     def __init__(self, l2=1e-3, value=True):
-        """value: видеть ли сигналы SEEKING (ценность) рядом с состоянием ствола."""
+        """value: видеть ли сигналы SEEKING (ценность) рядом с состоянием родительской метакогниции."""
         self.l2, self.value = l2, value
 
-    def fit(self, trunk, clips):
-        X, E, _ = collect(trunk, clips, self.value)
-        self.tau = trunk.tau(clips)  # то же, что медиана E: одно определение τ на весь ствол
+    def fit(self, parent, clips):
+        X, E, _ = collect(parent, clips, self.value)
+        self.tau = parent.tau(
+            clips
+        )  # то же, что медиана E: одно определение τ на всю родительскую метакогницию
         y = (self.tau > E).astype(float)
         sd = X.std(0)
         self.mu, self.sd = X.mean(0), np.where(sd > 1e-8, sd, 1.0)  # признак без разброса не взрывается
@@ -96,7 +98,7 @@ class ConfidenceHead:
         return np.log(self.tau) - np.log(np.asarray(prev_err) + 1e-6)
 
 
-def calibration_inputs(trunk, head, clips):
+def calibration_inputs(parent, head, clips):
     """Входы вехи 1.4 на отложенных клипах: (p головы, сырые логиты, реальные ошибки)."""
-    X, E, P = collect(trunk, clips, head.value)
+    X, E, P = collect(parent, clips, head.value)
     return head.prob(X), head.raw_logits(P), E

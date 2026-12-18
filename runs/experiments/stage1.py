@@ -1,6 +1,6 @@
-"""Эксперимент stage1: ствол при рождении на вехах 1.1–1.4 и С1–С4, плюс SEEKING (ZEP-38).
+"""Эксперимент stage1: родительская метакогниция при рождении на вехах 1.1–1.4 и С1–С4, плюс SEEKING (ZEP-38).
 
-Единственный путь получить results/trunk_stage1.json: params.results в конфиге
+Единственный путь получить results/parent_stage1.json: params.results в конфиге
 (runs/stage1.json). Сводка — та же агрегация по сидам, что и вердикт прогона;
 по ней же считается ментальный возраст.
 """
@@ -17,12 +17,12 @@ from milestones.stage1 import m1_2_bateson as m12
 from milestones.stage1 import m1_3_violation as m13
 from milestones.stage1 import m1_4_calibration as m14
 from milestones.stage1 import sleep
+from parent import seeking
+from parent.gestation import born, heldout_womb, womb_of
+from parent.head import ConfidenceHead, calibration_inputs
+from parent.sleep import SleepingParent
 from runs import journal, tracking
 from runs.config import ROOT, seeds_of
-from trunk import seeking
-from trunk.gestation import born, heldout_womb, womb_of
-from trunk.head import ConfidenceHead, calibration_inputs
-from trunk.sleep import SleepingTrunk
 
 
 def plain(x):
@@ -34,30 +34,30 @@ def plain(x):
     return x.item() if hasattr(x, "item") else x
 
 
-def calibration(trunk, seed):
+def calibration(parent, seed):
     fit_clips, test_clips = heldout_womb(seed)
-    head = ConfidenceHead().fit(trunk, fit_clips)
-    return m14.check(*calibration_inputs(trunk, head, test_clips), seed, tau=head.tau)
+    head = ConfidenceHead().fit(parent, fit_clips)
+    return m14.check(*calibration_inputs(parent, head, test_clips), seed, tau=head.tau)
 
 
-def _copy(trunk, _seed=None):
-    return copy.deepcopy(trunk)
+def _copy(parent, _seed=None):
+    return copy.deepcopy(parent)
 
 
-def units(trunk, seed, dose):
-    """Вехи одного сида: имя → (что запустить). Каждый получает свою копию ствола."""
-    mk = partial(_copy, trunk)
+def units(parent, seed, dose):
+    """Вехи одного сида: имя → (что запустить). Каждый получает свою копию родительской метакогниции."""
+    mk = partial(_copy, parent)
     return {
         "1.1": partial(m11.check, mk, seed),
         "1.2": partial(m12.check, mk, seed),
         "1.3": partial(m13.check, mk, seed),
         "1.4": partial(calibration, mk(), seed),
-        "sleep": partial(sleep.run_one_seed, partial(_sleeper, trunk), seed, dose=dose),
+        "sleep": partial(sleep.run_one_seed, partial(_sleeper, parent), seed, dose=dose),
     }
 
 
-def _sleeper(trunk, seed):
-    return SleepingTrunk(copy.deepcopy(trunk), seed)
+def _sleeper(parent, seed):
+    return SleepingParent(copy.deepcopy(parent), seed)
 
 
 def _results(res):
@@ -68,8 +68,8 @@ def run(cfg, ck, log_path):
     per = {}
     kw = {"channels": tuple(cfg.params["channels"])} if "channels" in cfg.params else {}
     for seed in seeds_of(cfg):
-        trunk = ck.blob(f"trunk/{seed}", partial(born, seed, womb_of(seed, **kw)))
-        for name, fn in units(trunk, seed, cfg.sleep_dose).items():
+        parent = ck.blob(f"parent/{seed}", partial(born, seed, womb_of(seed, **kw)))
+        for name, fn in units(parent, seed, cfg.sleep_dose).items():
             unit = f"{seed}/{name}"
             if not ck.done(unit):
                 res = fn()
@@ -81,7 +81,7 @@ def run(cfg, ck, log_path):
             print(f"seed {seed} {name}: done", flush=True)
         unit = f"{seed}/seeking"  # влечение SEEKING на отложенной утробе: сведение, без порога
         if not ck.done(unit):
-            sig = seeking.look(copy.deepcopy(trunk), heldout_womb(seed)[1])
+            sig = seeking.look(copy.deepcopy(parent), heldout_womb(seed)[1])
             journal.append(log_path, cfg, seed, "SEEKING", sig, None)
             ck.finish(unit, sig)
     summary = {}

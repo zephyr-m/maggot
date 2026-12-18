@@ -6,7 +6,7 @@
 
 Гипотезы, для которых есть данные:
   H1 — эксперимент stage1 на 10 запечатанных сидах, успех = все 8 вех проходят;
-  H3 — 1.3 у ствола с 3 каналами и с 1 (только волны) на тех же сидах;
+  H3 — 1.3 у родительской метакогниции с 3 каналами и с 1 (только волны) на тех же сидах;
        успех = разность точности выбора ≥ +5 п. п. и нижняя граница 95 % CI > 0.
 H2, H4, H5 ждут своих модулей (почкование, слова) и здесь отказывают.
 """
@@ -18,10 +18,10 @@ from functools import partial
 import numpy as np
 
 from milestones.stage1 import m1_3_violation as m13
+from parent.gestation import born, womb_of
 from prereg.sealed import CONFIRM_SEEDS
 from runs import journal
 from runs.experiments import stage1
-from trunk.gestation import born, womb_of
 from worlds.prenatal import womb
 
 H3_MIN_PP = 5.0  # пререг §5.3
@@ -49,8 +49,8 @@ def bootstrap_ci(d, reps=2000, seed=0):
     return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
 
 
-def _copy(trunk, _seed=None):
-    return copy.deepcopy(trunk)
+def _copy(parent, _seed=None):
+    return copy.deepcopy(parent)
 
 
 def h3(cfg, ck, log_path):
@@ -60,8 +60,8 @@ def h3(cfg, ck, log_path):
         for name, channels in (("3", womb.CHANNELS), ("1", ("waves",))):
             unit = f"{seed}/H3/{name}"
             if not ck.done(unit):
-                trunk = born(seed, womb_of(seed, channels=channels))
-                ck.finish(unit, m13.check(partial(_copy, trunk), seed))
+                parent = born(seed, womb_of(seed, channels=channels))
+                ck.finish(unit, m13.check(partial(_copy, parent), seed))
             acc[name] = ck.result(unit).metrics["pair_acc_pp"]
         diffs.append(acc["3"] - acc["1"])
         journal.append(log_path, cfg, seed, "H3 1.3: 3 канала − 1", {"diff_pp": diffs[-1], **acc}, None)

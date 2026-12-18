@@ -1,6 +1,6 @@
-"""Сон ствола (задача 1.F, ZEP-15) и протокол вех С1–С4 (milestones/stage1/sleep.py).
+"""Сон родительской метакогниции (задача 1.F, ZEP-15) и протокол вех С1–С4 (milestones/stage1/sleep.py).
 
-День: ствол живёт в новом для себя мире (утроба с другой динамикой) и учит только
+День: родительская метакогниция живёт в новом для себя мире (утроба с другой динамикой) и учит только
 быструю память. Каждый клип дня кладётся в эпизодический буфер (гиппокамп).
 Флаг ошибки ставится на кадр, где медленное ожидание ошиблось сильнее τ.
 
@@ -9,8 +9,8 @@
 это то, что ещё не закреплено.
 
 Сон дозы d, вход снаружи закрыт:
-  0. сновидения: ствол сам разворачивает сцены из «образа утробы» своим нынешним
-     ожиданием (generative replay, Shin et al. 2017). Это то, что он знал до дня;
+  0. сновидения: родительская метакогниция сама разворачивает сцены из «образа утробы» своим нынешним
+     ожиданием (generative replay, Shin et al. 2017). Это то, что она знала до дня;
      хранить саму утробу не нужно.
   1. повтор: временной элемент учится на эпизодах дня вперемешку со сновидениями
      (чтобы не забыть старое; Complementary Learning Systems). Бюджет — d · BASE_EPOCHS эпох;
@@ -20,33 +20,33 @@
   3. уборка: быстрая память пересобирается поверх нового медленного ожидания
      (старые поправки считались от старого ожидания и стали бы неверны).
 
-Точность = % кадров, где ошибка предсказания < τ; τ — медиана ошибки ствола в утробе.
+Точность = % кадров, где ошибка предсказания < τ; τ — медиана ошибки родительской метакогниции в утробе.
 """
 
 import copy
 
 import numpy as np
 
-from trunk.gestation import born, womb_of
-from trunk.trunk import CONTEXT
+from parent.gestation import born, womb_of
+from parent.parent import CONTEXT
 from worlds import scenes
 
 BASE_EPOCHS = 20
 RESOLVE_TOL = 0.01  # флаг снимается, если за эпоху повтора удивление упало меньше чем на 1%
 
 
-class SleepingTrunk:
+class SleepingParent:
     """Протокол спящей модели: train_day(), accuracy(split), pressure(), sleep(dose)."""
 
-    def __init__(self, trunk, seed, n_day=60, n_heldout=60, womb_sample=None):
+    def __init__(self, parent, seed, n_day=60, n_heldout=60, womb_sample=None):
         """womb_sample: если дан, вместо сновидений повторяются настоящие клипы утробы."""
-        self.t = trunk
-        self.womb = trunk.transitions(womb_sample) if womb_sample is not None else None
+        self.t = parent
+        self.womb = parent.transitions(womb_sample) if womb_sample is not None else None
         self.day = scenes.day_clips(20_000 + seed, n_day)
         self.heldout = scenes.day_clips(30_000 + seed, n_heldout)
         self.rng = np.random.default_rng(seed)
-        # τ фиксируется до дня: та же τ ствола, измеренная медленным ожиданием на мире дня
-        self.tau = trunk.tau(self.day, slow=True)
+        # τ фиксируется до дня: та же τ родительской метакогниции, измеренная медленным ожиданием на мире дня
+        self.tau = parent.tau(self.day, slow=True)
         self.buffer, self.flags = [], np.zeros(0, bool)
 
     # ---------- измерения ----------
@@ -106,7 +106,7 @@ class SleepingTrunk:
         for k_, v in t.time.p.items():  # 2. перенормировка
             nv = np.linalg.norm(v)
             if nv > norms[k_] > 0:
-                v[...] *= norms[k_] / nv  # на месте: v — массив ствола
+                v[...] *= norms[k_] / nv  # на месте: v — массив родительской метакогниции
         t.fast.clear()  # 3. уборка
         t.learning = True
         for c in self.buffer:
@@ -120,10 +120,10 @@ _CACHE = {}
 
 
 def make_sleeper(seed, dreams=True):
-    """Фабрика для milestones.stage1.sleep.run_suite: ствол сида, проживший утробу.
+    """Фабрика для milestones.stage1.sleep.run_suite: родительская метакогниция сида, прожившая утробу.
     dreams=False: вместо сновидений повторяется четверть настоящих клипов утробы."""
     if seed not in _CACHE:
         clips = womb_of(seed)
         _CACHE[seed] = (born(seed, clips), clips[::4])
-    trunk, sample = _CACHE[seed]
-    return SleepingTrunk(copy.deepcopy(trunk), seed, womb_sample=None if dreams else sample)
+    parent, sample = _CACHE[seed]
+    return SleepingParent(copy.deepcopy(parent), seed, womb_sample=None if dreams else sample)

@@ -1,22 +1,22 @@
 """Зонды ума для УЗИ (ZEP-45): любопытство, рабочая память, ожидание удара сердца.
 
-Как и остальные зонды, срез только смотрит: всё идёт через Trunk.frozen(), влечение
-SEEKING на срезе свежее, с τ этой недели (до рождения своего влечения у ствола нет).
+Как и остальные зонды, срез только смотрит: всё идёт через Parent.frozen(), влечение
+SEEKING на срезе свежее, с τ этой недели (до рождения своего влечения у родительской метакогниции нет).
 Ориентир — обычный плод и младенец:
 
   * любопытство (SEEKING): привыкание и восстановление к новому (habituation /
     dishabituation, Leader et al. 1982 — на повтор стимула плод отвечает всё слабее,
-    на новый снова сильно; у младенцев Fantz 1964). Ствол видит подряд возможные
+    на новый снова сильно; у младенцев Fantz 1964). Родительская метакогниция видит подряд возможные
     события утробы, потом новое — невозможное событие или его возможная пара.
     Привыкание — ценность на последнем знакомом клипе / на первом (↓, его даёт
     счётный бонус 1/n в самом SEEKING, это зашито); восстановление — ценность
     на кадрах невозможного события / на кадрах его возможной пары (↑, его даёт
-    только выученное ожидание ствола);
-  * рабочая память (trunk/mind/, такт ZEP-27): объём — сколько слотов из трёх занято
+    только выученное ожидание родительской метакогниции);
+  * рабочая память (parent/mind/, такт ZEP-27): объём — сколько слотов из трёх занято
     в среднем на такте утробы (Cowan 2001: у младенца мало); удержание — сколько
     тактов фокус держится после события, если дальше нет входа (отсроченный ответ,
     Diamond 1985), на невозможном событии и на возможном;
-  * ожидание удара сердца: ствол на каждом кадре ждёт телесный вход следующего,
+  * ожидание удара сердца: родительская метакогниция на каждом кадре ждёт телесный вход следующего,
     в том числе сердце матери (worlds/prenatal/heartbeat.py). Мастерство (skill) —
     1 − MSE ожидания сердца / MSE «будет как сейчас» (persistence): > 0 — ждёт удар
     лучше, чем ничего не ждать.
@@ -26,10 +26,10 @@ import copy
 
 import numpy as np
 
-from trunk.mind.cycle import Cycle
-from trunk.mind.workspace import SLOTS
-from trunk.seeking import Seeking
-from trunk.trunk import CONTEXT
+from parent.mind.cycle import Cycle
+from parent.mind.workspace import SLOTS
+from parent.parent import CONTEXT
+from parent.seeking import Seeking
 from worlds.prenatal import womb
 
 EVENTS = womb.SOURCES.index("events")  # регион событий: в нём SEEKING меряет любопытство
@@ -49,32 +49,32 @@ def heart_clips(seed, n=20):
     )
 
 
-def _value(trunk, clip, frames=None):
+def _value(parent, clip, frames=None):
     """Прожить клип; средняя ценность SEEKING на кадрах frames (по умолчанию на всех)."""
-    trunk.reset()
-    trunk.region = EVENTS
+    parent.reset()
+    parent.region = EVENTS
     for f, b in zip(clip, womb.body_of(clip), strict=True):
-        trunk.step(f, b)
-    vals = trunk.values  # ценность есть с кадра CONTEXT: кадр i — vals[i - CONTEXT]
+        parent.step(f, b)
+    vals = parent.values  # ценность есть с кадра CONTEXT: кадр i — vals[i - CONTEXT]
     pick = vals if frames is None else [vals[i - CONTEXT] for i in frames]
     return float(np.mean([v["value"] for v in pick]))
 
 
-def curiosity(trunk, voe, tau, n_familiar=6):
+def curiosity(parent, voe, tau, n_familiar=6):
     """Любопытство SEEKING: {"habituation": ↓, "dishabituation": ↑} по испытаниям.
 
     Испытание: свежее влечение, n_familiar возможных событий подряд (привыкание),
     потом с одной и той же копии влечения — возможная пара и невозможное событие."""
     hab, dis = [], []
-    with trunk.frozen():
+    with parent.frozen():
         for i in range(0, len(voe) - n_familiar, n_familiar + 1):
-            trunk.seeking = Seeking(tau)
-            fam = [_value(trunk, a) for a, _, _ in voe[i : i + n_familiar]]
+            parent.seeking = Seeking(tau)
+            fam = [_value(parent, a) for a, _, _ in voe[i : i + n_familiar]]
             a, b, ev = voe[i + n_familiar]
-            used = copy.deepcopy(trunk.seeking)
-            pos = _value(trunk, a, (ev, ev + 1))
-            trunk.seeking = used
-            imp = _value(trunk, b, (ev, ev + 1))
+            used = copy.deepcopy(parent.seeking)
+            pos = _value(parent, a, (ev, ev + 1))
+            parent.seeking = used
+            imp = _value(parent, b, (ev, ev + 1))
             hab.append(fam[-1] / (fam[0] + 1e-12))
             dis.append(imp / (pos + 1e-12))
     return {"habituation": float(np.mean(hab)), "dishabituation": float(np.mean(dis))}
@@ -90,12 +90,12 @@ def _hold(cycle, clip, ev):
     return n
 
 
-def memory(trunk, heldout, voe, tau):
+def memory(parent, heldout, voe, tau):
     """Рабочая память такта: {"span": занято слотов из 3, "hold": тактов после невозможного,
     "hold_possible": после возможного}. Статистика внимания копится на отложенной утробе."""
-    with trunk.frozen():
-        trunk.seeking = Seeking(tau)
-        warm = Cycle(trunk)
+    with parent.frozen():
+        parent.seeking = Seeking(tau)
+        warm = Cycle(parent)
         filled = []
         for c in heldout:
             for slots, _ in warm.live(c):
@@ -103,24 +103,24 @@ def memory(trunk, heldout, voe, tau):
         hold = {"hold": [], "hold_possible": []}
         for a, b, ev in voe:
             for key, clip in (("hold_possible", a), ("hold", b)):
-                trunk.seeking = copy.deepcopy(warm.trunk.seeking)
-                cycle = Cycle(trunk)
+                parent.seeking = copy.deepcopy(warm.parent.seeking)
+                cycle = Cycle(parent)
                 cycle.salience = copy.deepcopy(warm.salience)
                 hold[key].append(_hold(cycle, clip, ev))
     return {"span": float(np.mean(filled)), **{k: float(np.mean(v)) for k, v in hold.items()}}
 
 
-def heart(trunk, clips):
+def heart(parent, clips):
     """Ожидание удара сердца: {"skill": 1 − MSE ожидания / MSE persistence, "err": MSE}."""
     own, last = [], []
-    with trunk.frozen():
+    with parent.frozen():
         for c in clips:
-            trunk.reset()
+            parent.reset()
             body = womb.body_of(c)
             for t, (f, b) in enumerate(zip(c, body, strict=True)):
                 if t > 0:
-                    own.append(trunk.expect_body(b[: womb.N_CMD])[HEART] - b[HEART])
+                    own.append(parent.expect_body(b[: womb.N_CMD])[HEART] - b[HEART])
                     last.append(body[t - 1, HEART] - b[HEART])
-                trunk.step(f, b)
+                parent.step(f, b)
     err = float(np.mean(np.square(own)))
     return {"skill": 1.0 - err / float(np.mean(np.square(last))), "err": err}

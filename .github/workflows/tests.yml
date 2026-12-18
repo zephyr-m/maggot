@@ -42,7 +42,7 @@ jobs:
       - name: Модуль ≤512 строк, узел ≤8 детей, паспорта пакетов (Saltic)
         run: python tools/archcheck.py
       - name: Копии (pylint duplicate-code)
-        run: pylint worlds spine trunk baselines milestones ultrasound runs kaggle
+        run: pylint worlds spine parent baselines milestones ultrasound runs kaggle
       - name: Мёртвый код (vulture)
         run: python -m vulture
       # ZEP-58: workflow-файлы — синтаксис, выражения, shellcheck внутри run.
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: tools/saltic/smoke.sh
 
-  # Что изменил PR: heavy на PR нужен, только если тронуты числа вех (пороги, спинной мозг, ствол, мир, УЗИ, results/).
+  # Что изменил PR: heavy на PR нужен, только если тронуты числа вех (пороги, спинной мозг, родительская метакогниция, мир, УЗИ, results/).
   changes:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -97,14 +97,14 @@ jobs:
             numbers:
               - milestones/thresholds.py
               - spine/**
-              - trunk/**
+              - parent/**
               - worlds/**
               - ultrasound/**
               - results/**
 
   # Тяжёлое (~15 мин): вехи на 3 отложенных сидах, SB3, стадия 1, v4, УЗИ.
   # Для мержа НЕ обязательно: мерж по быстрым lint + pytest. Запуск: каждую ночь, вручную
-  # (Actions → tests → Run workflow), на PR с изменением порогов/ствола/мира/results/ или меткой heavy.
+  # (Actions → tests → Run workflow), на PR с изменением порогов/родительской метакогниции/мира/results/ или меткой heavy.
   # !cancelled(), а не always(): job с always() GitHub не отменяет, и heavy старого коммита
   # держал concurrency-группу — CI нового коммита PR ждал его ~15 мин (ZEP-60).
   heavy:
