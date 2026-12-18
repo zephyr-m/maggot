@@ -6,8 +6,9 @@
 признаках, что видит метакогниция, но выход заглушён нулями. Они есть, молчат и основу
 не меняют: в родительскую метакогницию никто из них не пишет.
 
-Почкование (Net2Net, 36 нед, следующий PR) заполнит места копиями метакогниции.
-Головы входят в такт через порт «до кадра» (before, parent/mind/cycle.py).
+Почкование (Net2Net, 36 нед, heads/bud.py) заполнит места копиями метакогниции.
+Головы входят в такт через порт (parent/mind/cycle.py): «до кадра» (before) и «после кадра»
+(after, исход правил для подсознания); ночью — sleep (подсознание учится на пачке дня).
 """
 
 import numpy as np
@@ -45,6 +46,18 @@ class Nest:
 
     def before(self, parent, command, errs):
         """Порт такта «до кадра»: p метакогниции и выходы мест 2 и 3."""
-        x = features(parent, command, errs, True if self.meta is None else self.meta.value)
+        x = self.x = features(parent, command, errs, True if self.meta is None else self.meta.value)
         p = None if self.meta is None else float(self.meta.prob(x[None])[0])
         return {"confidence": p, "places": {name: place(x)[0] for name, place in self.places.items()}}
+
+    def after(self, signals):
+        """Порт такта «после кадра»: правило, которое ждало кадр, сбылось или нет — в пачку дня."""
+        rule = signals.get("rule")
+        sub = self.places["subconscious"]
+        if rule is not None and hasattr(sub, "observe"):
+            sub.observe(self.x, rule["author"], rule["index"], signals["rule_hits"] == 0)
+
+    def sleep(self):
+        """Ночь: подсознание учится на пачке дня. Выводы — мембрана, только для чтения."""
+        sub = self.places["subconscious"]
+        return sub.sleep() if hasattr(sub, "sleep") else None
