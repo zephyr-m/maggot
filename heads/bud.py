@@ -12,6 +12,7 @@ Net2Net (Chen, Goodfellow & Shlens 2016). Метакогниция — логи�
 
 import numpy as np
 
+from heads.consciousness import Consciousness
 from heads.subconscious import Subconscious
 from parent.gestation import BUD_WEEK
 
@@ -55,7 +56,7 @@ def deeper(meta):
 
 def bud(nest, parent, noise=0.01, seed=0):
     """Заполнить места 2 и 3 копиями метакогниции (шум noise на скрытом слое) и дать им задачи:
-    место 2 — подсознание (subconscious.py), место 3 — сознание (пока копия, своя задача — ZEP-17, PR 4).
+    место 2 — подсознание (subconscious.py), место 3 — сознание (consciousness.py).
     Возвращает nest."""
     if parent.week < BUD_WEEK:
         raise ValueError(f"почкование на {BUD_WEEK} нед, а сейчас {parent.week}")
@@ -67,5 +68,5 @@ def bud(nest, parent, noise=0.01, seed=0):
         b = deeper(nest.meta)
         b.W1 = b.W1 + noise * rng.normal(size=b.W1.shape) / np.sqrt(len(b.W1))
         buds.append(b)
-    nest.places = {"subconscious": Subconscious(buds[0]), "consciousness": buds[1]}
+    nest.places = {"subconscious": Subconscious(buds[0]), "consciousness": Consciousness(buds[1])}
     return nest

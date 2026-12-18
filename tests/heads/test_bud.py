@@ -1,37 +1,16 @@
 """Почкование (ZEP-17, PR 3): Net2Net на 36 нед, родительская метакогниция застыла,
 подсознание учится только во сне, мембрана односторонняя."""
 
-import copy
-import functools
-
 import numpy as np
 import pytest
+from week36 import grown
 
 from heads.bud import Bud, bud, deeper
-from heads.meta import ConfidenceHead, collect
+from heads.meta import collect
 from heads.nest import Nest
 from heads.subconscious import Subconscious
-from milestones import thresholds as T
-from parent.gestation import BIRTH, BUD_WEEK, dose, gestate, womb_of
+from parent.gestation import BIRTH, BUD_WEEK, dose
 from parent.mind import Cycle, rules
-from parent.seeking import Seeking
-
-SEED = T.HELDOUT_SEEDS[0]
-SMALL = {"n_env": 15, "n_events": 30, "n_drift": 15, "n_waves": 15}
-
-
-@functools.cache
-def _grown():
-    """Родительская метакогниция на 36 и 38 нед (малая утроба), метакогниция на 36 нед."""
-    (_, p36), (_, p38) = gestate(SEED, womb_of(SEED, **SMALL), weeks=(BUD_WEEK, BIRTH))
-    fit, test = womb_of(SEED, SEED + 100, **SMALL), womb_of(SEED, SEED + 200, **SMALL)
-    p36.seeking = Seeking(p36.tau(fit))
-    return p36, p38, ConfidenceHead().fit(p36, fit), fit, test
-
-
-def grown():
-    p36, p38, meta, fit, test = _grown()
-    return copy.deepcopy(p36), p38, meta, fit, test
 
 
 def test_parent_is_grown_by_budding_and_frozen_after():
@@ -47,9 +26,9 @@ def test_net2net_copy_keeps_behaviour():
     nest = bud(Nest(parent, meta), parent, noise=0.0)
     cyc = Cycle(parent, nest)
     sig = [s for _, s in cyc.live(test[0]) if s is not None]
-    copy_p = [s["places"]["consciousness"] for s in sig]
-    assert np.allclose(copy_p, [s["confidence"] for s in sig], atol=1e-6)
+    assert np.isclose(sig[0]["places"]["consciousness"], sig[0]["confidence"], atol=1e-6)  # до учёбы днём
     assert all(s["places"]["subconscious"] is None for s in sig)  # подсознание в моменте молчит
+    assert np.array_equal(nest.places["subconscious"].bud.W1, np.eye(len(meta.mu)))  # днём не учится
 
 
 def test_bud_only_at_36_weeks_and_from_meta():
@@ -64,7 +43,7 @@ def test_bud_only_at_36_weeks_and_from_meta():
 def test_noise_breaks_symmetry():
     parent, _, meta, *_ = grown()
     nest = bud(Nest(parent, meta), parent, noise=0.01, seed=1)
-    a, b = nest.places["subconscious"].bud, nest.places["consciousness"]
+    a, b = nest.places["subconscious"].bud, nest.places["consciousness"].bud
     assert not np.allclose(a.W1, b.W1) and not np.allclose(a.W1, np.eye(len(a.W1)))
 
 

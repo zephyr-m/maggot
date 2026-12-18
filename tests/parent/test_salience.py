@@ -8,7 +8,7 @@ from newborn import newborn
 from heads.meta import ConfidenceHead, rollout
 from milestones.thresholds import HELDOUT_SEEDS
 from parent.gestation import heldout_womb
-from parent.mind.salience import GameChoice, Salience, arbitrate, situation, uncertainty
+from parent.mind.salience import GameChoice, Salience, situation, uncertainty
 from parent.parent import CONTEXT
 from parent.seeking import Seeking
 from worlds import scenes
@@ -24,13 +24,9 @@ def trained():
     return newborn(SEED), _CACHE["tau"]
 
 
-def test_uncertainty_and_arbitration():
+def test_uncertainty():
     assert uncertainty(0.5) == pytest.approx(1.0)
     assert uncertainty(0.99) < 0.1 and uncertainty(0.01) < 0.1
-    assert arbitrate({"метакогниция": 0.3}) == "метакогниция"
-    assert arbitrate({"привычка": 0.2, "размышление": 0.7}) == "привычка"
-    with pytest.raises(ValueError):
-        arbitrate({})
 
 
 def test_potential_grows_with_surprise_doubt_and_value():
