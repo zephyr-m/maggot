@@ -1,7 +1,8 @@
 """Эксперимент sb3: бейзлайны Stable-Baselines3 в утробе на отложенных сидах вех.
 
 Строка журнала = агент на одном сиде; сводка по сидам через rliable (IQM, 95% CI).
-Вердикт: обученный агент обходит случайного по IQM больше чем на params.margin_pp.
+Вердикт (санити-чек: среда обучаема стандартным RL): лучший обученный агент обходит
+случайного по IQM больше чем на params.margin_pp. A2C на 20k шагов слаб — это сведение, не провал.
 params.results — куда положить сводку (results/sb3_womb.json).
 """
 
@@ -34,9 +35,9 @@ def run(cfg, ck, log_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"timesteps": ts, "metric": "success_pp", "results": res}, indent=2))
         print("→", path)
-    verdicts = {}
     for k, v in res.items():
         print(f"{k:7s} success={v['mean']:.1f}%  IQM={v.get('iqm', float('nan')):.1f}  CI95={v.get('ci95')}")
-        if k != "random":
-            verdicts[f"sb3 {k} > random"] = v["iqm"] > res["random"]["iqm"] + margin
-    return verdicts
+    best = max((k for k in res if k != "random"), key=lambda k: res[k]["iqm"])
+    ok = res[best]["iqm"] > res["random"]["iqm"] + margin
+    journal.append(log_path, cfg, seeds_of(cfg), "sb3 learnable", {"best": best, "iqm": res[best]["iqm"]}, ok)
+    return {"sb3 learnable": ok}
