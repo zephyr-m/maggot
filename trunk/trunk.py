@@ -15,7 +15,7 @@
     Его состояния — это пространство ствола для сравнения клипов по последствиям
     (веха 1.2): куда что сдвинулось, а не как выглядит.
 
-  * телесный вход (каналы ZEP-21, worlds/womb.py): копия команды c_t (эфферентная копия)
+  * телесный вход (каналы ZEP-21, worlds/prenatal/womb.py): копия команды c_t (эфферентная копия)
     и ощущения s_t (проприоцепция dx, dy, опора; сердце матери). Временной элемент
     получает [r_t, r_{t−1}, s_t, c_{t+1}] и ожидает [r_{t+1}, s_{t+1}]: копия команды
     говорит, куда сдвинется картинка и тело, а ритм учит ждать следующий удар.
@@ -36,7 +36,7 @@ import numpy as np
 
 from trunk.element import DiffElement
 from trunk.where import where_code
-from worlds.womb import BODY_DIM, N_CMD, N_SENSE, body_of, source_of
+from worlds.prenatal.womb import BODY_DIM, N_CMD, N_SENSE, body_of, source_of
 
 N_PIX = 256
 CONTEXT = 2  # кадров контекста, после которых ожидание ствола полноценно (r_t и r_{t−1})
@@ -233,7 +233,7 @@ class Trunk:
                 log(f"space ep{ep} recon={np.mean(self.space.infer(X)[1] ** 2):.5f}")
         self.r_mean = self.space.infer(X)[0].mean(0)
         Xw = np.array([where_code(x) for x in X])
-        for ep in range(space_epochs):
+        for _ in range(space_epochs):
             for i in np.array_split(rng.permutation(len(Xw)), max(1, len(Xw) // batch)):
                 r, e = self.where.infer(Xw[i])
                 self.where.learn(e, r)

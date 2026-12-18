@@ -32,7 +32,7 @@ Gershman, Blei & Niv 2010, https://doi.org/10.1037/a0017808), в малодис�
 
 import numpy as np
 
-from worlds.womb import body_of
+from worlds.prenatal.womb import body_of
 
 
 def uncertainty(p):

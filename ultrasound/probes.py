@@ -9,8 +9,8 @@ https://arxiv.org/abs/1610.01644) для УЗИ.
 import numpy as np
 
 from worlds import scenes
-from worlds.waves import wave_clips
-from worlds.womb import drift_clips, womb_env_clips
+from worlds.prenatal.waves import wave_clips
+from worlds.prenatal.womb import drift_clips, womb_env_clips
 
 K_OBS, K_IMAG = 3, 5  # видит 3 кадра, дальше «додумывает» 5
 

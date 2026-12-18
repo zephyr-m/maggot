@@ -1,4 +1,4 @@
-"""Сон ствола (задача 1.F, ZEP-15) и протокол вех С1–С4 (milestones/sleep.py).
+"""Сон ствола (задача 1.F, ZEP-15) и протокол вех С1–С4 (milestones/stage1/sleep.py).
 
 День: ствол живёт в новом для себя мире (утроба с другой динамикой) и учит только
 быструю память. Каждый клип дня кладётся в эпизодический буфер (гиппокамп).
@@ -29,7 +29,8 @@ import numpy as np
 
 from trunk.gestation import born
 from trunk.trunk import CONTEXT
-from worlds import scenes, womb
+from worlds import scenes
+from worlds.prenatal import womb
 
 BASE_EPOCHS = 20
 RESOLVE_TOL = 0.01  # флаг снимается, если за эпоху повтора удивление упало меньше чем на 1%
@@ -106,7 +107,7 @@ class SleepingTrunk:
         for k_, v in t.time.p.items():  # 2. перенормировка
             nv = np.linalg.norm(v)
             if nv > norms[k_] > 0:
-                v *= norms[k_] / nv
+                v[...] *= norms[k_] / nv  # на месте: v — массив ствола
         t.fast.clear()  # 3. уборка
         t.learning = True
         for c in self.buffer:
@@ -120,7 +121,7 @@ _CACHE = {}
 
 
 def make_sleeper(seed, dreams=True):
-    """Фабрика для milestones.sleep.run_suite: ствол сида, проживший утробу.
+    """Фабрика для milestones.stage1.sleep.run_suite: ствол сида, проживший утробу.
     dreams=False: вместо сновидений повторяется четверть настоящих клипов утробы."""
     if seed not in _CACHE:
         clips = womb.womb_clips(seed)

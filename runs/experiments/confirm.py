@@ -17,12 +17,12 @@ from functools import partial
 
 import numpy as np
 
-from milestones import m1_3_violation as m13
+from milestones.stage1 import m1_3_violation as m13
 from prereg.sealed import CONFIRM_SEEDS
 from runs import journal
 from runs.experiments import stage1
 from trunk.gestation import born
-from worlds import womb
+from worlds.prenatal import womb
 
 H3_MIN_PP = 5.0  # пререг §5.3
 

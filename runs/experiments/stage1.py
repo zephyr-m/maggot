@@ -10,19 +10,20 @@ import json
 from functools import partial
 from pathlib import Path
 
-from milestones import m1_1_habituation as m11
-from milestones import m1_2_bateson as m12
-from milestones import m1_3_violation as m13
-from milestones import m1_4_calibration as m14
-from milestones import mental_age, sleep
+from milestones import mental_age
 from milestones.seeds import aggregate
+from milestones.stage1 import m1_1_habituation as m11
+from milestones.stage1 import m1_2_bateson as m12
+from milestones.stage1 import m1_3_violation as m13
+from milestones.stage1 import m1_4_calibration as m14
+from milestones.stage1 import sleep
 from runs import journal, tracking
 from runs.config import ROOT, seeds_of
 from trunk import seeking
 from trunk.gestation import born, heldout_womb
 from trunk.head import ConfidenceHead, calibration_inputs
 from trunk.sleep import SleepingTrunk
-from worlds import womb
+from worlds.prenatal import womb
 
 
 def plain(x):

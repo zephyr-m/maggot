@@ -9,17 +9,14 @@ dataclass), это не долг. «Известные долги» — дыры
 _ = None
 
 # ---------- API библиотек: не долг ----------
-_.friction  # pymunk.Shape.friction (worlds/physics2d.py, worlds/scenes.py)
-metadata  # gymnasium.Env.metadata (worlds/womb_env.py)
-_.action_space  # gymnasium.Env (worlds/womb_env.py)
-_.observation_space  # gymnasium.Env (worlds/womb_env.py)
-options  # gymnasium.Env.reset(seed, options) (worlds/womb_env.py)
-_.render  # gymnasium.Env.render (worlds/womb_env.py)
+_.friction  # pymunk.Shape.friction (worlds/prenatal/physics2d.py, worlds/scenes.py)
+metadata  # gymnasium.Env.metadata (worlds/prenatal/womb_env.py)
+_.action_space  # gymnasium.Env (worlds/prenatal/womb_env.py)
+_.observation_space  # gymnasium.Env (worlds/prenatal/womb_env.py)
+options  # gymnasium.Env.reset(seed, options) (worlds/prenatal/womb_env.py)
+_.render  # gymnasium.Env.render (worlds/prenatal/womb_env.py)
 source  # поле dataclass Step: ссылка на источник ступени (milestones/mental_age.py)
 
-_.__new__  # конструктор подкласса ndarray: зовёт Python (worlds/womb.py, клип с телом)
+_.__new__  # конструктор подкласса ndarray: зовёт Python (worlds/prenatal/womb.py, клип с телом)
 
 # ---------- Известные долги ----------
-run_over_seeds  # ZEP-39: дубль milestones/suite.run, удалить (milestones/seeds.py)
-rep  # ZEP-39: лишняя переменная в тесте (tests/test_seeking.py)
-possible  # ZEP-39: лишняя переменная в тесте (tests/test_seeking.py)

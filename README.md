@@ -35,9 +35,10 @@ python -m milestones.mental_age
 | `trunk/mind/` | внимание и выбор игры, правила с автором, рабочая память и такт |
 | `spine/` | спинной мозг: рефлексы, «больно» |
 | `worlds/` | единственный источник опыта: утроба, волны, лепет, сердце, сцены |
+| `worlds/postnatal/mother/` | речь матери (ZEP-33): сцены → голос Zephyr → Whisper → слова у сцены → журнал 61 ч; `python -m worlds.postnatal.mother`, [§20](spec/architecture_trunk_and_branches.md#20-речь-матери-zep-33-18122026) |
 | `prereg/` | пререгистрация и запечатанные сиды 2001–2010 |
 
-Вне слоёв: `tools/` (archcheck), `tests/`, `kaggle/` (запуск на Kaggle), `experiments/` (архив v0–v4, заморожен, ZEP-39), `results/`, `docs/`.
+Вне слоёв: `tools/` (archcheck), `tests/`, `kaggle/` (запуск на Kaggle), `archive/` (архив v0–v4, заморожен, ZEP-39), `results/`, `docs/`.
 
 ## Как запустить
 
@@ -74,3 +75,4 @@ mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прого�
 
 - 🚫 Никаких готовых видео-датасетов (IntPhys, Physion и подобные): ствол растёт только на своём мире ([спека §11](spec/architecture_trunk_and_branches.md#11-правило-данных-никаких-готовых-видео-18122026)).
 - Модуль доводится до целого в одной задаче: код, тесты, строка в карте §18, паспорт, спека, Linear.
+- Крупный этап стартует только после одобренного Zephyr питча Shape Up ([docs/pitches/](docs/pitches/TEMPLATE.md)); мелкие задачи — Job Story в Linear.

@@ -15,7 +15,7 @@ from scipy.optimize import minimize
 
 from trunk import seeking
 from trunk.trunk import CONTEXT
-from worlds import womb
+from worlds.prenatal import womb
 
 
 def features(trunk, command, e_hist, value=True):
@@ -49,7 +49,7 @@ def rollout(trunk, clip, value=True):
 
 
 def collect(trunk, clips, value=True):
-    F, E, P = zip(*(rollout(trunk, c, value) for c in clips), strict=False)
+    F, E, P = zip(*(rollout(trunk, c, value) for c in clips), strict=True)
     return np.concatenate(F), np.concatenate(E), np.concatenate(P)
 
 

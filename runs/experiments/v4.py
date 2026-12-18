@@ -4,7 +4,7 @@
 2) Расхождение с ночными цифрами из results/ (другая машина и версии библиотек)
    пишется в журнал как сведение, вердикт от него не зависит.
 
-Архивные скрипты (experiments/organism.py, report.py, заморожены — ZEP-39) пишут
+Архивные скрипты (archive/organism.py, report.py, заморожены — ZEP-39) пишут
 в ../results рядом с собой. Поэтому прогон копирует их во временную папку и
 читает сводку оттуда: results/ в репозитории не трогается.
 """
@@ -29,7 +29,7 @@ def organism(seeds):
         exp.mkdir()
         (Path(tmp) / "results").mkdir()
         for f in ("organism.py", "report.py"):
-            shutil.copy(Path(ROOT) / "experiments" / f, exp / f)
+            shutil.copy(Path(ROOT) / "archive" / f, exp / f)
         subprocess.run([sys.executable, str(exp / "organism.py"), *map(str, seeds)], check=True, cwd=tmp)
         subprocess.run(
             [sys.executable, str(exp / "report.py")], check=True, stdout=subprocess.DEVNULL, cwd=tmp

@@ -1,9 +1,8 @@
 # Архитектурные линтеры (ZEP-40). Контракты слоёв — в .importlinter.
 
 [tool.vulture]
-# Живой код + тесты; архив experiments/ v0–v4 не проверяется (ZEP-39).
+# Живой код + тесты; архив archive/ v0–v4 заморожен и не проверяется.
 paths = ["worlds", "spine", "trunk", "baselines", "milestones", "ultrasound", "runs", "prereg", "tests", "kaggle",
-         "experiments/physics_demo.py",
          "tools", "vulture_whitelist.py"]
 min_confidence = 60
 
@@ -25,9 +24,8 @@ ignore-docstrings = true
 [tool.ruff]
 line-length = 110
 target-version = "py312"
-# Архив ночи 17.12 (v0–v4) заморожен и не правится (ZEP-39).
-extend-exclude = ["experiments/trunk_v0.py", "experiments/trunk_v1_forgetting.py", "experiments/trunk_v2_keys.py",
-                  "experiments/bench_splitmnist.py", "experiments/organism.py", "experiments/report.py"]
+# Архив ночи 17.12 (v0–v4) заморожен и не правится.
+extend-exclude = ["archive"]
 
 [tool.ruff.lint]
 select = [
@@ -63,30 +61,6 @@ quote-style = "double"
 # отдельным коммитом с причиной, форматтер его не трогает.
 exclude = ["milestones/thresholds.py"]
 
-[tool.ruff.lint.per-file-ignores]
-# ZEP-41: старый код до включения стиля «один путь». Закрывая задачу, убери строки. Новые файлы — без исключений.
-"baselines/toys.py" = ["PLW2901"]
-"experiments/physics_demo.py" = ["PTH100", "PTH118", "PTH120"]
-"kaggle/run_kaggle.py" = ["PLW1510", "PTH110", "PTH112", "PTH118", "PTH119", "PTH207"]
-"milestones/seeds.py" = ["PLC0415", "PLW2901"]
-"runs/checkpoint.py" = ["PTH100", "PTH103", "PTH105", "PTH110", "PTH120", "PTH123"]
-"runs/config.py" = ["PTH100", "PTH120", "PTH123", "SIM115"]
-"runs/journal.py" = ["PTH100", "PTH103", "PTH110", "PTH120", "PTH123"]
-"tests/conftest.py" = ["PTH118", "PTH120"]
-"tests/test_mental_age.py" = ["E731"]
-"tests/test_milestone_tools.py" = ["PTH118", "PTH120", "PTH123"]
-"tests/test_physics2d.py" = ["PTH118", "PTH120"]
-"tests/test_prereg.py" = ["PLC0415", "PTH118", "PTH120", "PTH123", "PTH207", "SIM115"]
-"tests/test_runs.py" = ["PLC0415", "PTH118", "PTH120"]
-"tests/test_seeking.py" = ["E731"]
-"tests/test_sleep_trunk.py" = ["PLC0415"]
-"tests/test_trunk.py" = ["PLC0415"]
-"tests/test_womb_env.py" = ["PLC0415"]
-"trunk/sleep.py" = ["PLW2901"]
-"trunk/trunk.py" = ["B007"]
-"worlds/physics2d.py" = ["PLC0415"]
-"worlds/womb_env.py" = ["RET503", "RUF012"]
-
 # ---------- Архитектура Saltic: tools/archcheck.py ----------
 [tool.archcheck]
 max_lines = 512          # модуль не длиннее
@@ -98,9 +72,5 @@ extra_nodes = ["tests"]  # узлы без паспорта: только дли
 file = "spec/architecture_trunk_and_branches.md"
 heading = "## 18. Карта модулей"
 entry = "runs.run"           # точка входа прогонов
-
-[tool.archcheck.children_exceptions]
-milestones = "ZEP-42"    # 12 модулей
-tests = "ZEP-42"         # 16 модулей
 
 [tool.archcheck.lines_exceptions]

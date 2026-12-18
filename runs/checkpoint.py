@@ -6,19 +6,19 @@
 пропускаются, а ствол берётся из чекпоинта.
 """
 
-import os
 import pickle
 import time
+from pathlib import Path
 
 EVERY = 30 * 60
 
 
 class Checkpoint:
     def __init__(self, path, every=EVERY):
-        self.path, self.every = path, every
+        self.path, self.every = Path(path), every
         self.state = {"done": {}, "blobs": {}}
-        if os.path.exists(path):
-            with open(path, "rb") as f:
+        if self.path.exists():
+            with self.path.open("rb") as f:
                 self.state = pickle.load(f)
         self._last = time.monotonic()
 
@@ -44,9 +44,9 @@ class Checkpoint:
             self.save()
 
     def save(self):
-        os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
-        tmp = self.path + ".tmp"
-        with open(tmp, "wb") as f:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_name(self.path.name + ".tmp")
+        with tmp.open("wb") as f:
             pickle.dump(self.state, f)
-        os.replace(tmp, self.path)  # атомарно: обрыв не портит чекпоинт
+        tmp.replace(self.path)  # атомарно: обрыв не портит чекпоинт
         self._last = time.monotonic()

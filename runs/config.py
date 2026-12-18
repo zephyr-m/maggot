@@ -9,9 +9,10 @@ import json
 import os
 import subprocess
 from dataclasses import asdict, dataclass, field
+from pathlib import Path
 
 REQUIRED = ("seed", "sleep_dose", "stage", "git_hash")
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = str(Path(__file__).resolve().parent.parent)
 
 
 class ConfigError(ValueError):
@@ -52,11 +53,11 @@ class RunConfig:
         return asdict(self)
 
 
-EXPERIMENTS = ("stage1", "ultrasound", "v4", "sb3", "confirm")  # исполняет runs/run.py
+EXPERIMENTS = ("stage1", "ultrasound", "v4", "sb3", "womb_demo", "confirm")  # исполняет runs/run.py
 
 
 def load(path_or_dict):
-    raw = dict(path_or_dict) if isinstance(path_or_dict, dict) else json.load(open(path_or_dict))
+    raw = dict(path_or_dict) if isinstance(path_or_dict, dict) else json.loads(Path(path_or_dict).read_text())
     if raw.get("git_hash") in (None, "", "auto"):
         raw["git_hash"] = git_hash()
     missing = [k for k in REQUIRED if raw.get(k) is None]

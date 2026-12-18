@@ -13,7 +13,7 @@ from runs.config import ROOT, seeds_of
 from trunk.gestation import CALENDAR, gestate
 from ultrasound.report import SHOW, plot, summary
 from ultrasound.scan import picture, scan, scan_sets
-from worlds import womb
+from worlds.prenatal import womb
 
 
 def run(cfg, ck, log_path):
