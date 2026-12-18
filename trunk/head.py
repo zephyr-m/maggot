@@ -22,15 +22,16 @@ def rollout(trunk, clip):
         trunk.reset()
         feats, errs, prev = [], [], []
         e_hist = []
+        body = womb.body_of(clip)
         for t, f in enumerate(clip):
             if t >= 2:
                 r1, r0 = trunk.rs[-1], trunk.rs[-2]
-                _, z, h = trunk._expect_r(r1, r0)
+                _, z, h = trunk._expect_r(r1, r0, body[t, :womb.N_CMD])
                 le = np.log(np.array(e_hist[-2:]) + 1e-6)
                 feats.append(np.concatenate([h, r1, r1 - r0, le,
                                              [np.linalg.norm(r1 - r0), np.linalg.norm(r1)]]))
                 prev.append(e_hist[-1])
-            e = trunk.step(f)
+            e = trunk.step(f, body[t])
             e_hist.append(e)
             if t >= 2:
                 errs.append(e)

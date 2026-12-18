@@ -35,10 +35,13 @@ def babble_actions(rng, n_steps, rest=(2, 8), burst=(2, 6)):
     return np.asarray(out[:n_steps], dtype=np.int64)
 
 
-def babble(rng, n_steps, n_objects=3, noise=0.02):
-    """Один эпизод лепета в Womb-v0. Возвращает dict(command, sensed, frames, actions)."""
+def babble(rng, n_steps, n_objects=3, noise=0.02, skip=1):
+    """Один эпизод лепета в Womb-v0. Возвращает dict(command, sensed, frames, actions).
+
+    skip: шагов среды на кадр (команда держится skip шагов, смещение суммируется);
+    в утробе ствола skip=3, как у клипов Womb-v0."""
     env = gym.make("Womb-v0", obs_mode="pixels", n_objects=n_objects, noise=noise,
-                   max_steps=n_steps + 1)
+                   max_steps=n_steps * skip + 1)
     frame, _ = env.reset(seed=int(rng.integers(2**31)))
     world = env.unwrapped.world
     actions = babble_actions(rng, n_steps)
@@ -46,7 +49,8 @@ def babble(rng, n_steps, n_objects=3, noise=0.02):
     frames = np.empty((n_steps,) + frame.shape, np.float32)
     for t, a in enumerate(actions):
         x0, y0 = world.agent.position
-        frames[t], *_ = env.step(int(a))
+        for _ in range(skip):
+            frames[t], *_ = env.step(int(a))
         x1, y1 = world.agent.position
         sensed[t] = ((x1 - x0) / W, (y1 - y0) / H, float(world.on_ground()))
     env.close()
