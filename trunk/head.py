@@ -18,6 +18,17 @@ from trunk.trunk import CONTEXT
 from worlds import womb
 
 
+def features(trunk, command, e_hist, value=True):
+    """Что голова видит перед кадром (нужен полный контекст, t ≥ CONTEXT): ожидание ствола
+    при копии команды, r_t и его сдвиг, log двух прошлых ошибок, сигналы SEEKING прошлого кадра.
+    Один путь для обучения головы (rollout) и для такта (trunk/mind/cycle.py)."""
+    r1, r0 = trunk.rs[-1], trunk.rs[-2]
+    _, h = trunk.expectation(command)
+    le = np.log(np.array(e_hist[-2:]) + 1e-6)
+    f_t = [h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)]]
+    return np.concatenate([*f_t, seeking.signals(trunk.values)] if value else f_t)
+
+
 def rollout(trunk, clip, value=True):
     """Пройти клип без обучения. Для каждого t ≥ CONTEXT вернуть (признаки до кадра t, ошибка на t, e_{t−1}).
 
@@ -28,11 +39,7 @@ def rollout(trunk, clip, value=True):
         trunk.region = womb.source_of(clip)
         for t, f in enumerate(clip):
             if t >= CONTEXT:
-                r1, r0 = trunk.rs[-1], trunk.rs[-2]
-                _, h = trunk.expectation(body[t, : womb.N_CMD])
-                le = np.log(np.array(e_hist[-2:]) + 1e-6)
-                f_t = [h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)]]
-                feats.append(np.concatenate([*f_t, seeking.signals(trunk.values)] if value else f_t))
+                feats.append(features(trunk, body[t, : womb.N_CMD], e_hist, value))
                 prev.append(e_hist[-1])
             e = trunk.step(f, body[t])
             e_hist.append(e)
