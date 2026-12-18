@@ -9,7 +9,10 @@
 это то, что ещё не закреплено.
 
 Сон дозы d, вход снаружи закрыт:
-  1. повтор: временной элемент учится на эпизодах дня вперемешку с образцами утробы
+  0. сновидения: ствол сам разворачивает сцены из «образа утробы» своим нынешним
+     ожиданием (generative replay, Shin et al. 2017). Это то, что он знал до дня;
+     хранить саму утробу не нужно.
+  1. повтор: временной элемент учится на эпизодах дня вперемешку со сновидениями
      (чтобы не забыть старое; Complementary Learning Systems). Бюджет — d · BASE_EPOCHS эпох;
      повтор кончается раньше, когда ошибка повтора перестаёт падать (давление сброшено);
   2. перенормировка (Tononi & Cirelli): веса временного элемента возвращаются к норме,
@@ -55,9 +58,10 @@ def day_clips(seed, n, length=16, g=0.004, elasticity=0.8):
 class SleepingTrunk:
     """Протокол спящей модели: train_day(), accuracy(split), pressure(), sleep(dose)."""
 
-    def __init__(self, trunk, womb_sample, seed, n_day=60, n_heldout=60):
+    def __init__(self, trunk, seed, n_day=60, n_heldout=60, womb_sample=None):
+        """womb_sample: если дан, вместо сновидений повторяются настоящие клипы утробы."""
         self.t = trunk
-        self.womb_Z, self.womb_Y = trunk.transitions(womb_sample)
+        self.womb = trunk.transitions(womb_sample) if womb_sample is not None else None
         self.day = day_clips(20_000 + seed, n_day)
         self.heldout = day_clips(30_000 + seed, n_heldout)
         self.rng = np.random.default_rng(seed)
@@ -114,10 +118,13 @@ class SleepingTrunk:
             return
         t = self.t
         Zd, Yd = t.transitions(self.buffer)
-        k = min(len(self.womb_Z), len(Zd))
-        iw = self.rng.choice(len(self.womb_Z), k, replace=False)
-        Z = np.concatenate([Zd, self.womb_Z[iw]])
-        Y = np.concatenate([Yd, self.womb_Y[iw]])
+        if self.womb is None:                                     # 0. сновидения
+            Zw, Yw = t.dream(len(Zd) // 4 + 1, steps=4, rng=self.rng)
+        else:
+            Zw, Yw = self.womb
+        iw = self.rng.choice(len(Zw), min(len(Zw), len(Zd)), replace=False)
+        Z = np.concatenate([Zd, Zw[iw]])
+        Y = np.concatenate([Yd, Yw[iw]])
         norms = {k_: np.linalg.norm(v) for k_, v in t.time.p.items()}
         prev = self._surprise()
         for _ in range(int(round(dose * BASE_EPOCHS))):          # 1. повтор
@@ -145,10 +152,11 @@ class SleepingTrunk:
 _CACHE = {}
 
 
-def make_sleeper(seed):
-    """Фабрика для milestones.sleep.run_suite: ствол сида, проживший утробу."""
+def make_sleeper(seed, dreams=True):
+    """Фабрика для milestones.sleep.run_suite: ствол сида, проживший утробу.
+    dreams=False: вместо сновидений повторяется четверть настоящих клипов утробы."""
     if seed not in _CACHE:
         clips = womb.womb_clips(seed)
         _CACHE[seed] = (Trunk(seed).fit(clips), clips[::4])
     trunk, sample = _CACHE[seed]
-    return SleepingTrunk(copy.deepcopy(trunk), sample, seed)
+    return SleepingTrunk(copy.deepcopy(trunk), seed, womb_sample=None if dreams else sample)

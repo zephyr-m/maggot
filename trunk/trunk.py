@@ -160,6 +160,8 @@ class Trunk:
                 r, e = self.where.infer(Xw[i])
                 self.where.learn(e, r)
         Z, Y = self.transitions(clips)
+        self.z_mean = Z.mean(0)                     # гауссов «образ утробы» для сновидений
+        self.z_chol = np.linalg.cholesky(np.cov(Z.T) + 1e-6 * np.eye(Z.shape[1]))
         self.train_time(Z, Y, time_epochs, lr, batch, rng, log)
         self.fast.clear()
         self.reset()
@@ -174,6 +176,21 @@ class Trunk:
                 Z.append(np.concatenate([R[t], R[t - 1]])); Y.append(R[t + 1])
             Z.append(np.concatenate([R[0], R[0]])); Y.append(R[1])
         return np.array(Z), np.array(Y)
+
+    def dream(self, n, steps=4, rng=None):
+        """Сновидение: старт из «образа утробы», дальше ствол сам ожидает следующее
+        состояние по своему же ожиданию. Возвращает пары (Z → Y) того, что он сейчас
+        думает о мире, — материал generative replay (Shin et al. 2017), без хранения утробы."""
+        rng = np.random.default_rng(0) if rng is None else rng
+        n_lat = len(self.r_mean)
+        z = self.z_mean + rng.normal(size=(n, len(self.z_mean))) @ self.z_chol.T
+        Zs, Ys = [], []
+        for _ in range(steps):
+            d, _ = self.time(z)
+            y = z[:, :n_lat] + d
+            Zs.append(z); Ys.append(y)
+            z = np.concatenate([y, z[:, :n_lat]], 1)
+        return np.concatenate(Zs), np.concatenate(Ys)
 
     def train_time(self, Z, Y, epochs, lr=2e-3, batch=256, rng=None, log=None):
         """Учить временной элемент ожидать r_{t+1}; возвращает MSE последней эпохи."""
