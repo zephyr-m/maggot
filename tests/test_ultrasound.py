@@ -71,6 +71,8 @@ def test_scan_is_read_only_and_sees_growth():
         assert set(scans[w]["probes"]) == {"что", "физика", "предвидение"}
         assert all(0 <= v <= 1 for v in scans[w]["probes"].values())
         assert scans[w]["reflex"]["order"] == 1.0  # рефлекс < «больно» < диалог (ZEP-44)
+        # латентности по такту: линии задержки дуги (ZEP-56), с зачатия — устройство, не опыт
+        assert 1 <= scans[w]["reflex"]["lat_hurt"] < scans[w]["reflex"]["lat_dialog_nest"]
     assert scans[BIRTH]["pred_err"] < 0.5 * scans[0]["pred_err"]
     assert (
         scans[BIRTH]["reflex"]["foreign"] > scans[0]["reflex"]["foreign"] + 0.3

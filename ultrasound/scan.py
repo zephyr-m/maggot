@@ -14,7 +14,7 @@
   * спинной мозг глазами ствола (ZEP-44) на клипах с толчком извне, прожитых тем же
     спинным мозгом плода (spine.reflex.fetal_arc): «чужое» — во сколько раз ошибка ожидания
     ощущений на такте толчка выше обычной (ствол отличает толчок от своего движения),
-    и доля толчков, где ствол увидел рефлекс < «больно» < диалог;
+    и доля толчков, где ствол увидел рефлекс < «больно» < диалог, с латентностями (ZEP-56);
   * «картинка УЗИ»: словарь элемента различения W и проекция состояний.
 """
 
@@ -64,8 +64,11 @@ def felt_scan(trunk, clips):
     (первый рефлекс) выше средней по клипам медианы этой ошибки (своё движение): > 0 —
     толчок для ствола «не я»; растёт, пока ствол учится ждать своё движение;
     order — доля клипов, где ствол увидел первый рефлекс < первое «больно» < первый диалог;
-    reflex, hurt — сколько раз на клип ствол увидел рефлекс и «больно»."""
-    at, usual, order, seen = [], [], [], []
+    reflex, hurt — сколько раз на клип ствол увидел рефлекс и «больно»;
+    lat_hurt, lat_dialog_nest — тактов от первого рефлекса до первого «больно» и до первого
+    диалога (ZEP-56). Головы «сознание» до почкования (ZEP-17) нет: третье время даёт
+    гнездо диалога в spine/, отсюда «_nest» в имени."""
+    at, usual, order, seen, lat = [], [], [], [], []
     with trunk.frozen():
         for c in clips:
             trunk.reset()
@@ -79,13 +82,17 @@ def felt_scan(trunk, clips):
             at.append(be[first[0] - 1])
             usual.append(np.median(be))
             order.append(0 < first[0] < first[1] < first[2])
+            lat.append(np.subtract(first[1:], first[0]))
     foreign = np.log10(np.mean(at) / (np.mean(usual) + 1e-12))
     reflex, hurt = np.mean(seen, 0)
+    lat_hurt, lat_dialog = np.mean(lat, 0)
     return {
         "foreign": float(foreign),
         "order": float(np.mean(order)),
         "reflex": float(reflex),
         "hurt": float(hurt),
+        "lat_hurt": float(lat_hurt),
+        "lat_dialog_nest": float(lat_dialog),
     }
 
 
