@@ -41,6 +41,11 @@ jobs:
       - run: python -m runs.run runs/stage1_dose05.json
       - run: python -m runs.run runs/v4.json
       - run: cat runs/out/journal.csv
+      - run: python experiments/ultrasound.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ultrasound
+          path: results/ultrasound.*
       - uses: actions/upload-artifact@v4
         with:
           name: sb3_womb
