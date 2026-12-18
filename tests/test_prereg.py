@@ -9,7 +9,7 @@ ROOT = os.path.join(os.path.dirname(__file__), "..")
 
 # Правишь PREREGISTRATION.md — отдельный коммит, запись в prereg/DEVIATIONS.md
 # и новый хеш здесь же.
-PREREG_SHA256 = "ac4700406c67ba6f1b2cf7dff38e8b0928980e87ddcd20ac564ca1853e14aa1e"
+PREREG_SHA256 = "0aa2410733ffaa8e1c893c19800bf48f23971179e441e6ace4e4b5c04beb4b9e"
 
 
 def _sha(path):
