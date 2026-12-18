@@ -19,7 +19,12 @@ def probe_sets(seed, n_per_class=60):
     """Наборы для зондов: {имя: (клипы, метки, число классов, вид признака)}.
 
     что         — какой источник утробы на входе (физика среды, события, дрейф, волны);
-    физика      — какое правило Бейтсона (упругость × масса) у шара при любой внешности;
+    физика      — какое правило Бейтсона (упругость × масса) у шара при любой внешности,
+                  по удивлению ствола (ZEP-32): зонд читает ошибку ожидания по кадрам, то есть
+                  где ствол не ждал того, что увидел. Клип целиком, как в 1.2 (50 кадров, темп
+                  утробы): масса видна только по толчку шара-зонда в конце клипа. Знание
+                  последствий меряем как у младенцев — по удивлению (Baillargeon 1995), а не
+                  по тому, что ствол видит: видит правило уже случайный ствол (ZEP-32);
     предвидение — где будет пятно через 5 кадров, которых ствол не видел: он видит 3 кадра
                   и дальше катит собственное ожидание (как сновидение); зонд читает
                   последнее состояние. Скорость в одном кадре не видна, её надо понять.
@@ -36,13 +41,13 @@ def probe_sets(seed, n_per_class=60):
     rules, rule_y = [], []
     for i in range(2 * n):
         look = ((0.45, 0.03), (1.0, 0.09))[rng.integers(2)]
-        rules.append(scenes.bateson_clip(*scenes.BATESON_RULES[i % 4], *look, rng, n_frames=30)[::3])
+        rules.append(scenes.bateson_clip(*scenes.BATESON_RULES[i % 4], *look, rng))
         rule_y.append(i % 4)
     fut = [scenes.future_clip(rng, K_OBS + K_IMAG) for _ in range(4 * n)]
     xf = np.array([f[1] for f in fut])
     return {
         "что": (src_clips, np.repeat(np.arange(4), n), 4, "states"),
-        "физика": (rules, np.array(rule_y), 4, "states"),
+        "физика": (rules, np.array(rule_y), 4, "surprise"),
         "предвидение": (
             [f[0][:K_OBS] for f in fut],
             np.digitize(xf, np.quantile(xf, [0.25, 0.5, 0.75])),
@@ -61,6 +66,12 @@ def rollout(trunk, clip, k_imag=K_IMAG):
         for _ in range(k_imag):
             trunk.step(trunk.predict()[0])
         return trunk.rs[-1].copy()
+
+
+def surprise(trunk, clip):
+    """Признак клипа для зонда «физика»: ошибка ожидания ствола на каждом кадре (удивление).
+    Ствол не учится (Trunk.errors смотрит через frozen)."""
+    return trunk.errors(clip)
 
 
 def features(trunk, clip):

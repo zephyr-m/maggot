@@ -1,7 +1,8 @@
 """УЗИ утробы (ZEP-26, ZEP-45): срезы по неделям срока только читают ствол и видят рост.
 
 Быстрые: доза по неделям, срез не меняет веса, зонд работает, рост ожидания и удивления
-на малой утробе одного сида. Медленный: те же выводы на 3 отложенных сидах и полной утробе.
+на малой утробе одного сида. Медленный: те же выводы на 3 отложенных сидах и полной утробе,
+и правило физики по удивлению растёт к рождению (ZEP-32).
 """
 
 import copy
@@ -14,7 +15,7 @@ from milestones.thresholds import HELDOUT_SEEDS
 from trunk import Trunk
 from trunk.gestation import BIRTH, CALENDAR, born, dose, gestate
 from ultrasound import scan
-from ultrasound.probes import ridge_probe
+from ultrasound.probes import probe_sets, ridge_probe, surprise
 from ultrasound.scan import fingerprint, scan_sets
 from worlds.prenatal import womb
 
@@ -46,6 +47,18 @@ def test_ridge_probe_reads_linear_signal_and_not_noise():
     assert ridge_probe(X, y, 4) > 0.9
 
 
+def test_physics_probe_shows_whole_event_and_reads_surprise():
+    """ZEP-32: клип «физики» целиком, как в 1.2 (толчок шара-зонда в конце), признак — удивление."""
+    clips, y, k, kind = probe_sets(SEED, n_per_class=2)["физика"]
+    assert kind == "surprise" and k == 4 and sorted(set(y)) == [0, 1, 2, 3]
+    assert {len(c) for c in clips} == {50}
+    t = Trunk(SEED)
+    fp = fingerprint(t)
+    s = surprise(t, clips[0])
+    assert s.shape == (50,) and np.array_equal(s, t.errors(clips[0]))
+    assert fingerprint(t) == fp
+
+
 def test_scan_is_read_only_and_sees_growth():
     sets = scan_sets(SEED, n_per_class=12, n_heldout=10, n_voe=14)
     scans = {}
@@ -72,20 +85,25 @@ def test_ultrasound_three_seeds_full_womb():
     """Полная утроба, 3 отложенных сида: на каждом сиде к рождению ствол ожидает кадр лучше,
     сильнее удивлён невозможному и лучше предвидит, куда уплывёт пятно (в среднем на 0,1+);
     зонды ума (ZEP-45): SEEKING восстанавливается к новому, невозможное дольше держится
-    в фокусе рабочей памяти, сердце ствол ждёт лучше, чем «будет как сейчас»."""
-    gain = []
+    в фокусе рабочей памяти, сердце ствол ждёт лучше, чем «будет как сейчас»;
+    ZEP-32: правило физики (упругость × масса) по удивлению растёт к рождению на каждом сиде,
+    в среднем на 0,1+."""
+    gain, physics = [], []
     for seed in HELDOUT_SEEDS:
         sets = scan_sets(seed)
         s = {w: scan(t, sets) for w, t in gestate(seed, womb.womb_clips(seed), weeks=(0, BIRTH))}
         assert s[BIRTH]["pred_err"] < 0.3 * s[0]["pred_err"]
         assert s[BIRTH]["surprise"] > 5 * s[0]["surprise"]
         gain.append(s[BIRTH]["probes"]["предвидение"] - s[0]["probes"]["предвидение"])
+        physics.append(s[BIRTH]["probes"]["физика"] - s[0]["probes"]["физика"])
         assert gain[-1] > 0
+        assert physics[-1] > 0
         assert s[BIRTH]["curiosity"]["dishabituation"] > 2 * s[0]["curiosity"]["dishabituation"]
         hold = {w: s[w]["memory"]["hold"] - s[w]["memory"]["hold_possible"] for w in (0, BIRTH)}
         assert hold[BIRTH] > hold[0] + 5
         assert s[BIRTH]["heart"]["skill"] > 0 > s[0]["heart"]["skill"]
     assert np.mean(gain) > 0.1
+    assert np.mean(physics) > 0.1
 
 
 def test_one_life_cycle_milestones_see_the_same_trunk_as_ultrasound():
