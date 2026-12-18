@@ -5,7 +5,7 @@
 
 Срез только читает ствол (learning=False), веса не меняются; это проверяет тест.
 На срезе:
-  * зонды (ultrasound/probes.py): что / физика / предвидение, точность на отложенных;
+  * зонды (ultrasound/probes.py): что / физика (по удивлению) / предвидение, точность на отложенных;
   * ошибка ожидания кадра на отложенных клипах утробы (чем ниже, тем лучше ожидает);
   * удивление: ошибка на невозможном событии / на возможном в кадрах события (1.3);
   * «картинка УЗИ»: словарь элемента различения W и проекция состояний.
@@ -16,9 +16,11 @@ import hashlib
 import numpy as np
 
 from trunk import seeking
-from ultrasound.probes import features, probe_sets, ridge_probe, rollout
+from ultrasound.probes import features, probe_sets, ridge_probe, rollout, surprise
 from worlds import scenes
 from worlds.prenatal import womb
+
+FEATURES = {"states": features, "rollout": rollout, "surprise": surprise}  # вид признака зонда
 
 
 def fingerprint(trunk):
@@ -42,8 +44,7 @@ def scan(trunk, sets):
     """Срез одной недели. Ствол не меняется."""
     out = {"probes": {}}
     for name, (clips, y, k, kind) in sets["probes"].items():
-        feat = rollout if kind == "rollout" else features
-        X = np.array([feat(trunk, c) for c in clips])
+        X = np.array([FEATURES[kind](trunk, c) for c in clips])
         out["probes"][name] = ridge_probe(X, y, k)
     out["pred_err"] = float(np.mean([trunk.errors(c)[1:].mean() for c in sets["heldout"]]))
     imp, pos = [], []
