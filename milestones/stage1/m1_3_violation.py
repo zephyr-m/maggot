@@ -11,8 +11,8 @@
 
 import numpy as np
 
-from baselines.rivals import CopyLast
 from milestones import thresholds as T
+from milestones.baselines.rivals import CopyLast
 from milestones.seeds import Criterion, check_single
 from worlds import scenes
 

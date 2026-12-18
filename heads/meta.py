@@ -1,5 +1,8 @@
 """Первая голова (задача 1.E, ZEP-13): метакогниция, оценка собственной уверенности.
 
+Живёт в диске heads/ (ZEP-17): головы стоят над родительской метакогницией и входят в такт
+через порт «до кадра» (parent/mind/cycle.py, метод before), такт о них не знает.
+
 Перед каждым кадром голова смотрит на внутреннее состояние родительской метакогниции (что она ожидает,
 как быстро всё меняется, как сильно она ошибалась только что) и выдаёт
 p = P(ошибка предсказания следующего кадра < τ). τ — медиана ошибки родительской метакогниции в утробе.
@@ -88,6 +91,10 @@ class ConfidenceHead:
         opts = {"ftol": 1e-15, "gtol": 1e-10, "maxiter": 10_000}
         self.w = minimize(loss, np.zeros(Z.shape[1]), jac=True, method="L-BFGS-B", options=opts).x
         return self
+
+    def before(self, parent, command, errs):
+        """Порт такта «до кадра» (parent/mind/cycle.py): уверенность p в следующем кадре."""
+        return {"confidence": float(self.prob(features(parent, command, errs, self.value)[None])[0])}
 
     def prob(self, X):
         s = np.c_[(X - self.mu) / self.sd, np.ones(len(X))] @ self.w

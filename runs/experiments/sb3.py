@@ -11,7 +11,7 @@ from pathlib import Path
 
 import numpy as np
 
-from baselines.sb3_womb import ALGOS, score
+from milestones.baselines.sb3_womb import ALGOS, score
 from milestones.seeds import rliable_iqm
 from runs import journal, tracking
 from runs.config import ROOT, seeds_of

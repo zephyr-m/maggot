@@ -6,9 +6,9 @@ import numpy as np
 import pytest
 from newborn import newborn
 
+from heads.meta import JOURNAL, ConfidenceHead, features, rollout
 from milestones.thresholds import HELDOUT_SEEDS
 from parent.gestation import heldout_womb
-from parent.head import JOURNAL, ConfidenceHead, features, rollout
 from parent.mind import SLOTS, Cycle, Workspace, rules
 from parent.mind.salience import GameChoice
 from parent.parent import CONTEXT, Parent

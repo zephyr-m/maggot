@@ -8,9 +8,10 @@
 import numpy as np
 import pytest
 
-from baselines.rivals import CopyLast, OnlineAutoencoder, PixelEmbed
-from baselines.toys import MemoryPredictor, PhysicsProbeEmbed, ToySleeper
 from milestones import seeds
+from milestones.baselines.rivals import CopyLast, OnlineAutoencoder, PixelEmbed
+from milestones.baselines.toys import MemoryPredictor, PhysicsProbeEmbed, ToySleeper
+from milestones.stage1 import m1_0_nest as m10
 from milestones.stage1 import m1_1_habituation as m11
 from milestones.stage1 import m1_2_bateson as m12
 from milestones.stage1 import m1_3_violation as m13
@@ -60,6 +61,17 @@ def test_1_3_random_parent_fails():
         return MemoryPredictor().fit([rng.random((16, 16, 16)).astype(np.float32) for _ in range(50)])
 
     assert not m13.check(rand, SEED, per_kind=10).passed
+
+
+# ---------- 1.0 ----------
+def test_1_0_silent_places_pass_talking_copies_fail():
+    """Места молчат и основу не трогают — проходит; места-копии метакогниции говорят — нет;
+    место, которое пишет в родительскую метакогницию, — нет."""
+    p = np.random.default_rng(SEED).uniform(size=40)
+    assert m10.check(np.zeros((40, 2)), "a", "a", p, p, 4).passed
+    assert not m10.check(np.c_[p, p], "a", "a", p, p, 4).passed
+    assert not m10.check(np.zeros((40, 2)), "a", "b", p, p, 4).passed
+    assert not m10.check(np.zeros((40, 2)), "a", "a", p, p + 1e-3, 4).passed
 
 
 # ---------- 1.4 ----------

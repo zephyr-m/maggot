@@ -17,7 +17,7 @@ from parent import Parent
 from parent.gestation import BIRTH, CALENDAR, born, dose, gestate, womb_of
 from ultrasound import scan
 from ultrasound.probes import probe_sets, ridge_probe, surprise
-from ultrasound.scan import fingerprint, scan_sets
+from ultrasound.scan import scan_sets
 
 SEED = HELDOUT_SEEDS[0]
 
@@ -35,7 +35,7 @@ def test_dose_grows_with_weeks_to_full_womb():
 
 def test_week0_is_conception_untrained_parent():
     ((w, t),) = gestate(SEED, small_womb(SEED), weeks=(0,))
-    assert w == 0 and fingerprint(t) == fingerprint(Parent(SEED))
+    assert w == 0 and t.fingerprint() == Parent(SEED).fingerprint()
 
 
 def test_ridge_probe_reads_linear_signal_and_not_noise():
@@ -53,10 +53,10 @@ def test_physics_probe_shows_whole_event_and_reads_surprise():
     assert kind == "surprise" and k == 4 and sorted(set(y)) == [0, 1, 2, 3]
     assert {len(c) for c in clips} == {50}
     t = Parent(SEED)
-    fp = fingerprint(t)
+    fp = t.fingerprint()
     s = surprise(t, clips[0])
     assert s.shape == (50,) and np.array_equal(s, t.errors(clips[0]))
-    assert fingerprint(t) == fp
+    assert t.fingerprint() == fp
 
 
 def test_scan_is_read_only_and_sees_growth():
@@ -64,9 +64,9 @@ def test_scan_is_read_only_and_sees_growth():
     scans = {}
     for w, t in gestate(SEED, small_womb(SEED), weeks=(0, BIRTH)):
         before = copy.deepcopy(t)
-        fp = fingerprint(t)
+        fp = t.fingerprint()
         scans[w] = scan(t, sets)
-        assert fingerprint(t) == fp, "УЗИ поменяло веса родительской метакогниции"
+        assert t.fingerprint() == fp, "УЗИ поменяло веса родительской метакогниции"
         assert len(t.fast.K) == len(before.fast.K) == 0
         assert set(scans[w]["probes"]) == {"что", "физика", "предвидение"}
         assert all(0 <= v <= 1 for v in scans[w]["probes"].values())
@@ -121,6 +121,6 @@ def test_one_life_cycle_milestones_see_the_same_parent_as_ultrasound():
     clips = small_womb(SEED)
     *_, (w, scanned) = gestate(SEED, clips, weeks=(0, 12, BIRTH))
     assert w == BIRTH
-    assert fingerprint(born(SEED, clips)) == fingerprint(scanned)
+    assert born(SEED, clips).fingerprint() == scanned.fingerprint()
     with pytest.raises(ValueError):
         next(gestate(SEED, clips, weeks=(5,)))

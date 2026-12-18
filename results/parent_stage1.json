@@ -1,4 +1,44 @@
 {
+ "1.0": {
+  "passed": true,
+  "metrics": {
+   "places_max_abs": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "parent_drift": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "meta_shift": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "per_criterion": {
+   "places_max_abs": {
+    "mean": 0.0,
+    "worst": 0.0,
+    "mean_ok": true,
+    "worst_ok": true
+   },
+   "parent_drift": {
+    "mean": 0.0,
+    "worst": 0.0,
+    "mean_ok": true,
+    "worst_ok": true
+   },
+   "meta_shift": {
+    "mean": 0.0,
+    "worst": 0.0,
+    "mean_ok": true,
+    "worst_ok": true
+   }
+  }
+ },
  "1.1": {
   "passed": true,
   "metrics": {

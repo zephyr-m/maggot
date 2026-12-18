@@ -1,4 +1,5 @@
-"""Эксперимент stage1: родительская метакогниция при рождении на вехах 1.1–1.4 и С1–С4, плюс SEEKING (ZEP-38).
+"""Эксперимент stage1: места голов на 4 нед (1.0, ZEP-63), родительская метакогниция при рождении
+на вехах 1.1–1.4 и С1–С4, плюс SEEKING (ZEP-38).
 
 Единственный путь получить results/parent_stage1.json: params.results в конфиге
 (runs/stage1.json). Сводка — та же агрегация по сидам, что и вердикт прогона;
@@ -10,16 +11,20 @@ import json
 from functools import partial
 from pathlib import Path
 
+from heads.meta import ConfidenceHead, calibration_inputs
+from heads.nest import NEST_WEEK, Nest
 from milestones import mental_age
 from milestones.seeds import aggregate
+from milestones.stage1 import m1_0_nest as m10
 from milestones.stage1 import m1_1_habituation as m11
 from milestones.stage1 import m1_2_bateson as m12
 from milestones.stage1 import m1_3_violation as m13
 from milestones.stage1 import m1_4_calibration as m14
 from milestones.stage1 import sleep
 from parent import seeking
-from parent.gestation import born, heldout_womb, womb_of
-from parent.head import ConfidenceHead, calibration_inputs
+from parent.gestation import born, gestate, heldout_womb, womb_of
+from parent.mind import Cycle
+from parent.seeking import Seeking
 from parent.sleep import SleepingParent
 from runs import journal, tracking
 from runs.config import ROOT, seeds_of
@@ -40,14 +45,38 @@ def calibration(parent, seed):
     return m14.check(*calibration_inputs(parent, head, test_clips), seed, tau=head.tau)
 
 
+NEST_CLIPS = 10  # клипов отложенной утробы, которые такт проживает с местами и без них
+
+
+def nest(seed, clips):
+    """Веха 1.0: родительская метакогниция на 4 нед, метакогниция на ней; такт на отложенной утробе
+    с местами (heads.nest.Nest) и без них (только метакогниция). Места молчат, основа та же."""
+    ((week, parent),) = gestate(seed, clips, weeks=(NEST_WEEK,))
+    fit_clips, test_clips = heldout_womb(seed)
+    parent.seeking = Seeking(parent.tau(fit_clips))
+    meta = ConfidenceHead().fit(parent, fit_clips)
+    lives = {}
+    for name, heads in (("with", Nest(parent, meta, seed=seed)), ("without", meta)):
+        t = copy.deepcopy(parent)
+        cycle = Cycle(t, heads)
+        said = [s for c in test_clips[:NEST_CLIPS] for _, s in cycle.live(c) if s is not None]
+        lives[name] = t.fingerprint(), said
+    (fp_with, with_), (fp_without, without) = lives["with"], lives["without"]
+    places = [list(s["places"].values()) for s in with_]
+    p_with, p_without = ([s["confidence"] for s in v] for v in (with_, without))
+    return m10.check(places, fp_with, fp_without, p_with, p_without, week)
+
+
 def _copy(parent, _seed=None):
     return copy.deepcopy(parent)
 
 
-def units(parent, seed, dose):
-    """Вехи одного сида: имя → (что запустить). Каждый получает свою копию родительской метакогниции."""
+def units(parent, seed, dose, clips):
+    """Вехи одного сида: имя → (что запустить). Каждый получает свою копию родительской метакогниции;
+    1.0 растит свою, на 4 нед, из того же опыта утробы clips."""
     mk = partial(_copy, parent)
     return {
+        "1.0": partial(nest, seed, clips),
         "1.1": partial(m11.check, mk, seed),
         "1.2": partial(m12.check, mk, seed),
         "1.3": partial(m13.check, mk, seed),
@@ -68,8 +97,9 @@ def run(cfg, ck, log_path):
     per = {}
     kw = {"channels": tuple(cfg.params["channels"])} if "channels" in cfg.params else {}
     for seed in seeds_of(cfg):
-        parent = ck.blob(f"parent/{seed}", partial(born, seed, womb_of(seed, **kw)))
-        for name, fn in units(parent, seed, cfg.sleep_dose).items():
+        clips = womb_of(seed, **kw)
+        parent = ck.blob(f"parent/{seed}", partial(born, seed, clips))
+        for name, fn in units(parent, seed, cfg.sleep_dose, clips).items():
             unit = f"{seed}/{name}"
             if not ck.done(unit):
                 res = fn()

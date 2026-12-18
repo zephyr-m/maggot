@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from newborn import newborn
 
+from heads.meta import ConfidenceHead, calibration_inputs, collect
 from milestones import (
     seeds,
 )
@@ -19,7 +20,6 @@ from milestones.stage1 import m1_4_calibration as m14
 from milestones.thresholds import HELDOUT_SEEDS
 from parent import DiffElement, Parent, seeking
 from parent.gestation import heldout_womb
-from parent.head import ConfidenceHead, calibration_inputs, collect
 from parent.where import where_code
 from worlds import render16
 from worlds.prenatal import womb
