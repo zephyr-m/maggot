@@ -11,12 +11,20 @@
     Даёт стимул-специфичное привыкание (SSA): повтор того же стимула ожидается всё
     точнее, а новый стимул поправок не получает. Стирается после утробы.
 
+  * поток «где» (trunk/where.py): латеральное торможение → свой элемент различения.
+    Его состояния — это пространство ствола для сравнения клипов по последствиям
+    (веха 1.2): куда что сдвинулось, а не как выглядит.
+
+Медленные веса в step по умолчанию не учатся (online_lr=0): днём учится только быстрая
+память, медленное — в утробе и во сне (Complementary Learning Systems, McClelland 1995).
+
 Протокол предсказателя (baselines.rivals): reset(), step(frame) -> MSE, learning.
 Протокол кодировщика (веха 1.2): embed(clip) -> вектор.
 """
 import numpy as np
 
 from trunk.element import DiffElement
+from trunk.where import where_code
 
 N_PIX = 256
 
@@ -83,11 +91,12 @@ class FastMemory:
 
 
 class Trunk:
-    def __init__(self, seed=0, n_lat=64, n_hid=192, fast_eta=1.0, online_lr=1e-4,
+    def __init__(self, seed=0, n_lat=64, n_hid=192, fast_eta=1.0, online_lr=0.0,
                  space_eta=0.05, prior_lam=0.05):
         rng = np.random.default_rng(seed)
         self.space = DiffElement(N_PIX, n_lat, rng, lam=prior_lam, eta=space_eta)
         self.time = _MLP(2 * n_lat, n_hid, n_lat, rng)
+        self.where = DiffElement(N_PIX, n_lat, rng, lam=prior_lam, eta=space_eta)
         self.fast = FastMemory(eta=fast_eta)
         self.online_lr = online_lr
         self.r_mean = np.zeros(n_lat)
@@ -145,6 +154,11 @@ class Trunk:
             if log:
                 log(f"space ep{ep} recon={np.mean(self.space.infer(X)[1] ** 2):.5f}")
         self.r_mean = self.space.infer(X)[0].mean(0)
+        Xw = np.array([where_code(x) for x in X])
+        for ep in range(space_epochs):
+            for i in np.array_split(rng.permutation(len(Xw)), max(1, len(Xw) // batch)):
+                r, e = self.where.infer(Xw[i])
+                self.where.learn(e, r)
         Z, Y = [], []
         for c in clips:
             R, _ = self.space.infer(np.asarray(c, float).reshape(len(c), -1))
@@ -167,16 +181,23 @@ class Trunk:
         return self
 
     # ---------- протокол кодировщика ----------
-    def embed(self, clip):
-        """Траектория состояний ствола по клипу. Каждое r_t делится на свою норму:
-        дивизивная нормализация (Carandini & Heeger 2012) снимает яркость пятна."""
-        was, self.learning = self.learning, False
-        try:
-            self.reset()
-            for f in clip:
-                self.step(f)
-            R = np.array(self.rs)
-            return (R / (np.linalg.norm(R, axis=1, keepdims=True) + 1e-8)).ravel()
-        finally:
-            self.learning = was
-            self.reset()
+    def embed(self, clip, stream="where"):
+        """Траектория состояний ствола по клипу, каждое состояние нормировано.
+
+        stream="where": поток «где» (по умолчанию; веха 1.2 — сравнение по последствиям);
+        stream="what":  пространственный элемент основного потока, после дивизивной
+                        нормализации (Carandini & Heeger 2012).
+        """
+        if stream == "where":
+            R = self.where.infer(np.array([where_code(f) for f in clip]))[0]
+        else:
+            was, self.learning = self.learning, False
+            try:
+                self.reset()
+                for f in clip:
+                    self.step(f)
+                R = np.array(self.rs)
+            finally:
+                self.learning = was
+                self.reset()
+        return (R / (np.linalg.norm(R, axis=1, keepdims=True) + 1e-8)).ravel()
