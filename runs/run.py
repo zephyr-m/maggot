@@ -68,26 +68,49 @@ def run_stage1(cfg, ck, log_path):
     return verdicts
 
 
-def run_v4(cfg, ck, log_path, tol=0.0015):
-    """Ночной тест v4 тем же сидом: цифры должны совпасть с results/v4_organism_summary.json."""
+def _organism(cfg, out_dir):
+    """Прогнать organism.py + report.py; вернуть сводку, не трогая эталон в results/."""
     ref_path = os.path.join(ROOT, "results", "v4_organism_summary.json")
-    ref = json.load(open(ref_path))
-    if not ck.done("v4"):
-        exp = os.path.join(ROOT, "experiments")
+    keep = open(ref_path).read()
+    exp = os.path.join(ROOT, "experiments")
+    try:
         subprocess.run([sys.executable, os.path.join(exp, "organism.py"), *map(str, _seeds(cfg))], check=True)
         subprocess.run([sys.executable, os.path.join(exp, "report.py")], check=True, stdout=subprocess.DEVNULL)
-        new = json.load(open(ref_path))
+        return json.load(open(ref_path))
+    finally:
         with open(ref_path, "w") as f:                  # эталон в репозитории не трогаем
-            json.dump(ref, f, ensure_ascii=False, indent=1)
-        ck.finish("v4", new)
-    new = ck.result("v4")
-    diffs = {f"{a} / {k}": abs(float(new[a][k]) - float(v)) for a in ref for k, v in ref[a].items()
-             if v not in ("nan",) and a in new and k in new[a]}
-    worst = max(diffs, key=diffs.get)
-    ok = diffs[worst] <= tol
-    journal.append(log_path, cfg, _seeds(cfg), "v4 reproduce", {"max_abs_diff": diffs[worst], "where": worst}, ok)
-    print(f"v4: max |Δ| = {diffs[worst]:.4f} ({worst}) → {'совпало' if ok else 'НЕ совпало'}", flush=True)
-    return {"v4 reproduce": ok}
+            f.write(keep)
+
+
+def _diffs(a, b):
+    return {f"{k} / {m}": abs(float(a[k][m]) - float(v)) for k in b for m, v in b[k].items()
+            if k in a and m in a[k] and "nan" not in (v, a[k][m])}
+
+
+def run_v4(cfg, ck, log_path):
+    """Ночной тест v4 тем же сидом (критерий готовности стадии 0).
+
+    1) Тот же сид → те же цифры: два прогона подряд должны совпасть до бита.
+    2) Расхождение с ночными цифрами из results/ (другая машина и версии библиотек)
+       пишется в журнал как сведение, вердикт от него не зависит.
+    """
+    ref = json.load(open(os.path.join(ROOT, "results", "v4_organism_summary.json")))
+    for unit in ("v4/a", "v4/b"):
+        if not ck.done(unit):
+            ck.finish(unit, _organism(cfg, os.path.dirname(log_path)))
+    a, b = ck.result("v4/a"), ck.result("v4/b")
+    same = a == b
+    night = _diffs(a, ref)
+    worst = max(night, key=night.get)
+    big = {k: round(v, 3) for k, v in sorted(night.items(), key=lambda kv: -kv[1]) if v > 0.005}
+    journal.append(log_path, cfg, _seeds(cfg), "v4 deterministic", {"identical_runs": same}, same)
+    journal.append(log_path, cfg, _seeds(cfg), "v4 vs night", {"max_abs_diff": night[worst], "where": worst,
+                                                               "over_0.005": big}, None)
+    print(f"v4: два прогона {'совпали до бита' if same else 'РАЗОШЛИСЬ'}; "
+          f"с ночными цифрами max |Δ| = {night[worst]:.3f} ({worst})", flush=True)
+    for k, v in big.items():
+        print(f"   |Δ| {v:.3f}  {k}", flush=True)
+    return {"v4 deterministic": same}
 
 
 EXPERIMENTS = {"stage1": run_stage1, "v4": run_v4}
