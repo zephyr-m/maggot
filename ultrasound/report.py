@@ -28,6 +28,8 @@ def summary(res):
         row["value"] = [r["seeking"]["value"] for r in rs]
         row["foreign"] = [r["reflex"]["foreign"] for r in rs]  # спинной мозг (ZEP-44)
         row["reflex_order"] = [r["reflex"]["order"] for r in rs]
+        row["reflex"] = [r["reflex"]["reflex"] for r in rs]  # срабатываний на клип с толчком
+        row["hurt"] = [r["reflex"]["hurt"] for r in rs]
         out[str(w)] = row
     return out
 
@@ -115,7 +117,9 @@ def plot(summ, pics, path):
         ax.grid(axis="y", color="#333333", lw=0.5)
 
     probes = [
-        k for k in summ["0"] if k not in ("pred_err", "surprise", "drive", "value", "foreign", "reflex_order")
+        k
+        for k in summ["0"]
+        if k not in ("pred_err", "surprise", "drive", "value", "foreign", "reflex_order", "reflex", "hurt")
     ]
     line_panel(
         fig.add_subplot(gs[2, :2]),

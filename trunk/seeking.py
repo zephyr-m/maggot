@@ -16,8 +16,9 @@
   * влечение (drive): скука. Растёт к 1, когда ценность долго около нуля
     (всё привычно), и падает, когда интересное нашлось;
   * валентность (valence, ZEP-44): «больно» от спинного мозга (spine/reflex.py, Appraisal),
-    ≤ 0. Идёт рядом с SEEKING, а не внутрь его ценности: боль не делает регион скучнее
-    или интереснее, она отдельный знак «плохо» для голов.
+    ≤ 0. Ценность кадра = ценность SEEKING + валентность: больно — значит хуже (Panksepp:
+    боль — отрицательный аффект). Влечение и прогресс считаются только из SEEKING: боль
+    не делает регион скучнее или интереснее.
 
 Ствол считает SEEKING сам на каждом кадре с полным контекстом (Trunk.step, ZEP-36):
 влечение заводится при рождении (trunk.gestation.born) с τ ствола, сигналы кадра копятся
@@ -74,9 +75,10 @@ class Seeking:
         self.visits[region] += 1
         self.errs[region].append(s)
         lp = self.lp[region] = self.progress(region)
-        value = lp + s / self.visits[region]
+        value = lp + s / self.visits[region]  # ценность SEEKING
         self.mean_value = self.boredom * self.mean_value + (1 - self.boredom) * value
-        return {"surprise": s, "progress": lp, "value": value, "drive": self.drive, "valence": float(valence)}
+        v = float(valence)
+        return {"surprise": s, "progress": lp, "value": value + v, "drive": self.drive, "valence": v}
 
     @property
     def drive(self):

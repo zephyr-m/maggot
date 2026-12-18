@@ -139,3 +139,12 @@ def test_arc_lives_in_womb_of(seed):
         cmd = c.body[t0 + 1 : t0 + 1 + hold, : womb.N_CMD].argmax(1)
         assert len(set(cmd)) == 1 and cmd[0] in (LEFT, RIGHT)
     assert 2 <= pushed <= 15  # доля толчков PUSH_RATE = 0,2 от 30 клипов
+
+
+def test_without_pushes_womb_is_as_before():
+    """Без толчков утроба плода та же, что до подключения дуги: кадры и тело совпадают с миром
+    без петли тела (а он — с прежним, толчки решает свой генератор), дуга молчит."""
+    kw = {"n_env": 20, "n_events": 4, "n_drift": 2, "n_waves": 2, "push_rate": 0.0}
+    for c, b in zip(womb_of(1001, **kw), womb.womb_clips(1001, **kw), strict=True):
+        assert np.array_equal(np.asarray(c), np.asarray(b)) and np.array_equal(c.body, b.body)
+        assert c.felt is None or not c.felt.any()

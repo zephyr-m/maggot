@@ -87,3 +87,13 @@ def test_seeking_survives_checkpoint():
         sk.observe(e, "a")
     back = pickle.loads(pickle.dumps(sk))
     assert back.observe(0.5, "a") == sk.observe(0.5, "a")
+
+
+def test_pain_lowers_value_not_drive():
+    """«Больно» (ZEP-44): ценность кадра ниже ровно на валентность при том же SEEKING;
+    влечение и прогресс боль не трогает."""
+    calm, hurt = Seeking(tau=1.0), Seeking(tau=1.0)
+    for e in (3.0, 2.0, 1.5, 1.0, 0.8):
+        a, b = calm.observe(e, "r"), hurt.observe(e, "r", valence=-1.5)
+        assert b["value"] == a["value"] - 1.5 and b["valence"] == -1.5 and a["valence"] == 0.0
+        assert b["drive"] == a["drive"] and b["progress"] == a["progress"]
