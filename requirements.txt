@@ -6,3 +6,4 @@ gymnasium>=1.0
 rliable>=1.2
 pandas<3  # arch (зависимость rliable) ещё не дружит с pandas 3
 pytest
+pymorphy3>=2.0  # леммы русской речи матери (worlds/mother, ZEP-33)

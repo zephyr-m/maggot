@@ -25,6 +25,7 @@ worlds/scenes.py         сцены событий: стимулы вех, во�
 worlds/waves.py          спонтанные волны (как волны сетчатки плода)
 worlds/physics2d.py      утроба: 2D-мир с физикой (Pymunk)
 worlds/womb_env.py       утроба как Gymnasium-среда Womb-v0 (state или кадр 16×16)
+worlds/mother/           речь матери (ZEP-33): сцены → голос Zephyr → Whisper → слова, привязанные к сцене → журнал 61 ч
 milestones/              тесты вех 1.1–1.5 и С1–С4: пороги (thresholds.py), наборы стимулов из worlds/scenes.py, вердикт по сидам
 baselines/               соперники вех, игрушечные эталоны, SB3-бейзлайны в утробе
 prereg/                  пререгистрация гипотез H1–H5 (шаблон OSF), запечатанные сиды 2001–2010
