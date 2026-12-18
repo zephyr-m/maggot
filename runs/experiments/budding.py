@@ -66,8 +66,9 @@ def _scores(nest, data):
     return [auc([sub(x)[0] for x in Xr], yr), auc([con(x)[0] for x in Xa], ya)]
 
 
-def budding(parent, seed):
-    """Веха 1.5 на одном сиде: parent — родительская метакогниция при рождении."""
+def budding(parent, seed, scan=None):
+    """Веха 1.5 на одном сиде: parent — родительская метакогниция при рождении.
+    scan(meta, снимки мест по ночам, данные) — крючок УЗИ «три головы» (ZEP-71), числа 1.5 не меняет."""
     parent = copy.deepcopy(parent)
     fit, test = heldout_womb(seed)
     parent.seeking = Seeking(parent.tau(fit))
@@ -79,12 +80,15 @@ def budding(parent, seed):
     twin = copy.deepcopy(nest)  # копии с тем же шумом, без своих задач
     first_before = _first_head(meta, parent, test)
     days = np.array_split(np.arange(BOOK_CLIPS, len(fit)), NIGHTS)
+    snaps = [copy.deepcopy(nest.places)] if scan else None
     with parent.frozen():
         for day in days:
             cycle = Cycle(parent, nest, book=book)
             for i in day:
                 cycle.live(fit[i], region=REGION)
             nest.sleep()
+            if scan:
+                snaps.append(copy.deepcopy(nest.places))
         twin.places["consciousness"].lr = 0.0  # копия на отложенной утробе не учится
         witness = _Witness(twin)
         cycle = Cycle(parent, witness, book=book)
@@ -92,6 +96,8 @@ def budding(parent, seed):
             cycle.live(c, region=REGION)
     data = [tuple(map(np.array, zip(*pairs, strict=True))) for pairs in (witness.admit, witness.rule)]
     X = data[0][0]
+    if scan:
+        scan(meta, snaps, data)
     heads = [deeper(meta), nest.places["subconscious"].bud, nest.places["consciousness"].bud]
     first_after = _first_head(meta, parent, test)
     res = m15.check(
