@@ -2,7 +2,8 @@
 
 Один ход, через который проходят все участники (Standard Model of the Mind,
 Laird, Lebiere & Rosenbloom 2017: цикл ~50 мс, модули говорят только через буферы):
-  0. до кадра — голова оценивает уверенность p в следующем кадре (head.features),
+  0. до кадра — головы через порт before (heads/, ZEP-63): метакогниция оценивает
+     уверенность p в следующем кадре, места других голов отвечают своё,
      правила называют ожидаемый исход и вес его автора (RuleBook.predict, ZEP-24);
   1. восприятие — родительская метакогниция получает кадр, телесный вход и что почувствовал спинной мозг
      (FELT, ZEP-44); сама же считает ошибку ожидания и сигналы ценности в своём регионе:
@@ -24,6 +25,10 @@ Laird, Lebiere & Rosenbloom 2017: цикл ~50 мс, модули говорят
 Кадры без полного контекста (t < CONTEXT) воспринимаются, но не оцениваются:
 τ, голова и SEEKING определены только на кадрах с полным контекстом.
 
+Порт голов (гексагональная схема, ZEP-63): головы живут выше, в heads/, и такт их не
+импортирует. Он зовёт heads.before(parent, command, errs) и берёт из ответа "confidence"
+(p метакогниции или None) и всё остальное кладёт в сигналы такта как есть (места голов).
+
 Регион — игра, в которой меряется прогресс и живут правила: её называет выбор игры
 (GameChoice, ZEP-28) по ситуации клипа, без него — источник утробы (clip.source).
 Сон правил (RuleBook.sleep) в такт не входит: это медленный темп (§6).
@@ -33,7 +38,6 @@ import math
 
 import numpy as np
 
-from parent.head import features
 from parent.mind.rules import glance, meet
 from parent.mind.salience import Salience, situation
 from parent.mind.workspace import Workspace
@@ -43,15 +47,16 @@ from worlds.prenatal.womb import BODY_DIM, N_CMD, body_of, felt_of, source_of
 
 
 class Cycle:
-    def __init__(self, parent, head=None, games=None, book=None, workspace=None):
-        """parent — родительская метакогниция с влечением (gestation.born); head — первая голова (ConfidenceHead)
-        или None, пока её нет; games — выбор игры (GameChoice) или None: регион = источник;
+    def __init__(self, parent, heads=None, games=None, book=None, workspace=None):
+        """parent — родительская метакогниция с влечением (gestation.born);
+        heads — порт голов (метод before: heads.meta.ConfidenceHead, heads.nest.Nest) или None;
+        games — выбор игры (GameChoice) или None: регион = источник;
         book — правила (rules.calibrate) или None, пока их нет."""
         if parent.seeking is None:
             raise ValueError(
                 "у родительской метакогниции нет влечения SEEKING: родительская метакогниция берётся при рождении (born)"
             )
-        self.parent, self.head, self.games, self.book = parent, head, games, book
+        self.parent, self.heads, self.games, self.book = parent, heads, games, book
         self.salience = Salience(parent.seeking.tau)
         self.workspace = Workspace() if workspace is None else workspace
         self.errs, self.n = [], 0  # n — тактов прожито: время рождения правил
@@ -70,20 +75,21 @@ class Cycle:
             t.region = region
         body = np.zeros(BODY_DIM) if body is None else np.asarray(body, float)
         full = len(t.rs) >= CONTEXT
-        p = rule = None
-        if full:  # 0. до кадра: уверенность головы и ожидание правил
-            if self.head is not None:
-                p = float(self.head.prob(features(t, body[:N_CMD], self.errs, self.head.value)[None])[0])
+        said, rule = {}, None
+        if full:  # 0. до кадра: головы через порт и ожидание правил
+            if self.heads is not None:
+                said = self.heads.before(t, body[:N_CMD], self.errs)
             if self.book is not None:
                 r_t, pending = t.rs[-1], glance(t, body[:N_CMD])
                 rule = self.book.predict(*pending[:2], t.region)
+        p = said.get("confidence")
         err = t.step(frame, body, felt)  # 1. восприятие (+ ценность в родительской метакогниции)
         self.errs.append(err)
         self.n += 1
         signals = None
         if full:  # 2. оценка
             value = t.values[-1]
-            signals = {**value, **self.salience.observe(err, p, value["value"]), "confidence": p}
+            signals = {**value, **self.salience.observe(err, p, value["value"]), **said, "confidence": p}
             if self.book is not None:
                 signals["rule_hits"] = meet(self.book, *pending, t.rs[-1] - r_t, t.region, self.n)
         surprise = None if signals is None else signals["surprise"]

@@ -29,7 +29,7 @@ def test_conception_and_budding_before_birth():
 
 def test_nothing_passed():
     age = mental_age({})
-    assert age["months"] is None and age["next"]["missing"] == ["1.1"]
+    assert age["months"] is None and age["next"]["missing"] == ["1.0", "1.1"]
 
 
 def test_all_passed():
@@ -41,6 +41,7 @@ def test_all_passed():
 def test_gap_stops_count():
     # 1.3 провалена: 1.4 и сон выше пропуска не засчитываются.
     res = {
+        "1.0": True,
         "1.1": True,
         "1.2": True,
         "1.3": False,
@@ -58,6 +59,7 @@ def test_gap_stops_count():
 
 def test_cyrillic_sleep_ids_and_dict_results():
     res = {
+        "1.0": {"passed": True},
         "1.1": {"passed": True},
         "1.2": {"passed": True},
         "1.3": {"passed": True},
@@ -68,6 +70,14 @@ def test_cyrillic_sleep_ids_and_dict_results():
     }
     age = mental_age(res)
     assert age["months"] == 5 and age["next"]["missing"] == ["S4"]
+
+
+def test_places_of_heads_block_the_count():
+    """Веха 1.0 (места голов, 4 нед) — основание обеих осей: без неё не засчитано ничего выше."""
+    res = {m: True for s in LADDER for m in s.milestones} | {"1.0": False}
+    assert mental_age(res)["months"] is None
+    assert gestation(res)["months"] == 0
+    assert "1.4" in mental_age(res)["above_basal"]
 
 
 def test_current_results_file():

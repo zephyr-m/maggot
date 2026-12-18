@@ -29,11 +29,12 @@
 Медленные веса в step по умолчанию не учатся (online_lr=0): днём учится только быстрая
 память, медленное — в утробе и во сне (Complementary Learning Systems, McClelland 1995).
 
-Протокол предсказателя (baselines.rivals): reset(), step(frame, body=None, felt=None) -> MSE, learning.
+Протокол предсказателя (milestones.baselines.rivals): reset(), step(frame, body=None, felt=None) -> MSE, learning.
 Протокол кодировщика (веха 1.2): embed(clip) -> вектор.
 """
 
 import copy
+import hashlib
 from contextlib import contextmanager
 
 import numpy as np
@@ -127,6 +128,7 @@ class Parent:
         self.learning = True
         self.seeking = None  # влечение SEEKING (parent/seeking.py), заводится при рождении
         self.region = 0  # где родительская метакогниция сейчас: регион, в котором SEEKING меряет прогресс
+        self.week = 0  # неделя срока от зачатия (gestation.gestate): с NEST_WEEK на ней есть места голов
         self.reset()
 
     # ---------- предсказание ----------
@@ -173,6 +175,13 @@ class Parent:
         self.hist, self.rs, self.ss, self.body_errs, self.values, self.felts = [], [], [], [], [], []
 
     # ---------- взгляд без обучения ----------
+    def fingerprint(self):
+        """Отпечаток всех медленных весов: один способ проверить, что их никто не тронул."""
+        h = hashlib.sha256()
+        for a in (self.space.W, self.where.W, *self.time.p.values(), self.r_mean):
+            h.update(np.ascontiguousarray(a).tobytes())
+        return h.hexdigest()
+
     @contextmanager
     def frozen(self, slow=False):
         """Родительская метакогниция только смотрит: ничего не учит, контекст сброшен до и после.

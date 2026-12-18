@@ -9,8 +9,8 @@
 
 import numpy as np
 
-from baselines.rivals import PCAAutoencoder, PixelEmbed
 from milestones import thresholds as T
+from milestones.baselines.rivals import PCAAutoencoder, PixelEmbed
 from milestones.metrics import auc
 from milestones.seeds import Criterion, check_single
 from worlds import scenes

@@ -2,7 +2,7 @@
 
 [tool.vulture]
 # Живой код + тесты; архив archive/ v0–v4 заморожен и не проверяется.
-paths = ["worlds", "spine", "parent", "baselines", "milestones", "ultrasound", "runs", "prereg", "tests", "kaggle",
+paths = ["worlds", "spine", "parent", "heads", "milestones", "ultrasound", "runs", "prereg", "tests", "kaggle",
          "tools", "vulture_whitelist.py"]
 min_confidence = 60
 
@@ -65,7 +65,7 @@ exclude = ["milestones/thresholds.py"]
 [tool.archcheck]
 max_lines = 512          # модуль не длиннее
 max_children = 8         # у узла не больше детей
-packages = ["worlds", "spine", "parent", "baselines", "milestones", "ultrasound", "runs", "prereg"]
+packages = ["worlds", "spine", "parent", "heads", "milestones", "ultrasound", "runs", "prereg"]
 extra_nodes = ["tests"]  # узлы без паспорта: только длина и дети
 
 [tool.archcheck.map]     # карта модулей: строка на пакет и подпакет (правило 4)

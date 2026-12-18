@@ -18,8 +18,6 @@
   * «картинка УЗИ»: словарь элемента различения W и проекция состояний.
 """
 
-import hashlib
-
 import numpy as np
 
 from parent import seeking
@@ -30,14 +28,6 @@ from worlds import scenes
 from worlds.prenatal import womb
 
 FEATURES = {"states": features, "rollout": rollout, "surprise": surprise}  # вид признака зонда
-
-
-def fingerprint(parent):
-    """Отпечаток всех медленных весов родительской метакогниции."""
-    h = hashlib.sha256()
-    for a in (parent.space.W, parent.where.W, *parent.time.p.values(), parent.r_mean):
-        h.update(np.ascontiguousarray(a).tobytes())
-    return h.hexdigest()
 
 
 def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30, n_heart=20, n_push=40):

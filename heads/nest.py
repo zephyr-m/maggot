@@ -1,0 +1,50 @@
+"""Места под три головы (ZEP-63, питч почкования, веха 1.0).
+
+На 4 нед на родительской метакогниции закладываются три места, как нервная трубка даёт
+три первичных мозговых пузыря (spec/mental_age.md). Место 1 — метакогниция (heads/meta.py),
+она уже учится. Места 2 и 3 — подсознание и сознание: у них есть скрытый слой на тех же
+признаках, что видит метакогниция, но выход заглушён нулями. Они есть, молчат и основу
+не меняют: в родительскую метакогницию никто из них не пишет.
+
+Почкование (Net2Net, 36 нед, следующий PR) заполнит места копиями метакогниции.
+Головы входят в такт через порт «до кадра» (before, parent/mind/cycle.py).
+"""
+
+import numpy as np
+
+from heads.meta import features
+
+NEST_WEEK = 4  # то же, что milestones.thresholds.NEST_WEEK: место закладки по сроку
+PLACES = ("subconscious", "consciousness")  # места 2 и 3; место 1 — метакогниция
+
+
+class Place:
+    """Место головы: скрытый слой на признаках метакогниции, выход — нули, пока не отпочкуется."""
+
+    def __init__(self, hidden=16, seed=0):
+        self.hidden, self.rng = hidden, np.random.default_rng(seed)
+        self.W1 = None  # заводится по размеру признаков при первом взгляде
+        self.w2 = np.zeros(hidden)
+
+    def __call__(self, x):
+        """(выход, скрытый слой h) на признаках x."""
+        if self.W1 is None:
+            self.W1 = self.rng.normal(0, 1 / np.sqrt(len(x)), (len(x), self.hidden))
+        h = np.tanh(x @ self.W1)
+        return float(h @ self.w2), h
+
+
+class Nest:
+    """Три места на родительской метакогниции; meta — первая голова (ConfidenceHead) или None."""
+
+    def __init__(self, parent, meta=None, hidden=16, seed=0):
+        if parent.week < NEST_WEEK:
+            raise ValueError(f"мест под головы до {NEST_WEEK} нед ещё нет (неделя {parent.week})")
+        self.meta = meta
+        self.places = {name: Place(hidden, seed * 10 + i) for i, name in enumerate(PLACES)}
+
+    def before(self, parent, command, errs):
+        """Порт такта «до кадра»: p метакогниции и выходы мест 2 и 3."""
+        x = features(parent, command, errs, True if self.meta is None else self.meta.value)
+        p = None if self.meta is None else float(self.meta.prob(x[None])[0])
+        return {"confidence": p, "places": {name: place(x)[0] for name, place in self.places.items()}}

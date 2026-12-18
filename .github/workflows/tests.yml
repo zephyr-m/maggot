@@ -42,7 +42,7 @@ jobs:
       - name: Модуль ≤512 строк, узел ≤8 детей, паспорта пакетов (Saltic)
         run: python tools/archcheck.py
       - name: Копии (pylint duplicate-code)
-        run: pylint worlds spine parent baselines milestones ultrasound runs kaggle
+        run: pylint worlds spine parent heads milestones ultrasound runs kaggle
       - name: Мёртвый код (vulture)
         run: python -m vulture
       # ZEP-58: workflow-файлы — синтаксис, выражения, shellcheck внутри run.
@@ -98,6 +98,7 @@ jobs:
               - milestones/thresholds.py
               - spine/**
               - parent/**
+              - heads/**
               - worlds/**
               - ultrasound/**
               - results/**

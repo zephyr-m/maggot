@@ -3,7 +3,7 @@
 
 import numpy as np
 
-from baselines.rivals import mse
+from milestones.baselines.rivals import mse
 
 
 class MemoryPredictor:
