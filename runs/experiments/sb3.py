@@ -13,7 +13,7 @@ import numpy as np
 
 from baselines.sb3_womb import ALGOS, score
 from milestones.seeds import rliable_iqm
-from runs import journal
+from runs import journal, tracking
 from runs.config import ROOT, seeds_of
 
 
@@ -34,6 +34,7 @@ def run(cfg, ck, log_path):
         path = Path(ROOT) / cfg.params["results"]
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps({"timesteps": ts, "metric": "success_pp", "results": res}, indent=2))
+        tracking.artifact(path)
         print("→", path)
     for k, v in res.items():
         print(f"{k:7s} success={v['mean']:.1f}%  IQM={v.get('iqm', float('nan')):.1f}  CI95={v.get('ci95')}")
