@@ -159,26 +159,38 @@ class Trunk:
             for i in np.array_split(rng.permutation(len(Xw)), max(1, len(Xw) // batch)):
                 r, e = self.where.infer(Xw[i])
                 self.where.learn(e, r)
+        Z, Y = self.transitions(clips)
+        self.train_time(Z, Y, time_epochs, lr, batch, rng, log)
+        self.fast.clear()
+        self.reset()
+        return self
+
+    def transitions(self, clips):
+        """Пары (r_t, r_{t−1}) → r_{t+1} из клипов: материал временного элемента."""
         Z, Y = [], []
         for c in clips:
             R, _ = self.space.infer(np.asarray(c, float).reshape(len(c), -1))
             for t in range(1, len(R) - 1):
                 Z.append(np.concatenate([R[t], R[t - 1]])); Y.append(R[t + 1])
             Z.append(np.concatenate([R[0], R[0]])); Y.append(R[1])
-        Z, Y = np.array(Z), np.array(Y)
+        return np.array(Z), np.array(Y)
+
+    def train_time(self, Z, Y, epochs, lr=2e-3, batch=256, rng=None, log=None):
+        """Учить временной элемент ожидать r_{t+1}; возвращает MSE последней эпохи."""
+        rng = np.random.default_rng(0) if rng is None else rng
         n = Z.shape[1] // 2
-        for ep in range(time_epochs):
+        mse = float("nan")
+        for ep in range(epochs):
             tot = 0.0
             for i in np.array_split(rng.permutation(len(Z)), max(1, len(Z) // batch)):
                 d, h = self.time(Z[i])
                 err = Z[i, :n] + d - Y[i]
                 tot += float((err ** 2).sum())
                 self.time.sgd(Z[i], err, h, lr)
+            mse = tot / Y.size
             if log:
-                log(f"time ep{ep} mse_r={tot / Z.size * 2:.5f}")
-        self.fast.clear()
-        self.reset()
-        return self
+                log(f"time ep{ep} mse_r={mse:.5f}")
+        return mse
 
     # ---------- протокол кодировщика ----------
     def embed(self, clip, stream="where"):

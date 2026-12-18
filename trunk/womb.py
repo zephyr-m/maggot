@@ -12,9 +12,9 @@ import worlds.womb_env  # noqa: F401  регистрирует Womb-v0
 from milestones import stimuli
 
 
-def womb_env_clips(rng, n, length=16, skip=3):
+def womb_env_clips(rng, n, length=16, skip=3, n_objects=3):
     """Клипы из Womb-v0: каждый кадр клипа — через skip шагов среды."""
-    env = gym.make("Womb-v0", obs_mode="pixels", n_objects=3, max_steps=10_000)
+    env = gym.make("Womb-v0", obs_mode="pixels", n_objects=n_objects, max_steps=10_000)
     clips = []
     obs, _ = env.reset(seed=int(rng.integers(2**31)))
     for i in range(n):
