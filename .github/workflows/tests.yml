@@ -10,6 +10,8 @@ on:
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
+  schedule:
+    - cron: "0 1 * * *"  # heavy каждую ночь на main
 jobs:
   # Архитектура (ZEP-40): контракты слоёв (.importlinter), копии (pylint duplicate-code),
   # мёртвый код (vulture + vulture_whitelist.py), стиль «один путь» (ruff check + ruff format). Известные дыры — исключения со ссылкой на ZEP-34…42.
@@ -70,10 +72,32 @@ jobs:
       - uses: actions/checkout@v4
       - run: tools/saltic/smoke.sh
 
-  # Тяжёлое: вехи на 3 отложенных сидах + SB3-бейзлайны.
-  # Запуск вручную (Actions → tests → Run workflow) или меткой heavy на PR.
+  # Что изменил PR: heavy на PR нужен, только если тронуты числа вех (пороги, ствол, мир, results/).
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      numbers: ${{ steps.filter.outputs.numbers }}
+    steps:
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            numbers:
+              - milestones/thresholds.py
+              - trunk/**
+              - worlds/**
+              - results/**
+
+  # Тяжёлое (~15 мин): вехи на 3 отложенных сидах, SB3, стадия 1, v4, УЗИ.
+  # Для мержа НЕ обязательно: мерж по быстрым lint + pytest. Запуск: каждую ночь, вручную
+  # (Actions → tests → Run workflow), на PR с изменением порогов/ствола/мира/results/ или меткой heavy.
   heavy:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'heavy')
+    needs: [changes]
+    if: >-
+      always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+      || contains(github.event.pull_request.labels.*.name, 'heavy')
+      || needs.changes.outputs.numbers == 'true')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
