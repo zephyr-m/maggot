@@ -266,7 +266,7 @@
 | Узел | Слой | Роль | Зависит от | Проверяют | В прогонах | Задачи |
 |---|---|---|---|---|---|---|
 | `runs/` | 1 | Единственная точка входа: `python -m runs.run CONFIG`; конфиг, чекпоинт, журнал CSV, трекинг в MLflow (`runs/tracking.py`), сводки в `results/` | `baselines`, `milestones`, `prereg`, `trunk`, `ultrasound`, `worlds` | `tests/test_runs.py` | да | ZEP-2, ZEP-3, ZEP-4, ZEP-38, ZEP-43 |
-| `runs/experiments/` | 1 | Эксперименты: stage1 (вехи + SEEKING), ultrasound, v4, sb3, confirm (пререг, запечатанные сиды) | `baselines`, `milestones`, `prereg`, `runs`, `trunk`, `ultrasound`, `worlds` | `tests/test_runs.py`, `tests/test_sb3_baselines.py` | да | ZEP-38 |
+| `runs/experiments/` | 1 | Эксперименты: stage1 (вехи + SEEKING), ultrasound, v4, sb3, womb_demo, confirm (пререг, запечатанные сиды) | `baselines`, `milestones`, `prereg`, `runs`, `trunk`, `ultrasound`, `worlds` | `tests/test_runs.py`, `tests/test_sb3_baselines.py` | да | ZEP-38 |
 | `ultrasound/` | 2 | УЗИ: срезы ствола по неделям срока, зонды, ошибка ожидания, удивление; только читает ствол | `milestones`, `trunk`, `worlds` | `tests/test_ultrasound.py` | да | ZEP-26, ZEP-32, ZEP-45 |
 | `milestones/` | 3 | Вехи 1.1–1.5, С1–С4: замороженные пороги, отложенные сиды, вердикт по сидам, ментальный возраст | `baselines`, `worlds` | `tests/test_milestones.py`, `tests/test_milestone_tools.py`, `tests/test_mental_age.py` | да | ZEP-5, ZEP-7, ZEP-20, ZEP-42 |
 | `baselines/` | 4 | Соперники вех (пиксели, автокодировщик, копия прошлого кадра), игрушки, SB3 в утробе | `worlds` | `tests/test_milestones.py`, `tests/test_sb3_baselines.py` | да | ZEP-9 |

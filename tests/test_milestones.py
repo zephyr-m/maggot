@@ -26,8 +26,8 @@ from milestones import (
     m1_5_budding as m15,
 )
 from milestones import (
+    seeds,
     sleep,
-    suite,
 )
 from milestones.thresholds import HELDOUT_SEEDS
 from worlds import scenes
@@ -136,6 +136,6 @@ def test_sleep_suite_catches_bad_sleepers():
     ],
 )
 def test_reference_passes_on_heldout_seeds(check, kw):
-    r = suite.run(check, **kw)
+    r = seeds.run(check, **kw)
     assert r.passed, (str(r), r.details["per_criterion"])
     assert "iqm" in next(iter(r.details["summary"].values()))
