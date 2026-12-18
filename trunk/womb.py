@@ -3,13 +3,14 @@
 Три источника, все кадры 16×16, размыты и с шумом:
   * Womb-v0 (Gymnasium, obs_mode="pixels") со случайными действиями — приглушённая физика;
   * возможные события (как обучающая часть IntPhys 2019: невозможного там нет);
-  * плывущие пятна — заглушка спонтанной активности, пока нет генератора волн.
+  * спонтанная активность: волны сетчатки (worlds/waves.py) и медленно плывущие пятна.
 """
 import gymnasium as gym
 import numpy as np
 
 import worlds.womb_env  # noqa: F401  регистрирует Womb-v0
 from milestones import stimuli
+from worlds.waves import wave_clips
 
 
 def womb_env_clips(rng, n, length=16, skip=3, n_objects=3):
@@ -35,8 +36,8 @@ def drift_clips(rng, n, length=16):
     return [stimuli.habituation_clip(rng, n_frames=length) for _ in range(n)]
 
 
-def womb_clips(seed, n_env=150, n_events=300, n_drift=150):
+def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150):
     """Весь опыт утробы для одного сида (сиды утробы не пересекаются с тестовыми стимулами)."""
     rng = np.random.default_rng(10_000 + seed)
     return (womb_env_clips(rng, n_env) + stimuli.voe_possible_clips(rng, n_events)
-            + drift_clips(rng, n_drift))
+            + drift_clips(rng, n_drift) + wave_clips(rng, n_waves))
