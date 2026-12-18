@@ -49,7 +49,7 @@ def rollout(trunk, clip, value=True):
 
 
 def collect(trunk, clips, value=True):
-    F, E, P = zip(*(rollout(trunk, c, value) for c in clips), strict=False)
+    F, E, P = zip(*(rollout(trunk, c, value) for c in clips), strict=True)
     return np.concatenate(F), np.concatenate(E), np.concatenate(P)
 
 

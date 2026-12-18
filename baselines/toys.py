@@ -76,7 +76,7 @@ class PhysicsProbeEmbed:
         is_max = (f >= nb.max(0)) & (f > 0.15)
         ys, xs = np.nonzero(is_max)
         order = np.argsort(-f[ys, xs])[:k]
-        pts = sorted(zip(xs[order], ys[order], strict=False))
+        pts = sorted(zip(xs[order], ys[order], strict=True))
         while len(pts) < k:
             pts.append(pts[-1] if pts else (0, 0))
         return np.ravel(pts)
