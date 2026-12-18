@@ -5,6 +5,24 @@ on:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 jobs:
+  # Архитектура (ZEP-40): контракты слоёв (.importlinter), копии (pylint duplicate-code),
+  # мёртвый код (vulture + vulture_whitelist.py). Известные дыры — исключения со ссылкой на ZEP-34…40.
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements-lint.txt
+      - name: Слои (import-linter)
+        run: PYTHONPATH=. lint-imports
+      - name: Копии (pylint duplicate-code)
+        run: pylint worlds trunk baselines milestones ultrasound runs kaggle experiments/trunk_stage1.py experiments/ultrasound.py experiments/physics_demo.py
+      - name: Мёртвый код (vulture)
+        run: python -m vulture
+
   pytest:
     runs-on: ubuntu-latest
     steps:

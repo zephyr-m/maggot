@@ -135,6 +135,15 @@ python experiments/organism.py 0 1 2      # ~3.5 мин, потом python exper
 ## Родственные работы
 WorldCoder, Hypotheses-to-Theories (HtT), ∂ILP, Popper · Markov Logic Networks, PSL, Dung / ASPIC+ · Subjective Logic (Jøsang), Beta Reputation System, TruthFinder · CLARION, LIDA / Global Workspace, Complementary Learning Systems, Wake-sleep, Sleep-time compute · Net2Net, Progressive Nets · Memory Layers, Self-RAG · PLATO, IntPhys, V-JEPA 2 · Options framework, Soar · Neural Episodic Control, SLDA (Hayes & Kanan) · Avalanche (ContinualAI), MiniGrid (Farama) · Daw et al. 2005 (арбитраж режимов), Gershman (latent cause inference).
 
+## Архитектурные линтеры (ZEP-40)
+
+В CI job `lint` на каждый push:
+- **Слои** ([import-linter](https://github.com/seddonym/import-linter), `.importlinter`): worlds ← trunk ← baselines ← milestones ← ultrasound ← runs. Нижний слой не импортирует верхний.
+- **Копии** (pylint `duplicate-code`, `pyproject.toml`): 5+ одинаковых строк в двух местах живого кода.
+- **Мёртвый код** ([vulture](https://github.com/jendrikseipp/vulture), `vulture_whitelist.py`).
+
+Известные дыры из аудита 18.12 записаны исключениями со ссылкой на задачу (ZEP-34, ZEP-38, ZEP-39, ZEP-40). Новое исключение — только вместе с задачей; закрывая задачу, убери её строки. Локально: `pip install -r requirements-lint.txt`, затем `PYTHONPATH=. lint-imports`, `python -m vulture`, `pylint worlds trunk baselines milestones ultrasound runs`.
+
 ## Тесты вех (стадия 1)
 
 Пороги утверждены 18.12.2026 (ZEP-5) и лежат в `milestones/thresholds.py`. Тест `test_thresholds_frozen` сверяет хеш файла: порог меняется только отдельным коммитом с причиной.

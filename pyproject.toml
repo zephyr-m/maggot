@@ -1,0 +1,19 @@
+# Архитектурные линтеры (ZEP-40). Контракты слоёв — в .importlinter.
+
+[tool.vulture]
+# Живой код + тесты; архив experiments/ v0–v4 не проверяется (ZEP-39).
+paths = ["worlds", "trunk", "baselines", "milestones", "ultrasound", "runs", "prereg", "tests", "kaggle",
+         "experiments/trunk_stage1.py", "experiments/ultrasound.py", "experiments/physics_demo.py",
+         "vulture_whitelist.py"]
+min_confidence = 60
+
+[tool.pylint.main]
+# Только поиск копий (duplicate-code); остальной pylint не включаем.
+disable = ["all"]
+enable = ["duplicate-code"]
+
+[tool.pylint.similarities]
+min-similarity-lines = 5
+ignore-imports = true
+ignore-comments = true
+ignore-docstrings = true
