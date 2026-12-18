@@ -33,7 +33,7 @@ python -m milestones.mental_age
 | `baselines/` | соперники вех, игрушечные эталоны, SB3 в утробе |
 | `trunk/` | ствол, поток «где», первая голова, сон, SEEKING, вынашивание |
 | `trunk/mind/` | внимание и выбор игры, правила с автором, рабочая память и такт |
-| `spine/` | спинной мозг: рефлексы, «больно» |
+| `spine/` | спинной мозг: рефлексы, «больно»; в петле тела утробы, наверх — что почувствовал |
 | `worlds/` | единственный источник опыта: утроба, волны, лепет, сердце, сцены |
 | `worlds/postnatal/mother/` | речь матери (ZEP-33): сцены → голос Zephyr → Whisper → слова у сцены → журнал 61 ч; `python -m worlds.postnatal.mother`, [§20](spec/architecture_trunk_and_branches.md#20-речь-матери-zep-33-18122026) |
 | `prereg/` | пререгистрация и запечатанные сиды 2001–2010 |
@@ -66,7 +66,7 @@ mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прого�
 - `pytest`: быстрые тесты на каждый PR и push в main, параллельно (`-n auto`, ZEP-51); обязательная проверка для main.
 - `lint`: Ruff строго, «один путь» и один форматтер `ruff format`; слои (import-linter); Saltic-архитектура (`tools/archcheck.py`: модуль ≤ 512 строк, узел ≤ 8 детей, `PASSPORT.toml` у каждого пакета, карта §18 совпадает с кодом); копии (pylint duplicate-code); мёртвый код (vulture).
 - `saltic`: компилятор Saltic закреплённой версии, сборка и запуск hello (`tools/install_saltic.sh`, заметки для агентов — [CLAUDE.md](CLAUDE.md)).
-- `heavy` (~15 мин, для мержа не обязателен): каждую ночь, вручную, на PR с изменением порогов, `trunk/`, `worlds/`, `results/` или по метке `heavy`. Вехи на 3 сидах, стадия 1 при дозах сна 1 и ½, v4, SB3, УЗИ.
+- `heavy` (~15 мин, для мержа не обязателен): каждую ночь, вручную, на PR с изменением порогов, `spine/`, `trunk/`, `worlds/`, `ultrasound/`, `results/` или по метке `heavy`. Вехи на 3 сидах, стадия 1 при дозах сна 1 и ½, v4, SB3, УЗИ.
 - Любое исключение в линтерах — только со ссылкой на задачу ZEP-NN, закрыл задачу — убери исключение.
 
 Локально: `pip install -r requirements-lint.txt`, затем `ruff format . && ruff check .`, `PYTHONPATH=. lint-imports`, `python tools/archcheck.py`, `python -m vulture`.
