@@ -196,8 +196,8 @@ def test_hung_run_cancel_and_sweep():
     runs = [{"id": 9, "event": "pull_request", "status": "in_progress", "head_sha": "abc1234"}]
     runs.append({"id": 8, "event": "pull_request", "status": "in_progress", "head_sha": "gone"})
     writes = _tend(FakeGitHub(_pr(), check=_check(status="in_progress", started=50), runs=runs))
-    assert ("POST", "/actions/runs/9/cancel", None) in writes
-    assert ("POST", "/actions/runs/8/cancel", None) in writes
+    assert ("POST", "/actions/runs/9/force-cancel", None) in writes
+    assert ("POST", "/actions/runs/8/force-cancel", None) in writes
     assert any(p.endswith("/dispatches") for _, p, _ in writes)
 
 

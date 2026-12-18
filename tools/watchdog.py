@@ -32,6 +32,8 @@ STUCK_AFTER = timedelta(minutes=30)  # дальше — громко
 HUNG_AFTER = timedelta(minutes=45)  # быстрый pytest идёт ~5 мин
 STUCK, CONFLICT = "stuck", "conflict"
 RECOUNT = (5, 10, 20)  # GitHub считает mergeable лениво: сразу после мержа в main у всех PR unknown
+# force-cancel: обычный cancel не останавливает job с if: always() — прогон висел 40+ мин после cancel.
+CANCEL = "force-cancel"
 ACTIVE = ("queued", "in_progress", "waiting", "pending", "requested")
 
 SAY = {
@@ -152,7 +154,7 @@ class Watchdog:
             self.gh.api("PUT", f"/pulls/{number}/update-branch", {"expected_head_sha": sha})
         if plan.cancel_hung:
             for run_id in self.active_runs(f"&head_sha={sha}"):
-                self.gh.api("POST", f"/actions/runs/{run_id}/cancel")
+                self.gh.api("POST", f"/actions/runs/{run_id}/{CANCEL}")
         if plan.kick and pr["head"]["repo"]["full_name"] == self.repo:
             ref = pr["head"]["ref"]
             self.gh.api(
@@ -191,7 +193,7 @@ class Watchdog:
         for status in ("queued", "in_progress"):
             runs += self.gh.api("GET", f"/actions/runs?status={status}&per_page=100")["workflow_runs"]
         for run_id in stale_runs(runs, heads):
-            self.gh.api("POST", f"/actions/runs/{run_id}/cancel")
+            self.gh.api("POST", f"/actions/runs/{run_id}/{CANCEL}")
             self.log.append(f"прогон {run_id}: коммит уже не голова PR — отменён")
 
     def run(self):
