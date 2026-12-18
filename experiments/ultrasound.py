@@ -13,8 +13,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from milestones.mental_age import GESTATION
-from trunk import womb
 from ultrasound.scan import BIRTH, WEEKS, grow, picture, scan, scan_sets
+from worlds import womb
 
 SEEDS = (1001, 1002, 1003)
 SHOW = (0, 12, 24, 38)  # недели на картинке

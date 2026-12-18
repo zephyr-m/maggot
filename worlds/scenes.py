@@ -1,4 +1,7 @@
-"""Генераторы тестовых стимулов 16×16 для вех стадии 1 (наброски к задаче 1.B).
+"""Сцены мира 16×16: события, из которых сделаны и утроба, и мир дня, и стимулы вех (ZEP-34).
+
+Здесь только генераторы опыта. Вехи (milestones/), УЗИ (ultrasound/) и ствол (trunk/)
+берут сцены отсюда; сами миры не рисуют.
 
 Все кадры: float32 [T, 16, 16], размыты (гауссовы пятна) и с шумом.
 Повтор стимула = тот же клип вместе с шумом.
@@ -152,3 +155,37 @@ def bateson_pairs(rng, n_pairs=200, noise=0.02):
         b = bateson_clip(*rb, *lb, rng, noise=noise)
         pairs.append((a, b, int(same), ra, rb))
     return pairs
+
+
+def day_clips(seed, n, length=16, g=0.004, elasticity=0.8):
+    """Новый для ствола мир: брошенный мяч падает по параболе и отскакивает от пола.
+
+    В утробе предметы плыли по прямой или стояли; ускорения ствол ещё не видел.
+    """
+    rng = np.random.default_rng(seed)
+    out = []
+    for _ in range(n):
+        x, y = rng.uniform(0.1, 0.9), rng.uniform(0.5, 0.9)
+        vx, vy = rng.uniform(-0.04, 0.04), rng.uniform(-0.01, 0.03)
+        xs, ys = [], []
+        for _ in range(length):
+            xs.append(x)
+            ys.append(y)
+            vy -= g
+            x += vx
+            y += vy
+            if y < 0.08:
+                y, vy = 0.16 - y, -vy * elasticity
+            if not 0.05 <= x <= 0.95:
+                vx, x = -vx, float(np.clip(x, 0.05, 0.95))
+        out.append(_clip_from_tracks([(np.array(xs), np.array(ys), 0.06, 1.0)], rng, 0.02))
+    return out
+
+
+def future_clip(rng, n_frames=8, noise=0.02):
+    """Пятно плывёт влево или вправо с разной скоростью; возвращает (клип, x в последнем кадре)."""
+    d = rng.choice([-1, 1])
+    sp = rng.uniform(0.02, 0.06)
+    x0, y = rng.uniform(0.25, 0.75), rng.uniform(0.2, 0.8)
+    xs = x0 + d * sp * np.arange(n_frames)
+    return _clip_from_tracks([(xs, np.full(n_frames, y), 0.07, 1.0)], rng, noise), xs[-1]

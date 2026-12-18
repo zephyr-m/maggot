@@ -13,8 +13,8 @@ p = P(ошибка предсказания следующего кадра < τ
 import numpy as np
 from scipy.optimize import minimize
 
-from trunk import womb
 from trunk.trunk import CONTEXT
+from worlds import womb
 
 
 def rollout(trunk, clip):
@@ -80,6 +80,6 @@ def calibration_inputs(trunk, head, clips):
     return head.prob(X), head.raw_logits(P), E
 
 
-def scenes(seed):
+def head_clips(seed):
     """Отложенные сцены сида: (клипы для головы, клипы для проверки). Ствол их не видел."""
     return womb.womb_clips(seed + 100), womb.womb_clips(seed + 200)

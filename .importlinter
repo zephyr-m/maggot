@@ -22,9 +22,6 @@ layers =
     trunk
     worlds
 ignored_imports =
-    # ZEP-34: утроба и мир дня рисуются стимулами вех; перенести генераторы в worlds/
-    trunk.womb -> milestones.stimuli
-    trunk.sleep -> milestones.stimuli
     # ZEP-40: SB3-бейзлайн берёт сиды и IQM из вех; вынести общие сиды/статистику ниже слоёв
     baselines.sb3_womb -> milestones.seeds
     baselines.sb3_womb -> milestones.thresholds

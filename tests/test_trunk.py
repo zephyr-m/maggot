@@ -26,9 +26,10 @@ from milestones import (
 )
 from milestones.metrics import auc
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk import DiffElement, Trunk, womb
-from trunk.head import ConfidenceHead, calibration_inputs, scenes
+from trunk import DiffElement, Trunk
+from trunk.head import ConfidenceHead, calibration_inputs, head_clips
 from trunk.where import where_code
+from worlds import womb
 
 SEED = HELDOUT_SEEDS[0]
 _CACHE = {}
@@ -114,7 +115,7 @@ def calibration(seed, small=False):
         kw = {"n_env": 40, "n_events": 80, "n_drift": 40, "n_waves": 40}
         fit_clips, test_clips = womb.womb_clips(seed + 100, **kw), womb.womb_clips(seed + 200, **kw)
     else:
-        fit_clips, test_clips = scenes(seed)
+        fit_clips, test_clips = head_clips(seed)
     head = ConfidenceHead().fit(t, fit_clips)
     p, logits, err = calibration_inputs(t, head, test_clips)
     return m14.check(p, logits, err, seed, tau=head.tau), p, logits, err < head.tau

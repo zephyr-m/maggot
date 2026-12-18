@@ -22,7 +22,7 @@ import gymnasium as gym  # noqa: F401
 import numpy as np
 
 import worlds.womb_env  # noqa: F401  регистрирует Womb-v0
-from milestones import stimuli
+from worlds import scenes
 from worlds.babbling import N_ACTIONS, babble
 from worlds.heartbeat import heartbeat
 from worlds.waves import wave_clips
@@ -70,7 +70,7 @@ def womb_env_clips(rng, n, length=16, skip=3, n_objects=3):
 
 
 def drift_clips(rng, n, length=16):
-    return [stimuli.habituation_clip(rng, n_frames=length) for _ in range(n)]
+    return [scenes.habituation_clip(rng, n_frames=length) for _ in range(n)]
 
 
 def _with_body(frames, cmd, prop, heart, keep):
@@ -91,7 +91,7 @@ def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150, channels
     assert "waves" in channels and set(channels) <= set(CHANNELS), channels
     rng = np.random.default_rng(10_000 + seed)
     env = womb_env_clips(rng, n_env)
-    visual = stimuli.voe_possible_clips(rng, n_events) + drift_clips(rng, n_drift) + wave_clips(rng, n_waves)
+    visual = scenes.voe_possible_clips(rng, n_events) + drift_clips(rng, n_drift) + wave_clips(rng, n_waves)
     brng = np.random.default_rng([seed, 21])  # телесный поток: свой генератор
     eff, rhy = "efference" in channels, "rhythm" in channels
     out = []

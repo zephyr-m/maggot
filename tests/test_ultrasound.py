@@ -11,10 +11,11 @@ import numpy as np
 import pytest
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk import Trunk, womb
+from trunk import Trunk
 from ultrasound import WEEKS, grow, scan
 from ultrasound.probes import ridge_probe
 from ultrasound.scan import BIRTH, dose, fingerprint, scan_sets
+from worlds import womb
 
 SEED = HELDOUT_SEEDS[0]
 

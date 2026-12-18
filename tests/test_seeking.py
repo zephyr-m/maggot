@@ -4,10 +4,10 @@ import copy
 
 import numpy as np
 
-from milestones import stimuli
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk import Trunk, womb
+from trunk import Trunk
 from trunk.seeking import Seeking
+from worlds import scenes, womb
 
 SEED = HELDOUT_SEEDS[0]
 _CACHE = {}
@@ -58,7 +58,7 @@ def test_trunk_habituates_and_wonders():
     невозможное событие после этого снова удивляет. Ствол при этом не меняется."""
     t, tau = trained(SEED)
     rng = np.random.default_rng(5)
-    clip = stimuli.habituation_clip(rng, n_frames=16)
+    clip = scenes.habituation_clip(rng, n_frames=16)
     sk = Seeking(tau)
     first = None
     for _rep in range(6):
@@ -70,7 +70,7 @@ def test_trunk_habituates_and_wonders():
     assert np.mean([o["surprise"] for o in out]) < 0.1 * first
     assert out[-1]["value"] < 0.05 and out[-1]["drive"] > 0.5
 
-    _possible, impossible, ev = stimuli.voe_pair("vanish", rng)
+    _possible, impossible, ev = scenes.voe_pair("vanish", rng)
     t.learning = False
     t.reset()
     seen = [sk.observe(t.step(f), "vanish") for f in impossible][ev:]
