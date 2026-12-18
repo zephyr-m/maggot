@@ -45,28 +45,3 @@ jobs:
         with:
           name: sb3_womb
           path: results/sb3_womb.json
-
-  # Чужие данные: IntPhys 2019 dev (~3 ГБ) и Physion train (~0,8 ГБ), сжатые до 16×16
-  # и закешированные. Запуск вручную или меткой external на PR. Итог — в логе (RESULT ...).
-  external:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'external')
-    runs-on: ubuntu-latest
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-      - run: pip install -r requirements.txt opencv-python-headless
-      - uses: actions/cache@v4
-        with:
-          path: |
-            data/intphys_dev16.npz
-            data/physion_train16.npz
-          key: external16-v1
-      - run: python experiments/external_eval.py data
-      - uses: actions/upload-artifact@v4
-        with:
-          name: external_eval
-          path: results/external_eval.json

@@ -80,7 +80,7 @@ def voe_pair(kind, rng, noise=0.02):
 
 
 def voe_possible_clips(rng, n, noise=0.02):
-    """Обучающий набор: только возможные события (как обучающая часть IntPhys)."""
+    """Обучающий набор: только возможные события (невозможного в утробе нет)."""
     kinds = ("through_wall", "vanish", "teleport")
     return [voe_pair(kinds[i % 3], rng, noise)[0] for i in range(n)]
 
