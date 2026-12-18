@@ -19,6 +19,7 @@
 import json
 import os
 import sys
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
@@ -30,6 +31,7 @@ KICK_AFTER = timedelta(minutes=5)  # столько ждём, пока GitHub с
 STUCK_AFTER = timedelta(minutes=30)  # дальше — громко
 HUNG_AFTER = timedelta(minutes=45)  # быстрый pytest идёт ~5 мин
 STUCK, CONFLICT = "stuck", "conflict"
+RECOUNT = (5, 10, 20)  # GitHub считает mergeable лениво: сразу после мержа в main у всех PR unknown
 ACTIVE = ("queued", "in_progress", "waiting", "pending", "requested")
 
 SAY = {
@@ -120,15 +122,25 @@ class GitHub:
 
 
 class Watchdog:
-    def __init__(self, gh, repo, now):
-        self.gh, self.repo, self.now, self.log = gh, repo, now, []
+    def __init__(self, gh, repo, now, pause=time.sleep):
+        self.gh, self.repo, self.now, self.pause, self.log = gh, repo, now, pause, []
+
+    def pull(self, number):
+        """PR с посчитанным mergeable: первый GET запускает подсчёт, ждём и спрашиваем снова."""
+        pr = self.gh.api("GET", f"/pulls/{number}")
+        for wait in RECOUNT:
+            if pr["mergeable_state"] != "unknown":
+                break
+            self.pause(wait)
+            pr = self.gh.api("GET", f"/pulls/{number}")
+        return pr
 
     def pytest_check(self, sha):
         runs = self.gh.api("GET", f"/commits/{sha}/check-runs?check_name={CHECK}&per_page=100")["check_runs"]
         return max(runs, key=lambda r: r["started_at"] or "", default=None)
 
     def tend(self, number):
-        pr = self.gh.api("GET", f"/pulls/{number}")
+        pr = self.pull(number)
         sha = pr["head"]["sha"]
         head_time = when(self.gh.api("GET", f"/commits/{sha}")["commit"]["committer"]["date"])
         plan = diagnose(pr, self.pytest_check(sha), head_time, self.now)
