@@ -1,0 +1,25 @@
+name: conflicts
+# ZEP-58: на конфликтном PR CI не стартует и уведомлений нет — PR тихо висит.
+# После каждого мержа в main и каждого пуша в PR ставим/снимаем метку conflict и пишем комментарий.
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+  pull-requests: write
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: eps1lon/actions-label-merge-conflict@0273be72a0bbd58fcd71d0d6c02c209b50d1e5e1  # v3.1.0
+        with:
+          dirtyLabel: conflict
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          retryAfter: 60
+          retryMax: 5
+          commentOnDirty: >-
+            ⚠️ Merge conflict с `main`: CI на этом PR не запустится и автомерж стоит.
+            Влейте свежий `main` (`git fetch origin main && git merge origin/main`), разрешите конфликт и запушьте.
+          commentOnClean: ✅ Конфликт снят, CI и автомерж продолжат.
