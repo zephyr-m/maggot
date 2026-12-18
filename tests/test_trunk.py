@@ -62,7 +62,7 @@ def test_protocol():
 def test_trunk_predicts_better_than_copylast():
     t = trained(SEED)
     t.learning = False
-    clips = womb.womb_clips(SEED + 500, n_env=20, n_events=40, n_drift=20)
+    clips = womb.womb_clips(SEED + 500, n_env=20, n_events=40, n_drift=20, n_waves=20)
     ours, last = [], []
     for c in clips:
         t.reset()
@@ -95,7 +95,7 @@ def test_1_2_trunk_passes_what_stream_fails():
 def calibration(seed, small=False):
     t = trained(seed)
     if small:
-        kw = dict(n_env=40, n_events=80, n_drift=40)
+        kw = dict(n_env=40, n_events=80, n_drift=40, n_waves=40)
         fit_clips, test_clips = womb.womb_clips(seed + 100, **kw), womb.womb_clips(seed + 200, **kw)
     else:
         fit_clips, test_clips = scenes(seed)

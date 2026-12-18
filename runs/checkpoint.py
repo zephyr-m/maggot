@@ -1,0 +1,51 @@
+"""Чекпоинты (ZEP-3): сессия Kaggle рвётся примерно через 12 часов.
+
+Прогон режется на единицы (сид × веха). Готовая единица сразу пишется в файл
+состояния; дорогое промежуточное состояние (обученный ствол) сохраняется не реже
+раза в EVERY секунд (по умолчанию 30 минут). При перезапуске готовые единицы
+пропускаются, а ствол берётся из чекпоинта.
+"""
+import os
+import pickle
+import time
+
+EVERY = 30 * 60
+
+
+class Checkpoint:
+    def __init__(self, path, every=EVERY):
+        self.path, self.every = path, every
+        self.state = {"done": {}, "blobs": {}}
+        if os.path.exists(path):
+            with open(path, "rb") as f:
+                self.state = pickle.load(f)
+        self._last = time.monotonic()
+
+    def done(self, unit):
+        return unit in self.state["done"]
+
+    def result(self, unit):
+        return self.state["done"][unit]
+
+    def finish(self, unit, value):
+        self.state["done"][unit] = value
+        self.save()
+
+    def blob(self, key, make):
+        """Дорогой объект (ствол сида): из чекпоинта или собрать и сохранить по таймеру."""
+        if key not in self.state["blobs"]:
+            self.state["blobs"][key] = make()
+            self.tick()
+        return self.state["blobs"][key]
+
+    def tick(self, force=False):
+        if force or time.monotonic() - self._last >= self.every:
+            self.save()
+
+    def save(self):
+        os.makedirs(os.path.dirname(os.path.abspath(self.path)), exist_ok=True)
+        tmp = self.path + ".tmp"
+        with open(tmp, "wb") as f:
+            pickle.dump(self.state, f)
+        os.replace(tmp, self.path)              # атомарно: обрыв не портит чекпоинт
+        self._last = time.monotonic()

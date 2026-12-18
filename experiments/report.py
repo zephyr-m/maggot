@@ -1,13 +1,16 @@
+import os
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
+os.makedirs(os.path.join(RESULTS, "organism"), exist_ok=True)
 import numpy as np, json
 import matplotlib; matplotlib.use("Agg"); import matplotlib.pyplot as plt
-ALL = np.load("/home/claude/organism/all.npy", allow_pickle=True).item()
-meta = np.load("/home/claude/organism/stream_meta.npy", allow_pickle=True)
+ALL = np.load(os.path.join(RESULTS, "organism", "all.npy"), allow_pickle=True).item()
+meta = np.load(os.path.join(RESULTS, "organism", "stream_meta.npy"), allow_pickle=True)
 names = list(ALL[0].keys()); seeds = list(ALL)
 S = {}
 for k in names:
     keys = [a for a in ALL[0][k] if not a.startswith("_")]
     S[k] = {a: f"{np.nanmean([ALL[s][k][a] for s in seeds]):.3f}" for a in keys}
-json.dump(S, open("/home/claude/organism/summary.json", "w"), ensure_ascii=False, indent=1)
+json.dump(S, open(os.path.join(RESULTS, "v4_organism_summary.json"), "w"), ensure_ascii=False, indent=1)
 print(json.dumps(S, ensure_ascii=False, indent=1))
 print(json.dumps(ALL[0]["Организм (наш)"]["_trust"], ensure_ascii=False))
 
@@ -28,4 +31,4 @@ for k in names:
     ax[1].plot(np.convolve(c, np.ones(25) / 25, "valid"), label=k, lw=1.2)
 ax[1].set_title("Смена правил туда-обратно в DoorKey и Crossing,\nучитель всё время учит старому")
 ax[1].set_xlabel("затронутое событие после смены (старое правило теперь неверно)"); ax[1].set_ylim(0, 1.02); ax[1].legend(fontsize=7)
-plt.tight_layout(); plt.savefig("/home/claude/organism/organism_results.png", dpi=110)
+plt.tight_layout(); plt.savefig(os.path.join(RESULTS, "v4_organism.png"), dpi=110)

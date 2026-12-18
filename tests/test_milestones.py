@@ -69,6 +69,10 @@ def test_1_4_calibrated_head_passes_raw_fails():
     assert m14.check(p, logits, err, SEED, tau=1.0).passed
     raw = 1 / (1 + np.exp(-logits))
     assert not m14.check(raw, logits, err, SEED, tau=1.0).passed
+    # константа калибрована (ECE мала), но слепа: острота её ловит
+    flat = np.full(len(err), float(np.mean(err < 1.0)))
+    r = m14.check(flat, logits, err, SEED, tau=1.0)
+    assert r.metrics["ece"] < 0.05 and not r.passed
 
 
 # ---------- 1.5 ----------

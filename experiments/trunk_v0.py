@@ -6,6 +6,8 @@
 Эксп. 2: три автора с разной надёжностью, в середине надёжный автор начинает врать в игре 2.
 Метрики: точность во времени, скорость адаптации, забывание неизменённых правил, калибровка (ECE).
 """
+import os
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 import numpy as np, warnings, json
 from sklearn.neural_network import MLPClassifier
 import matplotlib; matplotlib.use("Agg")
@@ -164,7 +166,7 @@ S1 = summarize(R1, ["Правила+сон", "Правила без сна", "ML
 S2 = summarize([r[0] for r in R2], ["Авторы+сон", "Авторы без сна", "MLP", "Большинство"])
 trust_end = np.mean([r[1][-1] for r in R2], 0)
 S2["доверие в конце (авторы×игры), истина после смены: A=[.95,.95,.05] B=.5 C=[.5,.95,.5]"] = np.round(trust_end, 2).tolist()
-json.dump({"эксп1_смена_правил": S1, "эксп2_авторы": S2}, open("/home/claude/results.json", "w"), ensure_ascii=False, indent=2)
+json.dump({"эксп1_смена_правил": S1, "эксп2_авторы": S2}, open(os.path.join(RESULTS, "v0_results.json"), "w"), ensure_ascii=False, indent=2)
 print(json.dumps({"эксп1": S1, "эксп2": S2}, ensure_ascii=False, indent=1))
 
 # ---------- графики ----------
@@ -183,4 +185,4 @@ for i, n in enumerate("ABC"):
         ax[2].plot(th[:, i, g], label=f"{n}, игра {g}", lw=1.2, ls=["-", "--", ":"][g], color=f"C{i}")
 ax[2].axvline(FLIP, color="k", ls="--", lw=1)
 ax[2].set_title("Веса доверия к авторам (с «сном»)"); ax[2].set_xlabel("шаг"); ax[2].legend(fontsize=7, ncol=3)
-plt.tight_layout(); plt.savefig("/home/claude/trunk_v0_results.png", dpi=110)
+plt.tight_layout(); plt.savefig(os.path.join(RESULTS, "v0_results.png"), dpi=110)
