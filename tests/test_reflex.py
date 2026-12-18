@@ -5,7 +5,7 @@ from functools import cache
 import numpy as np
 import pytest
 
-from trunk.reflex import LEFT, RIGHT, Appraisal, DelayLine, Dialog, ReflexArc, grow_spinal, live
+from spine.reflex import LEFT, RIGHT, Appraisal, DelayLine, Dialog, ReflexArc, grow_spinal, live
 from worlds.babbling import Body, babble_actions
 
 SEEDS = range(5)
