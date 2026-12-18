@@ -39,6 +39,11 @@ jobs:
         run: pylint worlds spine trunk baselines milestones ultrasound runs kaggle
       - name: Мёртвый код (vulture)
         run: python -m vulture
+      # ZEP-58: workflow-файлы — синтаксис, выражения, shellcheck внутри run.
+      - name: Workflows (actionlint)
+        run: |
+          bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
+          ./actionlint -color
 
   pytest:
     runs-on: ubuntu-latest

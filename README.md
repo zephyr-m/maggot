@@ -64,9 +64,10 @@ mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прого�
 ## CI и линтеры
 
 - `pytest`: быстрые тесты на каждый PR и push в main, параллельно (`-n auto`, ZEP-51); обязательная проверка для main.
-- `lint`: Ruff строго, «один путь» и один форматтер `ruff format`; слои (import-linter); Saltic-архитектура (`tools/archcheck.py`: модуль ≤ 512 строк, узел ≤ 8 детей, `PASSPORT.toml` у каждого пакета, карта §18 совпадает с кодом); копии (pylint duplicate-code); мёртвый код (vulture).
+- `lint`: Ruff строго, «один путь» и один форматтер `ruff format`; слои (import-linter); Saltic-архитектура (`tools/archcheck.py`: модуль ≤ 512 строк, узел ≤ 8 детей, `PASSPORT.toml` у каждого пакета, карта §18 совпадает с кодом); копии (pylint duplicate-code); мёртвый код (vulture); workflow-файлы (actionlint).
 - `saltic`: компилятор Saltic закреплённой версии, сборка и запуск hello (`tools/install_saltic.sh`, заметки для агентов — [CLAUDE.md](CLAUDE.md)).
 - `heavy` (~15 мин, для мержа не обязателен): каждую ночь, вручную, на PR с изменением порогов, `trunk/`, `worlds/`, `results/` или по метке `heavy`. Вехи на 3 сидах, стадия 1 при дозах сна 1 и ½, v4, SB3, УЗИ.
+- Автоматизации PR (ZEP-58): `conflicts` — метка `conflict` и комментарий, когда PR конфликтует с main (CI на нём не стартует); `pr-title` — в заголовке PR есть `ZEP-NN`; `stale` — метка через 3 дня без движения (метка `keep` — не трогать); Dependabot раз в неделю, патчи и миноры экшенов мержатся сами.
 - Любое исключение в линтерах — только со ссылкой на задачу ZEP-NN, закрыл задачу — убери исключение.
 
 Локально: `pip install -r requirements-lint.txt`, затем `ruff format . && ruff check .`, `PYTHONPATH=. lint-imports`, `python tools/archcheck.py`, `python -m vulture`.

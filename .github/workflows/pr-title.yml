@@ -1,0 +1,22 @@
+name: pr-title
+# ZEP-58: каждая работа — задача в Linear. Заголовок PR несёт ZEP-NN: Linear сам связывает PR
+# с задачей и двигает её статус. Проверка не обязательная для мержа (required только pytest).
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions: {}
+jobs:
+  zep:
+    if: github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Заголовок содержит ZEP-NN
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [[ "$TITLE" =~ ZEP-[0-9]+ ]]; then
+            echo "ok: ${BASH_REMATCH[0]}"
+          else
+            echo "::error::Заголовок PR без ZEP-NN (задача Linear): $TITLE"
+            exit 1
+          fi
