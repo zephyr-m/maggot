@@ -53,7 +53,7 @@
 Обе оси ждут 1.5.
 
 Посмотреть, как ствол растёт по неделям срока, можно на УЗИ: `python -m runs.run runs/ultrasound.json`
-(`ultrasound/`, README «УЗИ утробы»).
+(`ultrasound/`, docs/results.md «УЗИ утробы»).
 
 ## Ось навыков: ментальный возраст
 
