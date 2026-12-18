@@ -90,8 +90,8 @@ def test_ultrasound_three_seeds_full_womb():
     сильнее удивлён невозможному и лучше предвидит, куда уплывёт пятно (в среднем на 0,1+);
     зонды ума (ZEP-45): SEEKING восстанавливается к новому, невозможное дольше держится
     в фокусе рабочей памяти, сердце ствол ждёт лучше, чем «будет как сейчас»;
-    ZEP-32: правило физики (упругость × масса) по удивлению растёт к рождению в среднем на 0,1+;
-    с толчками в утробе (ZEP-44) у сида 1002 оно стоит на месте (0,78 → 0,78 ± 2 ответа из 60)."""
+    ZEP-32: правило физики (упругость × масса) по удивлению растёт к рождению на каждом сиде,
+    в среднем на 0,1+."""
     gain, physics = [], []
     for seed in HELDOUT_SEEDS:
         sets = scan_sets(seed)
@@ -104,7 +104,7 @@ def test_ultrasound_three_seeds_full_womb():
         gain.append(s[BIRTH]["probes"]["предвидение"] - s[0]["probes"]["предвидение"])
         physics.append(s[BIRTH]["probes"]["физика"] - s[0]["probes"]["физика"])
         assert gain[-1] > 0
-        assert physics[-1] > -0.05  # зонд на 60 отложенных: шаг 1/60; сид не теряет больше 3 ответов (ZEP-44)
+        assert physics[-1] > 0
         assert s[BIRTH]["curiosity"]["dishabituation"] > 2 * s[0]["curiosity"]["dishabituation"]
         hold = {w: s[w]["memory"]["hold"] - s[w]["memory"]["hold_possible"] for w in (0, BIRTH)}
         assert hold[BIRTH] > hold[0] + 5
