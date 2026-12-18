@@ -46,7 +46,7 @@ def collect(trunk, clips):
 
 
 class ConfidenceHead:
-    def __init__(self, l2=1e-2):
+    def __init__(self, l2=1e-3):
         self.l2 = l2
 
     def fit(self, trunk, clips):
