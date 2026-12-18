@@ -30,7 +30,10 @@ def test_noisy_tv_is_not_interesting():
     for t in range(60):
         tv.append(sk.observe(3.0 + 0.3 * rng.normal(), "tv"))
         learn.append(sk.observe(3.0 * np.exp(-t / 15), "learn"))
-    v = lambda xs: np.mean([x["value"] for x in xs[10:40]])
+
+    def v(xs):
+        return np.mean([x["value"] for x in xs[10:40]])
+
     assert v(learn) > 2 * v(tv)
     assert np.mean([x["surprise"] for x in tv[10:40]]) > np.mean([x["surprise"] for x in learn[10:40]])
     assert np.mean([x["value"] for x in tv[-10:]]) < 0.2

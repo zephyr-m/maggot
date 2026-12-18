@@ -1,7 +1,7 @@
 """Метрики и правило вердикта по сидам."""
 
 import hashlib
-import os
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -76,9 +76,8 @@ FROZEN_SHA256 = "91e381f75c432970f44cdc579b10edbb63d7a56a91026016b4f7faf9cb958a1
 
 
 def test_thresholds_frozen():
-    p = os.path.join(os.path.dirname(__file__), "..", "milestones", "thresholds.py")
-    with open(p, "rb") as f:
-        assert hashlib.sha256(f.read()).hexdigest() == FROZEN_SHA256, (
-            "Пороги изменены. Это допускается только отдельным коммитом с причиной; "
-            "обнови FROZEN_SHA256 в том же коммите."
-        )
+    p = Path(__file__).resolve().parent.parent / "milestones" / "thresholds.py"
+    assert hashlib.sha256(p.read_bytes()).hexdigest() == FROZEN_SHA256, (
+        "Пороги изменены. Это допускается только отдельным коммитом с причиной; "
+        "обнови FROZEN_SHA256 в том же коммите."
+    )

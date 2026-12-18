@@ -46,8 +46,8 @@ class MemoryPredictor:
         """Запомнить все переходы из клипов (без предсказания, быстро)."""
         for c in clips:
             self.reset()
-            for f in c:
-                f = np.asarray(f, np.float32)
+            for frame in c:
+                f = np.asarray(frame, np.float32)
                 if self.hist:
                     self.keys.append(self._key())
                     self.vals.append(f)

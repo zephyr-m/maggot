@@ -13,6 +13,9 @@
 
 import numpy as np
 import pymunk
+from matplotlib.backends.backend_agg import FigureCanvasAgg
+from matplotlib.figure import Figure
+from pymunk.matplotlib_util import DrawOptions
 
 W, H = 600.0, 400.0
 DT = 1 / 60
@@ -109,20 +112,14 @@ class PhysicsWorld:
         return np.asarray(v, dtype=np.float32)
 
     def render_rgb(self, scale=1):
-        """Кадр как массив HxWx3 (без pygame, через matplotlib)."""
-        import matplotlib
-
-        matplotlib.use("Agg")
-        import matplotlib.pyplot as plt
-        from pymunk.matplotlib_util import DrawOptions
-
-        fig, ax = plt.subplots(figsize=(6 * scale, 4 * scale), dpi=80)
+        """Кадр как массив HxWx3 (без pygame, через matplotlib без окна)."""
+        fig = Figure(figsize=(6 * scale, 4 * scale), dpi=80)
+        canvas = FigureCanvasAgg(fig)
+        ax = fig.add_subplot()
         ax.set_xlim(0, W)
         ax.set_ylim(0, H)
         ax.set_aspect("equal")
         ax.axis("off")
         self.space.debug_draw(DrawOptions(ax))
-        fig.canvas.draw()
-        img = np.asarray(fig.canvas.buffer_rgba())[..., :3].copy()
-        plt.close(fig)
-        return img
+        canvas.draw()
+        return np.asarray(canvas.buffer_rgba())[..., :3].copy()

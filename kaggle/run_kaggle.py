@@ -8,26 +8,28 @@
 данные (Add data → Notebook output), и прогон продолжится с чекпоинта, а не с нуля.
 """
 
-import glob
 import os
 import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 REPO = "https://github.com/zephyr-m/maggot.git"
 REF = os.environ.get("MAGGOT_REF", "main")
 CONFIG = os.environ.get("MAGGOT_CONFIG", "runs/stage1.json")
-OUT = "/kaggle/working"
+OUT = Path("/kaggle/working")
 
-src = "/kaggle/temp/maggot"
-if not os.path.isdir(src):
-    subprocess.run(["git", "clone", "--depth", "50", "--branch", REF, REPO, src], check=True)
+src = Path("/kaggle/temp/maggot")
+if not src.is_dir():
+    subprocess.run(["git", "clone", "--depth", "50", "--branch", REF, REPO, str(src)], check=True)
 subprocess.run(
-    [sys.executable, "-m", "pip", "install", "-q", "-r", os.path.join(src, "requirements.txt")], check=True
+    [sys.executable, "-m", "pip", "install", "-q", "-r", str(src / "requirements.txt")], check=True
 )
-for ck in glob.glob("/kaggle/input/*/*.ckpt") + glob.glob("/kaggle/input/*/journal.csv"):
-    dst = os.path.join(OUT, os.path.basename(ck))
-    if not os.path.exists(dst):
+inputs = Path("/kaggle/input")
+for ck in [*inputs.glob("*/*.ckpt"), *inputs.glob("*/journal.csv")]:
+    dst = OUT / ck.name
+    if not dst.exists():
         shutil.copy(ck, dst)  # продолжение с прошлой сессии
         print("resume from", ck)
-sys.exit(subprocess.run([sys.executable, "-m", "runs.run", CONFIG, "--out", OUT], cwd=src).returncode)
+run = subprocess.run([sys.executable, "-m", "runs.run", CONFIG, "--out", str(OUT)], cwd=src, check=False)
+sys.exit(run.returncode)  # код возврата прогона = вердикт, не исключение
