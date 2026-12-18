@@ -1,31 +1,23 @@
-"""Простые бейзлайны Stable-Baselines3 в утробе (задача reach) по 3 сидам,
-сводка через rliable: IQM и 95% stratified bootstrap CI.
-
-    python baselines/sb3_womb.py [timesteps]   # по умолчанию 20000, ~2–3 мин на CPU
+"""Простые бейзлайны Stable-Baselines3 в утробе (задача reach): обучить и оценить на сиде.
 
 Это санити-чек среды и стенда, а не веха: доказывает, что Womb-v0 обучаема
-стандартным RL и что сводка по сидам работает.
+стандартным RL. Прогон по сидам и сводка IQM — эксперимент sb3 в runs/
+(python -m runs.run runs/sb3.json).
 """
-
-import json
-import os
-import sys
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from milestones.seeds import rliable_iqm
-from milestones.thresholds import HELDOUT_SEEDS
 from worlds.womb_env import WombEnv
 
-ROOT = os.path.join(os.path.dirname(__file__), "..")
+ALGOS = ("PPO", "A2C")
 
 
-def make_env(seed=None):
+def make_env():
     return WombEnv(n_objects=0, max_steps=150, obs_mode="state", task="reach")
 
 
 def evaluate(policy, seed, episodes=20):
+    """% эпизодов, где цель достигнута."""
     env = make_env()
     succ = []
     for ep in range(episodes):
@@ -35,30 +27,16 @@ def evaluate(policy, seed, episodes=20):
             obs, _r, term, trunc, _ = env.step(policy(obs))
             done = term or trunc
         succ.append(float(term))
-    return 100 * float(np.mean(succ))  # % эпизодов, где цель достигнута
+    return 100 * float(np.mean(succ))
 
 
-def run(timesteps=20000, seeds=HELDOUT_SEEDS, algos=("PPO", "A2C")):
-    import stable_baselines3 as sb3
+def score(algo, seed, timesteps):
+    """Успех агента algo ("random" или алгоритм SB3) на сиде seed, в п. п."""
+    if algo == "random":
+        rng = np.random.default_rng(seed)
+        return evaluate(lambda _o: int(rng.integers(4)), seed)
+    import stable_baselines3 as sb3  # noqa: PLC0415 — тяжёлая зависимость, только в heavy
 
-    scores = {"random": []}
-    for s in seeds:
-        rng = np.random.default_rng(s)
-        scores["random"].append(evaluate(lambda o: int(rng.integers(4)), s))
-    for name in algos:
-        scores[name] = []
-        for s in seeds:
-            model = getattr(sb3, name)("MlpPolicy", make_env(), seed=s, verbose=0, device="cpu")
-            model.learn(total_timesteps=timesteps)
-            scores[name].append(evaluate(lambda o: int(model.predict(o, deterministic=True)[0]), s))
-    return {k: {"per_seed": v, "mean": float(np.mean(v)), **rliable_iqm(v)} for k, v in scores.items()}
-
-
-if __name__ == "__main__":
-    ts = int(sys.argv[1]) if len(sys.argv) > 1 else 20000
-    res = run(ts)
-    os.makedirs(os.path.join(ROOT, "results"), exist_ok=True)
-    with open(os.path.join(ROOT, "results", "sb3_womb.json"), "w") as f:
-        json.dump({"timesteps": ts, "metric": "success_pp", "results": res}, f, indent=2)
-    for k, v in res.items():
-        print(f"{k:7s} success={v['mean']:.1f}%  IQM={v.get('iqm', float('nan')):.1f}  CI95={v.get('ci95')}")
+    model = getattr(sb3, algo)("MlpPolicy", make_env(), seed=seed, verbose=0, device="cpu")
+    model.learn(total_timesteps=timesteps)
+    return evaluate(lambda o: int(model.predict(o, deterministic=True)[0]), seed)

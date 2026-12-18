@@ -4,7 +4,8 @@
 params.results в конфиге — куда положить сводку в results/ (stage1, ultrasound).
 По умолчанию OUT = runs/out (в git не попадает); на Kaggle — /kaggle/working.
 
-Эксперименты: stage1 (вехи + SEEKING), ultrasound (УЗИ), v4 (ночной организм),
+Эксперименты (runs/experiments/): stage1 (вехи + SEEKING), ultrasound (УЗИ), v4 (ночной организм),
+sb3 (бейзлайны SB3 в утробе),
 confirm (пререгистрация, запечатанные сиды, только с --unseal).
 """
 
@@ -14,11 +15,18 @@ import sys
 from functools import partial
 from pathlib import Path
 
-from runs import confirm, scans, stage1, tracking, v4
+from runs import tracking
 from runs.checkpoint import Checkpoint
 from runs.config import ROOT, load
+from runs.experiments import confirm, sb3, scans, stage1, v4
 
-EXPERIMENTS = {"stage1": stage1.run, "ultrasound": scans.run, "v4": v4.run, "confirm": confirm.run}
+EXPERIMENTS = {
+    "stage1": stage1.run,
+    "ultrasound": scans.run,
+    "v4": v4.run,
+    "sb3": sb3.run,
+    "confirm": confirm.run,
+}
 
 
 def main(argv=None):

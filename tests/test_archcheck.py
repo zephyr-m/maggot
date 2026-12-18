@@ -80,3 +80,53 @@ def test_debt_needs_task(tmp_path):
     root = _repo(tmp_path, passport_low='[debt]\nhigh = "потом"')
     (root / "low" / "b.py").write_text("import high\n")
     assert any("без задачи" in e for e in _errs(root))
+
+
+MAP_HEAD = "| Узел | Слой | Роль | Зависит от | Проверяют | В прогонах |\n|---|---|---|---|---|---|\n"
+
+
+def _mapped(
+    tmp_path, high="| `high/` | 1 | r | `low` | `t.py` | да |", low="| `low/` | 2 | r | — | `t.py` | да |"
+):
+    root = _repo(tmp_path)
+    with (root / "pyproject.toml").open("a") as f:
+        f.write('[tool.archcheck.map]\nfile = "spec.md"\nheading = "## Карта"\nentry = "high.a"\n')
+    (root / "spec.md").write_text(f"# x\n\n## Карта\n\n{MAP_HEAD}{high}\n{low}\n\n## Дальше\n")
+    (root / "t.py").write_text("")
+    return root
+
+
+def _map_errs(root):
+    return archcheck.check_map(root, archcheck.load_config(root), archcheck.load_layers(root))
+
+
+def test_map_clean_toy(tmp_path):
+    assert _map_errs(_mapped(tmp_path)) == []
+
+
+def test_map_catches_drift(tmp_path):
+    assert any("нет в карте" in e for e in _map_errs(_mapped(tmp_path, low="")))
+    (tmp_path / "a").mkdir()
+    assert any(
+        "слой" in e
+        for e in _map_errs(_mapped(tmp_path / "a", high="| `high/` | 2 | r | `low` | `t.py` | да |"))
+    )
+    (tmp_path / "b").mkdir()
+    assert any(
+        "зависит" in e
+        for e in _map_errs(_mapped(tmp_path / "b", high="| `high/` | 1 | r | — | `t.py` | да |"))
+    )
+    (tmp_path / "c").mkdir()
+    assert any(
+        "теста" in e for e in _map_errs(_mapped(tmp_path / "c", low="| `low/` | 2 | r | — | `no.py` | да |"))
+    )
+
+
+def test_map_unwired_needs_task(tmp_path):
+    root = _mapped(tmp_path)
+    (root / "high" / "a.py").write_text("x = 1\n")  # прогоны больше не трогают low
+    (root / "high" / "b.py").write_text("import low\n")
+    assert any("не подключён" in e for e in _map_errs(root))
+    (tmp_path / "d").mkdir()
+    root = _mapped(tmp_path / "d", low="| `low/` | 2 | r | — | `t.py` | нет — ZEP-9 |")
+    assert any("уже в прогонах" in e for e in _map_errs(root))
