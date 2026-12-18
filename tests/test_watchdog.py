@@ -117,7 +117,8 @@ def test_superseded_and_closed_runs_are_cancelled():
 
 
 class FakeGitHub:
-    def __init__(self, pr, check=None, head_age=60, comments=(), runs=()):
+    def __init__(self, pr, check=None, head_age=60, comments=(), runs=(), unknown=0):
+        self.unknown = unknown  # столько первых GET pulls/{n} отвечают mergeable_state=unknown
         self.pr, self.check, self.comments, self.runs = pr, check, list(comments), list(runs)
         self.head_time, self.writes = _ago(head_age), []
 
@@ -128,7 +129,8 @@ class FakeGitHub:
         if path.startswith("/pulls?"):
             return [self.pr]
         if path.startswith("/pulls/"):
-            return self.pr
+            self.unknown -= 1
+            return {**self.pr, "mergeable_state": "unknown"} if self.unknown >= 0 else self.pr
         if "/check-runs" in path:
             return {"check_runs": [self.check] if self.check else []}
         if path.startswith("/commits/"):
@@ -141,7 +143,7 @@ class FakeGitHub:
 
 
 def _tend(gh):
-    dog = watchdog.Watchdog(gh, REPO, NOW)
+    dog = watchdog.Watchdog(gh, REPO, NOW, pause=lambda _s: None)
     assert dog.run() == 0
     return gh.writes
 
@@ -156,6 +158,15 @@ def test_stuck_pr_gets_label_and_one_comment():
     assert watchdog.marker("conflict", "abc1234") in comment
     again = FakeGitHub(_pr(state="dirty", labels=("conflict", "stuck")), comments=[comment])
     assert _tend(again) == []
+
+
+def test_unknown_mergeable_is_recounted():
+    # Given сразу после мержа в main GitHub ещё не посчитал mergeable, When сторож проходит,
+    # Then он ждёт пересчёта и всё равно видит конфликт; если так и не посчитан — метки не трогает.
+    assert ("POST", "/issues/7/labels", {"labels": ["conflict"]}) in _tend(
+        FakeGitHub(_pr(state="dirty"), unknown=2)
+    )
+    assert _tend(FakeGitHub(_pr(state="dirty", labels=("stuck",)), unknown=9)) == []
 
 
 def test_kick_dispatches_tests_without_heavy():
