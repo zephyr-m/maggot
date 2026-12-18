@@ -8,6 +8,8 @@ Split-MNIST, class-incremental (5 этапов по 2 цифры, номер э�
 дальше всё новое идёт в явную память ситуаций: прототип -> счётчики классов (Дирихле),
 новая ситуация заводится, если пример далёк от всех (порог считается автоматически по 1-му этапу).
 """
+import os
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 import torch, torch.nn as nn, numpy as np, json, time, sys
 from torch.utils.data import DataLoader
 from avalanche.benchmarks.classic import SplitMNIST
@@ -132,5 +134,5 @@ for k, v in RES.items():
     S[k] = {"средняя точность по всем 10 цифрам": f"{a.mean(1).mean()*100:.1f} ± {a.mean(1).std()*100:.1f}",
             "точность по этапам 1..5": (a.mean(0) * 100).round(1).tolist()}
 S["_прототипов у нашей памяти"] = float(np.mean(PROTOS))
-json.dump(S, open("/home/claude/bench_results.json", "w"), ensure_ascii=False, indent=1)
+json.dump(S, open(os.path.join(RESULTS, "v3_splitmnist_results.json"), "w"), ensure_ascii=False, indent=1)
 print(json.dumps(S, ensure_ascii=False, indent=1))

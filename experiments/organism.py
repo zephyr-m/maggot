@@ -25,6 +25,9 @@
   подсознание — сон раз в 100 шагов: сбивает устаревшие правила, пересчитывает доверие, доучивает ствол
 Соперники: MLP онлайн, MLP + Replay-500 (видят те же окна, действия и советы).
 """
+import os
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
+os.makedirs(os.path.join(RESULTS, "organism"), exist_ok=True)
 import numpy as np, torch, torch.nn as nn, gymnasium as gym, minigrid, copy, json, sys, time
 from minigrid.core.world_object import Door, Key, Lava, Wall, Goal
 torch.set_num_threads(2)
@@ -320,5 +323,5 @@ if __name__ == "__main__":
         print(f"seed {sd} done {time.time()-t0:.0f}s", flush=True)
         for k, v in R.items(): print(" ", k, {a: (round(float(b), 3) if not isinstance(b, (dict, list, np.ndarray)) else "") for a, b in v.items() if not a.startswith("_")}, flush=True)
         print("  учитель сейчас (по действиям влево,вправо,вперёд,поднять,открыть):", R["Организм (наш)"]["_teacher_now"], flush=True)
-    np.save("/home/claude/organism/all.npy", ALL, allow_pickle=True)
-    np.save("/home/claude/organism/stream_meta.npy", np.array([(r[4], r[5]) for r in stream]), allow_pickle=True)
+    np.save(os.path.join(RESULTS, "organism", "all.npy"), ALL, allow_pickle=True)
+    np.save(os.path.join(RESULTS, "organism", "stream_meta.npy"), np.array([(r[4], r[5]) for r in stream]), allow_pickle=True)

@@ -9,6 +9,8 @@
   * быстрый флаг ошибки + «сон» раз в 50 шагов сбивает устаревшие правила
 Сравнение: MLP и MLP+EWC на тех же шумных векторах.
 """
+import os
+RESULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "results")
 import numpy as np, json
 import matplotlib; matplotlib.use("Agg")
 import matplotlib.pyplot as plt
@@ -141,7 +143,7 @@ for k in names:
           "ECE":round(np.mean([ece(r[k]["p"],r[k]["y"]) for r in R]),3)}
 S["Ствол+ключи+сон"]["сколько ситуаций нашёл сам (истинных 30)"]=round(np.mean([r["Ствол+ключи+сон"]["protos"] for r in R]),1)
 print(json.dumps(S,ensure_ascii=False,indent=1))
-json.dump(S,open("/home/claude/results_v2.json","w"),ensure_ascii=False,indent=1)
+json.dump(S,open(os.path.join(RESULTS, "v2_results.json"),"w"),ensure_ascii=False,indent=1)
 
 fig,ax=plt.subplots(1,2,figsize=(13,4.5))
 for k in names:
@@ -149,4 +151,4 @@ for k in names:
     ax[1].plot(np.convolve(adapt_curve(k),np.ones(10)/10,"valid"),label=k)
 ax[0].set_title("Забывание (без номера игры, только шумный вектор)"); ax[0].set_xlabel("сколько игр пройдено"); ax[0].set_ylim(.4,1.02); ax[0].legend(fontsize=8)
 ax[1].set_title("Адаптация после переворота правил"); ax[1].set_xlabel("шаг внутри блока"); ax[1].set_ylim(0,1.02); ax[1].legend(fontsize=8)
-plt.tight_layout(); plt.savefig("/home/claude/trunk_v2_keys.png",dpi=110)
+plt.tight_layout(); plt.savefig(os.path.join(RESULTS, "v2_keys.png"),dpi=110)

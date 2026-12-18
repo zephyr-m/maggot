@@ -40,7 +40,7 @@ python baselines/sb3_womb.py 20000       # ~1.5 мин: PPO/A2C/random, IQM по
 python experiments/organism.py 0 1 2      # ~3.5 мин, потом python experiments/report.py
 ```
 
-В скриптах пути вывода прописаны как `/home/claude/...`, перед запуском их нужно поменять на свои. Видеокарта не нужна.
+Скрипты пишут цифры и графики в `results/` рядом с репозиторием. Видеокарта не нужна.
 
 ## Хронология и результаты
 
