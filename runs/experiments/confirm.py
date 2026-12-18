@@ -21,7 +21,7 @@ from milestones.stage1 import m1_3_violation as m13
 from prereg.sealed import CONFIRM_SEEDS
 from runs import journal
 from runs.experiments import stage1
-from trunk.gestation import born
+from trunk.gestation import born, womb_of
 from worlds.prenatal import womb
 
 H3_MIN_PP = 5.0  # пререг §5.3
@@ -60,7 +60,7 @@ def h3(cfg, ck, log_path):
         for name, channels in (("3", womb.CHANNELS), ("1", ("waves",))):
             unit = f"{seed}/H3/{name}"
             if not ck.done(unit):
-                trunk = born(seed, womb.womb_clips(seed, channels=channels))
+                trunk = born(seed, womb_of(seed, channels=channels))
                 ck.finish(unit, m13.check(partial(_copy, trunk), seed))
             acc[name] = ck.result(unit).metrics["pair_acc_pp"]
         diffs.append(acc["3"] - acc["1"])

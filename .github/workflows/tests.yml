@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: tools/saltic/smoke.sh
 
-  # Что изменил PR: heavy на PR нужен, только если тронуты числа вех (пороги, ствол, мир, results/).
+  # Что изменил PR: heavy на PR нужен, только если тронуты числа вех (пороги, спинной мозг, ствол, мир, УЗИ, results/).
   changes:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -85,8 +85,10 @@ jobs:
           filters: |
             numbers:
               - milestones/thresholds.py
+              - spine/**
               - trunk/**
               - worlds/**
+              - ultrasound/**
               - results/**
 
   # Тяжёлое (~15 мин): вехи на 3 отложенных сидах, SB3, стадия 1, v4, УЗИ.

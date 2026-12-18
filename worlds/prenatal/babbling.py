@@ -19,6 +19,14 @@ von Holst & Mittelstaedt 1950; Sperry 1950) и сверяет её с ощуще
 
 Тело (Body) идёт шаг за шагом, поэтому в его петлю можно встать: слой рефлексов
 (spine/reflex.py, ZEP-30) получает ощущение на том же шаге и подменяет команду.
+
+Петля тела (порт, ZEP-44): мир не знает, кто в неё встал, и не импортирует его
+(worlds ← spine). Петля — объект с тремя методами:
+  reset()               — новый эпизод;
+  motor(command)        — команда сверху → команда в тело (может её подавить);
+  sense(command, sensed) → вектор «что почувствовал» на этом шаге (уходит наверх как есть).
+Её выдаёт спинной мозг плода (spine.reflex.fetal_arc), встраивает путь вынашивания
+(trunk.gestation.womb_of).
 """
 
 import gymnasium as gym
@@ -70,22 +78,38 @@ class Body:
         self.env.close()
 
 
-def babble(rng, n_steps, n_objects=3, noise=0.02, skip=1):
-    """Один эпизод лепета в Womb-v0. Возвращает dict(command, sensed, frames, actions).
+def babble(rng, n_steps, n_objects=3, noise=0.02, skip=1, pushes=None, loop=None):
+    """Один эпизод лепета в Womb-v0. Возвращает dict(actions, command, sensed, frames, felt).
 
-    skip: шагов среды на кадр; в утробе ствола skip=3, как у клипов Womb-v0."""
+    skip: шагов среды на кадр; в утробе ствола skip=3, как у клипов Womb-v0.
+    pushes — {шаг: импульс (ix, iy)}: толчки извне перед этим шагом (стимул рефлекса).
+    loop — петля тела (см. выше) или None: тело слушает лепет напрямую.
+    actions — что заказал лепет; command — копия команды, ушедшей в тело (после петли);
+    felt — что петля отдала наверх на каждом шаге (None без петли)."""
+    pushes = pushes or {}
     body = Body(rng, n_steps * skip + 1, n_objects, noise, skip)
     actions = babble_actions(rng, n_steps)
+    sent = actions.copy()
     sensed = np.empty((n_steps, 3), np.float32)
     frames = np.empty((n_steps, *body.frame.shape), np.float32)
+    felt = []
+    if loop is not None:
+        loop.reset()
     for t, a in enumerate(actions):
-        sensed[t], frames[t] = body.step(a)
+        if t in pushes:
+            body.push(pushes[t])
+        if loop is not None:
+            sent[t] = loop.motor(int(a))
+        sensed[t], frames[t] = body.step(sent[t])
+        if loop is not None:
+            felt.append(loop.sense(int(sent[t]), sensed[t]))
     body.close()
     return {
         "actions": actions,
-        "command": np.eye(N_ACTIONS, dtype=np.float32)[actions],
+        "command": np.eye(N_ACTIONS, dtype=np.float32)[sent],
         "sensed": sensed,
         "frames": frames,
+        "felt": np.array(felt, np.float32) if loop is not None else None,
     }
 
 

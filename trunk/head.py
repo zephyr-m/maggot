@@ -6,6 +6,9 @@ p = P(ошибка предсказания следующего кадра < τ
 Сама голова — логистическая регрессия на этих признаках; учится на отдельных
 клипах утробы, которых ствол не видел (иначе ошибка занижена).
 
+Голова видит и журнал спинного мозга (ZEP-44): сработал ли рефлекс и «больно» на прошлом
+кадре (spine/reflex.py, FELT). Видит, но не запускает: в дугу сверху ничего не идёт.
+
 Соперник для вехи 1.4 (та же сеть без головы): «сырой» логит log τ − log e_t —
 «следующая ошибка будет как последняя»; к нему применяется temperature scaling.
 """
@@ -13,19 +16,23 @@ p = P(ошибка предсказания следующего кадра < τ
 import numpy as np
 from scipy.optimize import minimize
 
+from spine.reflex import FELT
 from trunk import seeking
 from trunk.trunk import CONTEXT
 from worlds.prenatal import womb
 
+JOURNAL = [FELT.index("reflex"), FELT.index("hurt")]  # что метакогниция видит из журнала дуги
+
 
 def features(trunk, command, e_hist, value=True):
     """Что голова видит перед кадром (нужен полный контекст, t ≥ CONTEXT): ожидание ствола
-    при копии команды, r_t и его сдвиг, log двух прошлых ошибок, сигналы SEEKING прошлого кадра.
+    при копии команды, r_t и его сдвиг, log двух прошлых ошибок, журнал дуги прошлого кадра
+    (рефлекс, «больно»), сигналы ценности прошлого кадра (SEEKING и валентность).
     Один путь для обучения головы (rollout) и для такта (trunk/mind/cycle.py)."""
     r1, r0 = trunk.rs[-1], trunk.rs[-2]
     _, h = trunk.expectation(command)
     le = np.log(np.array(e_hist[-2:]) + 1e-6)
-    f_t = [h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)]]
+    f_t = [h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)], trunk.felts[-1][JOURNAL]]
     return np.concatenate([*f_t, seeking.signals(trunk.values)] if value else f_t)
 
 
@@ -34,14 +41,14 @@ def rollout(trunk, clip, value=True):
 
     value=True: в признаках и сигналы SEEKING прошлого кадра (метакогниция видит ценность, §13)."""
     feats, errs, prev, e_hist = [], [], [], []
-    body = womb.body_of(clip)
+    body, felt = womb.body_of(clip), womb.felt_of(clip)
     with trunk.frozen():
         trunk.region = womb.source_of(clip)
         for t, f in enumerate(clip):
             if t >= CONTEXT:
                 feats.append(features(trunk, body[t, : womb.N_CMD], e_hist, value))
                 prev.append(e_hist[-1])
-            e = trunk.step(f, body[t])
+            e = trunk.step(f, body[t], felt[t])
             e_hist.append(e)
             if t >= CONTEXT:
                 errs.append(e)
@@ -62,7 +69,8 @@ class ConfidenceHead:
         X, E, _ = collect(trunk, clips, self.value)
         self.tau = trunk.tau(clips)  # то же, что медиана E: одно определение τ на весь ствол
         y = (self.tau > E).astype(float)
-        self.mu, self.sd = X.mean(0), X.std(0) + 1e-8
+        sd = X.std(0)
+        self.mu, self.sd = X.mean(0), np.where(sd > 1e-8, sd, 1.0)  # признак без разброса не взрывается
         Z = np.c_[(X - self.mu) / self.sd, np.ones(len(X))]
 
         def loss(w):

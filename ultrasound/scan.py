@@ -8,6 +8,10 @@
   * зонды (ultrasound/probes.py): что / физика / предвидение, точность на отложенных;
   * ошибка ожидания кадра на отложенных клипах утробы (чем ниже, тем лучше ожидает);
   * удивление: ошибка на невозможном событии / на возможном в кадрах события (1.3);
+  * спинной мозг глазами ствола (ZEP-44) на клипах с толчком извне, прожитых тем же
+    спинным мозгом плода (spine.reflex.fetal_arc): «чужое» — во сколько раз ошибка ожидания
+    ощущений на такте толчка выше обычной (ствол отличает толчок от своего движения),
+    и доля толчков, где ствол увидел рефлекс < «больно» < диалог;
   * «картинка УЗИ»: словарь элемента различения W и проекция состояний.
 """
 
@@ -15,6 +19,7 @@ import hashlib
 
 import numpy as np
 
+from spine.reflex import FELT, fetal_arc
 from trunk import seeking
 from ultrasound.probes import features, probe_sets, ridge_probe, rollout
 from worlds import scenes
@@ -29,13 +34,38 @@ def fingerprint(trunk):
     return h.hexdigest()
 
 
-def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30):
+def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30, n_push=40):
     """Все стимулы одного обследования (одни и те же для всех недель)."""
     rng = np.random.default_rng(80_000 + seed)
     held = womb.womb_env_clips(rng, n_heldout // 2) + scenes.voe_possible_clips(rng, n_heldout // 2)
     kinds = ("through_wall", "vanish", "teleport")
     voe = [scenes.voe_pair(kinds[i % 3], rng) for i in range(n_voe)]
-    return {"probes": probe_sets(seed, n_per_class), "heldout": held, "voe": voe}
+    push = womb.womb_env_clips(rng, n_push, loop=fetal_arc(seed), push_rate=1.0)
+    push = [c for c in push if c.felt[:, FELT.index("reflex")].any()]  # толчок на ходу гасит своё движение
+    return {"probes": probe_sets(seed, n_per_class), "heldout": held, "voe": voe, "push": push}
+
+
+def felt_scan(trunk, clips):
+    """Спинной мозг глазами ствола на клипах с толчком. Ствол не меняется.
+
+    foreign — во сколько порядков (log10) средняя ошибка ожидания ощущений на такте толчка
+    (первый рефлекс) выше средней по клипам медианы этой ошибки (своё движение): > 0 —
+    толчок для ствола «не я»; растёт, пока ствол учится ждать своё движение;
+    order — доля клипов, где ствол увидел первый рефлекс < первое «больно» < первый диалог."""
+    at, usual, order = [], [], []
+    with trunk.frozen():
+        for c in clips:
+            trunk.reset()
+            trunk.region = womb.source_of(c)
+            for x in zip(c, womb.body_of(c), womb.felt_of(c), strict=True):
+                trunk.step(*x)
+            first = [int(np.flatnonzero(f)[0]) if f.any() else -1 for f in np.array(trunk.felts)[:, :3].T]
+            be = np.array(trunk.body_errs)  # be[t − 1] — ошибка ощущений на кадре t
+            at.append(be[first[0] - 1])
+            usual.append(np.median(be))
+            order.append(0 < first[0] < first[1] < first[2])
+    foreign = np.log10(np.mean(at) / (np.mean(usual) + 1e-12))
+    return {"foreign": float(foreign), "order": float(np.mean(order))}
 
 
 def scan(trunk, sets):
@@ -53,6 +83,7 @@ def scan(trunk, sets):
     out["surprise"] = float(np.mean(imp) / (np.mean(pos) + 1e-12))
     # влечение SEEKING на отложенной утробе, свежее, с τ этой недели (ZEP-36)
     out["seeking"] = seeking.look(trunk, sets["heldout"], tau=trunk.tau(sets["heldout"]))
+    out["reflex"] = felt_scan(trunk, sets["push"])  # спинной мозг (ZEP-44)
     return out
 
 
