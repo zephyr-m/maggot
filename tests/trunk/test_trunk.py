@@ -4,10 +4,9 @@
 Медленные: полный вердикт вех 1.1–1.4 по 3 отложенным сидам.
 """
 
-import copy
-
 import numpy as np
 import pytest
+from newborn import newborn
 
 from milestones import (
     seeds,
@@ -19,21 +18,18 @@ from milestones.stage1 import m1_3_violation as m13
 from milestones.stage1 import m1_4_calibration as m14
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk import DiffElement, Trunk, seeking
-from trunk.gestation import born, heldout_womb
+from trunk.gestation import heldout_womb
 from trunk.head import ConfidenceHead, calibration_inputs, collect
 from trunk.where import where_code
 from worlds import render16
 from worlds.prenatal import womb
 
 SEED = HELDOUT_SEEDS[0]
-_CACHE = {}
 
 
 def trained(seed):
-    """Ствол, проживший утробу своего сида (кешируется; наружу — копия)."""
-    if seed not in _CACHE:
-        _CACHE[seed] = born(seed)
-    return copy.deepcopy(_CACHE[seed])
+    """Ствол, проживший утробу своего сида (один на прогон; наружу — копия)."""
+    return newborn(seed)
 
 
 def test_element_outputs_difference_and_learns():

@@ -1,11 +1,9 @@
 """Правила с автором (ZEP-24): запись, доверие автор → игра → правило, два темпа, мост ствол → запись."""
 
-import copy
-
 import numpy as np
+from newborn import newborn
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk.gestation import born
 from trunk.mind import rules
 from trunk.mind.rules import PHYSICS, SELF, RuleBook, Trust
 from worlds import scenes
@@ -14,7 +12,6 @@ from worlds.prenatal import womb
 SEED = HELDOUT_SEEDS[0]
 TEACHER = "учитель"
 S = np.array([1.0, 0.0])  # ситуация
-_CACHE = {}
 
 
 def test_physics_is_hard_to_overturn_people_are_not():
@@ -97,9 +94,7 @@ def test_action_of_reads_efference_copy():
 
 
 def trained(seed):
-    if seed not in _CACHE:
-        _CACHE[seed] = born(seed)
-    return copy.deepcopy(_CACHE[seed])
+    return newborn(seed)
 
 
 def test_bridge_trunk_to_rules():
