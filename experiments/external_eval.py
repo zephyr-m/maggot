@@ -79,10 +79,13 @@ def physion_cache(data, n=600):
 
 
 def surprise(trunk, clip):
-    trunk.learning = False
-    trunk.reset()
-    e = np.array([trunk.step(f) for f in clip])[2:]
-    trunk.reset()
+    was, trunk.learning = trunk.learning, False
+    try:
+        trunk.reset()
+        e = np.array([trunk.step(f) for f in clip])[2:]
+    finally:
+        trunk.learning = was
+        trunk.reset()
     return float(np.convolve(e, np.ones(3) / 3, mode="valid").max())
 
 

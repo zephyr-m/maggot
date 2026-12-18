@@ -67,3 +67,14 @@ def test_physion_clips(tmp_path):
     w.release()
     clips = external.physion_clips(str(tmp_path), 1, np.random.default_rng(0))
     assert len(clips) == 1 and clips[0].shape == (16, 16, 16)
+
+
+def test_surprise_keeps_learning_flag():
+    spec = importlib.util.spec_from_file_location(
+        "external_eval", os.path.join(os.path.dirname(__file__), "..", "experiments", "external_eval.py"))
+    ev = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ev)
+    from trunk import Trunk
+    t = Trunk(0)
+    ev.surprise(t, np.zeros((6, 16, 16), np.float32))
+    assert t.learning
