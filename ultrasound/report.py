@@ -11,6 +11,7 @@ import matplotlib.pyplot as plt
 
 from milestones.mental_age import GESTATION
 from parent.gestation import BIRTH
+from ultrasound import heads
 
 SHOW = (0, 12, 24, 38)  # недели на картинке
 BG, INK, INK2 = "#191919", "#efefef", "#9c9c9c"
@@ -77,7 +78,7 @@ def pca2(X):
     return X @ vt[:2].T
 
 
-def plot(summ, pics, path):
+def plot(summ, pics, path, three=None):
     plt.rcParams.update(
         {
             "text.color": INK,
@@ -88,8 +89,8 @@ def plot(summ, pics, path):
             "font.size": 9,
         }
     )
-    fig = plt.figure(figsize=(13, 17), facecolor=BG)
-    gs = fig.add_gridspec(5, 4, height_ratios=[1, 1, 1.1, 1.1, 1.1], hspace=0.4, wspace=0.25)
+    fig = plt.figure(figsize=(13, 20.5), facecolor=BG)
+    gs = fig.add_gridspec(6, 4, height_ratios=[1, 1, 1.1, 1.1, 1.1, 1.1], hspace=0.4, wspace=0.25)
     for i, w in enumerate(SHOW):
         ax = fig.add_subplot(gs[0, i])
         _fan(ax, mosaic(pics[w]["atoms"]))
@@ -200,11 +201,19 @@ def plot(summ, pics, path):
         SERIES[1:3],
     )
     fig.axes[-1].set_ylim(0, 3)
+    if three:  # три головы по ночам почкования (ZEP-71)
+        ax = fig.add_subplot(gs[5, :2], facecolor=BG)
+        cka = [k for k in three if k.startswith("cka_")]
+        heads.panel(ax, three, cka, "Три головы: сходство CKA по ночам ↓", "CKA", SERIES[:3])
+        ax.axhline(0.7, color="#444444", lw=0.8, ls="--")  # порог вехи 1.5
+        ax = fig.add_subplot(gs[5, 2:], facecolor=BG)
+        aucs = ["auc_subconscious", "auc_consciousness"]
+        heads.panel(ax, three, aucs, "Головы на своих задачах ↑", "AUC", SERIES[1:3])
     fig.text(
         0.01,
         0.985,
         "УЗИ Опарыша: родительская метакогниция от зачатия до рождения · сиды 1001–1003 · "
-        "пунктир = вехи срока (24 1.1, 27 1.2, 30 1.3, 32 сон, 34 1.4, 36 1.5)",
+        "пунктир = вехи срока (24 1.1, 27 1.2, 30 1.3, 32 сон, 34 1.4, 36 1.5); нижний ряд — ночи после почкования",
         color=INK2,
         fontsize=9,
         va="top",
