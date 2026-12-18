@@ -1,4 +1,8 @@
 numpy
+scipy
 matplotlib
 pymunk>=7.0
+gymnasium>=1.0
+rliable>=1.2
+pandas<3  # arch (зависимость rliable) ещё не дружит с pandas 3
 pytest

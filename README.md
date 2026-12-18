@@ -14,8 +14,11 @@ experiments/
   organism.py            v4: живой прототип целиком в MiniGrid
   report.py              графики и сводка для v4
   physics_demo.py        демо 2D-утробы на Pymunk
-worlds/physics2d.py      утроба: 2D-мир с физикой (Pymunk), API как у Gym
-tests/                   pytest на физику мира
+worlds/physics2d.py      утроба: 2D-мир с физикой (Pymunk)
+worlds/womb_env.py       утроба как Gymnasium-среда Womb-v0 (state или кадр 16×16)
+milestones/              тесты вех 1.1–1.5 и С1–С4: пороги (thresholds.py), стимулы, вердикт по сидам
+baselines/               соперники вех, игрушечные эталоны, SB3-бейзлайны в утробе
+tests/                   pytest: мир, среда, метрики, вехи
 results/                 png и json по каждой версии
 docs/lab_journal.html    лабораторный журнал (HTML-отчёт по всем экспериментам)
 ```
@@ -29,7 +32,9 @@ python experiments/trunk_v1_forgetting.py # ~15 с
 python experiments/trunk_v2_keys.py       # ~15 с
 python experiments/bench_splitmnist.py    # ~6 мин на CPU, скачает MNIST
 python experiments/physics_demo.py       # ~5 с, утроба на Pymunk
-python -m pytest tests                  # ~1 с
+python -m pytest -m "not slow"           # ~15 с, то же в CI на каждый push
+python -m pytest -m slow                 # ~1 мин: вехи на 3 отложенных сидах + PPO
+python baselines/sb3_womb.py 20000       # ~1.5 мин: PPO/A2C/random, IQM по rliable
 python experiments/organism.py 0 1 2      # ~3.5 мин, потом python experiments/report.py
 ```
 
@@ -112,3 +117,20 @@ python experiments/organism.py 0 1 2      # ~3.5 мин, потом python exper
 
 ## Родственные работы
 WorldCoder, Hypotheses-to-Theories (HtT), ∂ILP, Popper · Markov Logic Networks, PSL, Dung / ASPIC+ · Subjective Logic (Jøsang), Beta Reputation System, TruthFinder · CLARION, LIDA / Global Workspace, Complementary Learning Systems, Wake-sleep, Sleep-time compute · Net2Net, Progressive Nets · Memory Layers, Self-RAG · PLATO, IntPhys, V-JEPA 2 · Options framework, Soar · Neural Episodic Control, SLDA (Hayes & Kanan) · Avalanche (ContinualAI), MiniGrid (Farama) · Daw et al. 2005 (арбитраж режимов), Gershman (latent cause inference).
+
+## Тесты вех (стадия 1)
+
+Пороги утверждены 18.12.2026 (ZEP-5) и лежат в `milestones/thresholds.py`. Тест `test_thresholds_frozen` сверяет хеш файла: порог меняется только отдельным коммитом с причиной.
+
+Каждая веха — функция `check(..., seed)` → `MilestoneResult` (вердикт + цифры). `milestones/suite.run(check, ...)` гоняет её на отложенных сидах 1001–1003: проходит среднее, а худший сид хуже порога не больше чем на 1 п. п. (0,01 для AUC/ECE/CKA, 0,02 для отношения 2×). В сводке есть IQM и 95% CI из [rliable](https://github.com/google-research/rliable).
+
+Ствола пока нет, поэтому тесты проверяют сам стенд: игрушечный эталон (`baselines/toys.py`) проходит каждую веху, соперник из плана — нет. Ствол из задачи 1.C подставляется в те же `check`.
+
+| Веха | Файл | Вход |
+|---|---|---|
+| 1.1 Привыкание | `m1_1_habituation.py` | предсказатель: `reset()`, `step(frame) -> err`, `learning` |
+| 1.2 Бейтсон | `m1_2_bateson.py` | кодировщик: `embed(clip)` |
+| 1.3 Нарушение ожидания | `m1_3_violation.py` | предсказатель, обученный в утробе |
+| 1.4 Калибровка | `m1_4_calibration.py` | массивы: выход головы, логиты, реальная ошибка |
+| 1.5 Почкование | `m1_5_budding.py` | активации трёх голов, счета, метрики первой головы |
+| С1–С4 | `sleep.py` | спящая модель: `train_day()`, `accuracy(split)`, `pressure()`, `sleep(dose)` |
