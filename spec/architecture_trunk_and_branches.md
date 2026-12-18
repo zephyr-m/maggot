@@ -265,7 +265,7 @@
 
 | Узел | Слой | Роль | Зависит от | Проверяют | В прогонах | Задачи |
 |---|---|---|---|---|---|---|
-| `runs/` | 1 | Единственная точка входа: `python -m runs.run CONFIG`; конфиг, чекпоинт, журнал CSV, сводки в `results/` | `baselines`, `milestones`, `prereg`, `trunk`, `ultrasound`, `worlds` | `tests/test_runs.py` | да | ZEP-2, ZEP-3, ZEP-4, ZEP-38, ZEP-43 |
+| `runs/` | 1 | Единственная точка входа: `python -m runs.run CONFIG`; конфиг, чекпоинт, журнал CSV, трекинг в MLflow (`runs/tracking.py`), сводки в `results/` | `baselines`, `milestones`, `prereg`, `trunk`, `ultrasound`, `worlds` | `tests/test_runs.py` | да | ZEP-2, ZEP-3, ZEP-4, ZEP-38, ZEP-43 |
 | `runs/experiments/` | 1 | Эксперименты: stage1 (вехи + SEEKING), ultrasound, v4, sb3, confirm (пререг, запечатанные сиды) | `baselines`, `milestones`, `prereg`, `runs`, `trunk`, `ultrasound`, `worlds` | `tests/test_runs.py`, `tests/test_sb3_baselines.py` | да | ZEP-38 |
 | `ultrasound/` | 2 | УЗИ: срезы ствола по неделям срока, зонды, ошибка ожидания, удивление; только читает ствол | `milestones`, `trunk`, `worlds` | `tests/test_ultrasound.py` | да | ZEP-26, ZEP-32, ZEP-45 |
 | `milestones/` | 3 | Вехи 1.1–1.5, С1–С4: замороженные пороги, отложенные сиды, вердикт по сидам, ментальный возраст | `baselines`, `worlds` | `tests/test_milestones.py`, `tests/test_milestone_tools.py`, `tests/test_mental_age.py` | да | ZEP-5, ZEP-7, ZEP-20, ZEP-42 |
@@ -275,3 +275,15 @@
 | `spine/` | 6 | Спинной мозг: рефлекс отдёргивания, оценка «больно», гнездо диалога; линии задержки | `worlds` | `tests/test_reflex.py` | нет — ZEP-44 | ZEP-30, ZEP-44 |
 | `worlds/` | 7 | Единственный источник опыта: утроба Womb-v0, волны, лепет и тело, сердце, поток утробы, сцены, мир дня | — | `tests/test_womb_env.py`, `tests/test_physics2d.py`, `tests/test_babbling.py`, `tests/test_channels.py` | да | ZEP-6, ZEP-21, ZEP-25, ZEP-34, ZEP-22 |
 | `prereg/` | — | Пререгистрация H1–H5 и запечатанные сиды 2001–2010 (вне слоёв, читает только confirm) | — | `tests/test_prereg.py` | да | ZEP-31, ZEP-33 |
+
+## 19. Трекинг прогонов в MLflow (ZEP-43, 18.12.2026)
+
+Журнал CSV (ZEP-4) остаётся источником правды, MLflow — витрина поверх него: сравнить прогоны, увидеть картинки УЗИ, найти коммит. Один путь: `runs.run` открывает run MLflow на весь прогон (`runs/tracking.py`), каждая строка `journal.append` уходит туда же, файлы сводок и чекпоинт — артефактами. Эксперимент сам MLflow не зовёт, кроме `tracking.artifact(path)` там, где пишет сводку в `results/`.
+
+- Run = один запуск `python -m runs.run CONFIG`; эксперимент MLflow = поле `experiment` конфига (stage1, ultrasound, v4, sb3, confirm).
+- Теги: `mlflow.source.git.commit` = git hash (с «+dirty»), `passed` = все вердикты. Параметры: поля конфига, `seeds`, `params/*`.
+- Метрики: `<веха>/<метрика>` и `<веха>/passed`, шаг = сид (сравнение сидов на одном графике); `verdict/<веха>` в конце.
+- Артефакты: `config.json`, `journal.csv` (строки только этого прогона), `checkpoint/<name>.ckpt`, `results/*` (сводки, картинка УЗИ).
+- Хранилище локальное, без сервера: `OUT/mlflow.db` (SQLite) и `OUT/mlartifacts/`; OUT = `--out` (по умолчанию `runs/out`, на Kaggle `/kaggle/working`). Файловый `mlruns/` не берём: в MLflow 3 он в режиме поддержки и по умолчанию запрещён.
+- Смотреть: `mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db`. Выключить: `MAGGOT_MLFLOW=0`. Телеметрия MLflow выключена (`runs/__init__.py`).
+- Упавший прогон закрывает run со статусом FAILED. У confirm в параметрах `seeds = sealed`; сами сиды 2001–2010 попадают в MLflow только шагами метрик настоящего прогона с `--unseal`.

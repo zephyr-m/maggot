@@ -8,7 +8,7 @@
 import json
 from pathlib import Path
 
-from runs import journal
+from runs import journal, tracking
 from runs.config import ROOT, seeds_of
 from trunk.gestation import CALENDAR, gestate
 from ultrasound.report import SHOW, plot, summary
@@ -41,6 +41,8 @@ def run(cfg, ck, log_path):
         base = Path(ROOT) / cfg.params["results"]
         base.with_suffix(".json").write_text(json.dumps(summ, ensure_ascii=False, indent=1))
         plot(summ, pics, base.with_suffix(".png"))
+        tracking.artifact(base.with_suffix(".json"))
+        tracking.artifact(base.with_suffix(".png"))
         print(f"→ {base}.json, .png", flush=True)
     return {}
 

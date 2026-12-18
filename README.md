@@ -50,6 +50,7 @@ python -m runs.run runs/v4.json          # воспроизвести ночно
 python -m pytest -m "not slow"           # ~15 с, то же в CI на каждый push
 python -m pytest -m slow                 # ~1 мин: вехи на 3 отложенных сидах + PPO
 python -m runs.run runs/sb3.json         # ~1.5 мин: PPO/A2C/random в утробе, IQM по rliable
+mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прогоны runs.run: коммит, сиды, метрики, картинки УЗИ (ZEP-43)
 python experiments/organism.py 0 1 2      # ~3.5 мин, потом python experiments/report.py
 ```
 
