@@ -81,7 +81,10 @@ class ConfidenceHead:
             reg = self.l2 * w[:-1]
             return nll + 0.5 * self.l2 * w[:-1] @ w[:-1], g + np.r_[reg, 0.0]
 
-        self.w = minimize(loss, np.zeros(Z.shape[1]), jac=True, method="L-BFGS-B").x
+        # до самого минимума (задача выпуклая): иначе L-BFGS останавливается в разных точках
+        # на разных машинах (BLAS), и results/ не пересобираются до 1e-7 (ZEP-44)
+        opts = {"ftol": 1e-15, "gtol": 1e-10, "maxiter": 10_000}
+        self.w = minimize(loss, np.zeros(Z.shape[1]), jac=True, method="L-BFGS-B", options=opts).x
         return self
 
     def prob(self, X):
