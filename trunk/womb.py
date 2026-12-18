@@ -58,13 +58,13 @@ def body_of(clip):
 
 def womb_env_clips(rng, n, length=16, skip=3, n_objects=3):
     """Клипы из Womb-v0 под моторный лепет: кадр через skip шагов среды.
-    Возвращает [(кадры, копия команды, проприоцепция)]."""
+    BodyClip: в .body копия команды и проприоцепция (сердца нет)."""
     out = []
     for _ in range(n):
         e = babble(rng, length, n_objects=n_objects, skip=skip)
         prop = e["sensed"].copy()
         prop[:, :2] *= PROPRIO_SCALE
-        out.append((e["frames"], e["command"], prop))
+        out.append(_with_body(e["frames"], e["command"], prop, None, True))
     return out
 
 
@@ -96,9 +96,11 @@ def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150,
     brng = np.random.default_rng([seed, 21])       # телесный поток: свой генератор
     eff, rhy = "efference" in channels, "rhythm" in channels
     out = []
-    for f, c, p in env:
+    for c in env:
         keep = brng.random() >= body_dropout
-        out.append(_with_body(f, c if eff else None, p, heartbeat(brng, len(f)) if rhy else None, keep))
+        cmd, prop = c.body[:, :N_CMD], c.body[:, N_CMD:N_CMD + 3]
+        out.append(_with_body(np.asarray(c), cmd if eff else None, prop,
+                              heartbeat(brng, len(c)) if rhy else None, keep))
     for f in visual:
         keep = brng.random() >= body_dropout
         out.append(_with_body(f, None, None, heartbeat(brng, len(f)) if rhy else None, keep))
