@@ -6,6 +6,7 @@
     learning: bool     — учиться ли в step.
 Протокол кодировщика (для 1.2): embed(clip) -> вектор.
 """
+
 import copy
 
 import numpy as np
@@ -17,6 +18,7 @@ def mse(a, b):
 
 class CopyLast:
     """«Следующий кадр = текущий»."""
+
     learning = False
 
     def reset(self):
@@ -60,7 +62,7 @@ class OnlineAutoencoder:
         x = np.asarray(frame, float).ravel()
         z = self.E @ x
         r = self.D @ z - x
-        err = float(np.mean(r ** 2))
+        err = float(np.mean(r**2))
         if self.learning:
             gD = np.outer(r, z)
             gE = np.outer(self.D.T @ r, x)

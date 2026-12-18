@@ -8,19 +8,21 @@
   task="reach" — дойти до цели по x; цель добавляется в конец вектора состояния.
              Нужна только для простых бейзлайнов Stable-Baselines3.
 """
+
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from worlds.physics2d import PhysicsWorld, W, H
 from worlds import render16
+from worlds.physics2d import H, PhysicsWorld, W
 
 
 class WombEnv(gym.Env):
     metadata = {"render_modes": ["rgb_array"], "render_fps": 60}
 
-    def __init__(self, n_objects=3, max_steps=500, obs_mode="state", task="none",
-                 noise=0.02, render_mode=None):
+    def __init__(
+        self, n_objects=3, max_steps=500, obs_mode="state", task="none", noise=0.02, render_mode=None
+    ):
         assert obs_mode in ("state", "pixels") and task in ("none", "reach")
         assert not (task == "reach" and obs_mode == "pixels"), "reach: цель видна только в state"
         self.world = PhysicsWorld(n_objects=n_objects, max_steps=max_steps)

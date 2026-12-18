@@ -17,6 +17,7 @@
 Пропуск канала (modality dropout, Neverova et al. 2016, ModDrop): у доли body_dropout
 клипов телесный вход обнулён. Ствол учится жить и без него: вехи подают только кадры.
 """
+
 import gymnasium as gym  # noqa: F401
 import numpy as np
 
@@ -27,10 +28,10 @@ from worlds.heartbeat import heartbeat
 from worlds.waves import wave_clips
 
 CHANNELS = ("waves", "efference", "rhythm")
-N_CMD = N_ACTIONS                 # копия команды (one-hot)
-N_SENSE = 4                       # dx, dy, опора, сердце
+N_CMD = N_ACTIONS  # копия команды (one-hot)
+N_SENSE = 4  # dx, dy, опора, сердце
 BODY_DIM = N_CMD + N_SENSE
-PROPRIO_SCALE = 30.0              # смещение за кадр ~0.017 мира → порядка 0.5
+PROPRIO_SCALE = 30.0  # смещение за кадр ~0.017 мира → порядка 0.5
 
 
 class BodyClip(np.ndarray):
@@ -76,14 +77,13 @@ def _with_body(frames, cmd, prop, heart, keep):
     body = np.zeros((len(frames), BODY_DIM), np.float32)
     if keep:
         if cmd is not None:
-            body[:, :N_CMD], body[:, N_CMD:N_CMD + 3] = cmd, prop
+            body[:, :N_CMD], body[:, N_CMD : N_CMD + 3] = cmd, prop
         if heart is not None:
             body[:, -1] = heart
     return BodyClip(frames, body)
 
 
-def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150,
-               channels=CHANNELS, body_dropout=0.5):
+def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150, channels=CHANNELS, body_dropout=0.5):
     """Весь опыт утробы для одного сида (сиды утробы не пересекаются с тестовыми стимулами).
 
     channels: какие каналы входа подавать (см. CHANNELS); "waves" обязателен.
@@ -91,16 +91,18 @@ def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150,
     assert "waves" in channels and set(channels) <= set(CHANNELS), channels
     rng = np.random.default_rng(10_000 + seed)
     env = womb_env_clips(rng, n_env)
-    visual = (stimuli.voe_possible_clips(rng, n_events) + drift_clips(rng, n_drift)
-              + wave_clips(rng, n_waves))
-    brng = np.random.default_rng([seed, 21])       # телесный поток: свой генератор
+    visual = stimuli.voe_possible_clips(rng, n_events) + drift_clips(rng, n_drift) + wave_clips(rng, n_waves)
+    brng = np.random.default_rng([seed, 21])  # телесный поток: свой генератор
     eff, rhy = "efference" in channels, "rhythm" in channels
     out = []
     for c in env:
         keep = brng.random() >= body_dropout
-        cmd, prop = c.body[:, :N_CMD], c.body[:, N_CMD:N_CMD + 3]
-        out.append(_with_body(np.asarray(c), cmd if eff else None, prop,
-                              heartbeat(brng, len(c)) if rhy else None, keep))
+        cmd, prop = c.body[:, :N_CMD], c.body[:, N_CMD : N_CMD + 3]
+        out.append(
+            _with_body(
+                np.asarray(c), cmd if eff else None, prop, heartbeat(brng, len(c)) if rhy else None, keep
+            )
+        )
     for f in visual:
         keep = brng.random() >= body_dropout
         out.append(_with_body(f, None, None, heartbeat(brng, len(f)) if rhy else None, keep))

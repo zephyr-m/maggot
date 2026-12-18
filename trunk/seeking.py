@@ -23,6 +23,7 @@
 наверх. Метакогниция её видит, потенциал внимания (ZEP-28) и диалог после рождения
 будут ею пользоваться: interest() называет самый интересный регион.
 """
+
 from collections import defaultdict, deque
 
 import numpy as np
@@ -50,7 +51,7 @@ class Seeking:
             return 0.0
         h = len(e) // 2
         old, new = e[:h], e[-h:]
-        se = np.sqrt((old.var() + new.var()) / h)          # шум не выдаётся за прогресс
+        se = np.sqrt((old.var() + new.var()) / h)  # шум не выдаётся за прогресс
         return max(0.0, float(old.mean() - new.mean() - se))
 
     def observe(self, err, region=0):

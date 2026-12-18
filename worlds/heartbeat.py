@@ -9,20 +9,21 @@
 
 Сигнал выдаётся с частотой кадров утробы (FPS = 60 Гц / 3 шага на кадр = 20 Гц).
 """
+
 import numpy as np
 
 FPS = 20.0
 BPM = (75.0, 95.0)
 HRV = 0.04
-WIDTH = 0.06          # с, ширина импульса (глухой звук)
-SECOND = (0.3, 0.6)   # второй тон: через долю интервала, относительная громкость
+WIDTH = 0.06  # с, ширина импульса (глухой звук)
+SECOND = (0.3, 0.6)  # второй тон: через долю интервала, относительная громкость
 
 
 def heartbeat(rng, n_frames, fps=FPS):
     """Ряд n_frames значений в [0, ~1]: глухие удары сердца матери."""
     period = 60.0 / rng.uniform(*BPM)
     t = np.arange(n_frames) / fps
-    beats, b = [], -rng.uniform(0, period)          # случайная фаза
+    beats, b = [], -rng.uniform(0, period)  # случайная фаза
     while b < t[-1] + period:
         beats.append(b)
         b += period * (1 + HRV * rng.standard_normal())

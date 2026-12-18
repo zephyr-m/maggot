@@ -9,6 +9,7 @@ Predictive coding по Rao & Ballard (1999), https://doi.org/10.1038/4580.
 
 Обучение локальное, хеббово: ΔW = η e rᵀ (ошибка снизу × состояние сверху).
 """
+
 import numpy as np
 
 
@@ -33,7 +34,7 @@ class DiffElement:
             n = self.W.shape[1]
             self._A = np.linalg.inv(self.W.T @ self.W + self.lam * np.eye(n))
         x = np.asarray(x, float)
-        prior = np.zeros(x.shape[:-1] + (self.W.shape[1],)) if prior is None else prior
+        prior = np.zeros((*x.shape[:-1], self.W.shape[1])) if prior is None else prior
         r = (x @ self.W + self.lam * prior) @ self._A.T
         return r, x - r @ self.W.T
 

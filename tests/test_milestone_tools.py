@@ -1,4 +1,5 @@
 """Метрики и правило вердикта по сидам."""
+
 import hashlib
 import os
 
@@ -19,8 +20,8 @@ def test_ece_and_temperature():
     rng = np.random.default_rng(0)
     z = rng.normal(0, 2, 20000)
     y = (rng.random(z.size) < 1 / (1 + np.exp(-z))).astype(float)
-    assert M.ece(1 / (1 + np.exp(-z)), y) < 0.02          # калиброван
-    over = 4 * z                                            # самоуверен
+    assert M.ece(1 / (1 + np.exp(-z)), y) < 0.02  # калиброван
+    over = 4 * z  # самоуверен
     assert M.ece(1 / (1 + np.exp(-over)), y) > 0.08
     t = M.fit_temperature(over, y)
     assert 3 < t < 5
@@ -43,8 +44,8 @@ def _res(vals):
 
 
 def test_rule_mean_and_worst_seed():
-    assert aggregate(_res([82, 82, 79.5])).passed          # худший в пределах 1 п. п.
-    assert not aggregate(_res([85, 85, 78.9])).passed      # худший ниже на 1,1
+    assert aggregate(_res([82, 82, 79.5])).passed  # худший в пределах 1 п. п.
+    assert not aggregate(_res([85, 85, 78.9])).passed  # худший ниже на 1,1
     assert not aggregate(_res([80.5, 79.5, 79.5])).passed  # среднее ниже порога
 
 
@@ -79,4 +80,5 @@ def test_thresholds_frozen():
     with open(p, "rb") as f:
         assert hashlib.sha256(f.read()).hexdigest() == FROZEN_SHA256, (
             "Пороги изменены. Это допускается только отдельным коммитом с причиной; "
-            "обнови FROZEN_SHA256 в том же коммите.")
+            "обнови FROZEN_SHA256 в том же коммите."
+        )

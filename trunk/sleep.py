@@ -22,6 +22,7 @@
 
 Точность = % кадров, где ошибка предсказания < τ; τ — медиана ошибки ствола в утробе.
 """
+
 import copy
 
 import numpy as np
@@ -30,7 +31,7 @@ from milestones import stimuli
 from trunk import Trunk, womb
 
 BASE_EPOCHS = 20
-RESOLVE_TOL = 0.01   # флаг снимается, если за эпоху повтора удивление упало меньше чем на 1%
+RESOLVE_TOL = 0.01  # флаг снимается, если за эпоху повтора удивление упало меньше чем на 1%
 
 
 def day_clips(seed, n, length=16, g=0.004, elasticity=0.8):
@@ -45,8 +46,11 @@ def day_clips(seed, n, length=16, g=0.004, elasticity=0.8):
         vx, vy = rng.uniform(-0.04, 0.04), rng.uniform(-0.01, 0.03)
         xs, ys = [], []
         for _ in range(length):
-            xs.append(x); ys.append(y)
-            vy -= g; x += vx; y += vy
+            xs.append(x)
+            ys.append(y)
+            vy -= g
+            x += vx
+            y += vy
             if y < 0.08:
                 y, vy = 0.16 - y, -vy * elasticity
             if not 0.05 <= x <= 0.95:
@@ -110,7 +114,7 @@ class SleepingTrunk:
                 t.step(f)
             self.buffer.append(c)
         t.reset()
-        self.flags = self._surprise() > 0          # флаг: медленное ожидание ошиблось сильнее τ
+        self.flags = self._surprise() > 0  # флаг: медленное ожидание ошиблось сильнее τ
 
     # ---------- сон ----------
     def sleep(self, dose):
@@ -118,7 +122,7 @@ class SleepingTrunk:
             return
         t = self.t
         Zd, Yd = t.transitions(self.buffer)
-        if self.womb is None:                                     # 0. сновидения
+        if self.womb is None:  # 0. сновидения
             Zw, Yw = t.dream(len(Zd) // 4 + 1, steps=4, rng=self.rng)
         else:
             Zw, Yw = self.womb
@@ -127,20 +131,20 @@ class SleepingTrunk:
         Y = np.concatenate([Yd, Yw[iw]])
         norms = {k_: np.linalg.norm(v) for k_, v in t.time.p.items()}
         prev = self._surprise()
-        for _ in range(int(round(dose * BASE_EPOCHS))):          # 1. повтор
+        for _ in range(round(dose * BASE_EPOCHS)):  # 1. повтор
             t.train_time(Z, Y, 1, lr=1e-3, rng=self.rng)
             cur = self._surprise()
             # флаг разобран: удивление ушло или повтор его больше не уменьшает
             # (неустранимое: шум, непредсказуемое) — тогда он просто снимается
             self.flags &= ~((cur <= 0) | (prev - cur < RESOLVE_TOL * np.maximum(prev, 1e-12)))
             prev = cur
-            if not self.flags.any():                              # давление сброшено: просыпаемся
+            if not self.flags.any():  # давление сброшено: просыпаемся
                 break
-        for k_, v in t.time.p.items():                            # 2. перенормировка
+        for k_, v in t.time.p.items():  # 2. перенормировка
             nv = np.linalg.norm(v)
             if nv > norms[k_] > 0:
                 v *= norms[k_] / nv
-        t.fast.clear()                                            # 3. уборка
+        t.fast.clear()  # 3. уборка
         t.learning = True
         for c in self.buffer:
             t.reset()

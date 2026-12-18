@@ -5,6 +5,7 @@
 раза в EVERY секунд (по умолчанию 30 минут). При перезапуске готовые единицы
 пропускаются, а ствол берётся из чекпоинта.
 """
+
 import os
 import pickle
 import time
@@ -47,5 +48,5 @@ class Checkpoint:
         tmp = self.path + ".tmp"
         with open(tmp, "wb") as f:
             pickle.dump(self.state, f)
-        os.replace(tmp, self.path)              # атомарно: обрыв не портит чекпоинт
+        os.replace(tmp, self.path)  # атомарно: обрыв не портит чекпоинт
         self._last = time.monotonic()

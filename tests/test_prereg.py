@@ -1,4 +1,5 @@
 """Пререгистрация (prereg/PREREGISTRATION.md): файл заморожен, сиды запечатаны."""
+
 import glob
 import hashlib
 import json
@@ -20,7 +21,8 @@ def _sha(path):
 def test_prereg_frozen():
     assert _sha("prereg/PREREGISTRATION.md") == PREREG_SHA256, (
         "Пререгистрация изменена. Только отдельным коммитом с записью в "
-        "prereg/DEVIATIONS.md; обнови PREREG_SHA256 в том же коммите.")
+        "prereg/DEVIATIONS.md; обнови PREREG_SHA256 в том же коммите."
+    )
 
 
 def test_prereg_thresholds_hash_matches_or_deviation_logged():
@@ -34,8 +36,9 @@ def test_prereg_thresholds_hash_matches_or_deviation_logged():
 
 
 def test_sealed_seeds_unused():
-    from prereg.sealed import CONFIRM_SEEDS
     from milestones.thresholds import HELDOUT_SEEDS
+    from prereg.sealed import CONFIRM_SEEDS
+
     assert len(CONFIRM_SEEDS) == 10
     assert not set(CONFIRM_SEEDS) & set(HELDOUT_SEEDS)
     for cfg in glob.glob(os.path.join(ROOT, "runs", "*.json")):

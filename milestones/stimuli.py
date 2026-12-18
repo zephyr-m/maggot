@@ -3,6 +3,7 @@
 Все кадры: float32 [T, 16, 16], размыты (гауссовы пятна) и с шумом.
 Повтор стимула = тот же клип вместе с шумом.
 """
+
 import numpy as np
 import pymunk
 
@@ -120,10 +121,14 @@ def bateson_clip(elasticity, mass, look_intensity, look_radius, rng, n_frames=50
     for _ in range(n_frames):
         for _ in range(6):
             sp.step(1 / 100)
-        xs.append(test.position.x / Wd); ys.append(test.position.y / Hd)
-        px.append(probe.position.x / Wd); py.append(probe.position.y / Hd)
-    tracks = [(np.array(xs), np.array(ys), look_radius, look_intensity),
-              (np.array(px), np.array(py), 0.05, 0.5)]
+        xs.append(test.position.x / Wd)
+        ys.append(test.position.y / Hd)
+        px.append(probe.position.x / Wd)
+        py.append(probe.position.y / Hd)
+    tracks = [
+        (np.array(xs), np.array(ys), look_radius, look_intensity),
+        (np.array(px), np.array(py), 0.05, 0.5),
+    ]
     return _clip_from_tracks(tracks, rng, noise)
 
 

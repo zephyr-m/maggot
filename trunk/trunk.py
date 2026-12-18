@@ -28,6 +28,7 @@
 Протокол предсказателя (baselines.rivals): reset(), step(frame, body=None) -> MSE, learning.
 Протокол кодировщика (веха 1.2): embed(clip) -> вектор.
 """
+
 import numpy as np
 
 from trunk.element import DiffElement
@@ -41,8 +42,12 @@ class _MLP:
     """r_t, r_{t−1} → Δr; Adam. Нужна только нелинейность для ударов и отскоков."""
 
     def __init__(self, n_in, n_hid, n_out, rng):
-        self.p = {"W1": rng.normal(0, 1 / np.sqrt(n_in), (n_in, n_hid)), "b1": np.zeros(n_hid),
-                  "W2": rng.normal(0, 0.1 / np.sqrt(n_hid), (n_hid, n_out)), "b2": np.zeros(n_out)}
+        self.p = {
+            "W1": rng.normal(0, 1 / np.sqrt(n_in), (n_in, n_hid)),
+            "b1": np.zeros(n_hid),
+            "W2": rng.normal(0, 0.1 / np.sqrt(n_hid), (n_hid, n_out)),
+            "b2": np.zeros(n_out),
+        }
         self.m = {k: np.zeros_like(v) for k, v in self.p.items()}
         self.v = {k: np.zeros_like(v) for k, v in self.p.items()}
         self.t = 0
@@ -55,13 +60,13 @@ class _MLP:
         """err_out = dL/dout для пачки; шаг Adam."""
         n = len(z)
         g = {"W2": h.T @ err_out / n, "b2": err_out.mean(0)}
-        dh = err_out @ self.p["W2"].T * (1 - h ** 2)
+        dh = err_out @ self.p["W2"].T * (1 - h**2)
         g["W1"], g["b1"] = z.T @ dh / n, dh.mean(0)
         self.t += 1
         for k in self.p:
             self.m[k] = 0.9 * self.m[k] + 0.1 * g[k]
             self.v[k] = 0.999 * self.v[k] + 0.001 * g[k] ** 2
-            mh, vh = self.m[k] / (1 - 0.9 ** self.t), self.v[k] / (1 - 0.999 ** self.t)
+            mh, vh = self.m[k] / (1 - 0.9**self.t), self.v[k] / (1 - 0.999**self.t)
             self.p[k] -= lr * mh / (np.sqrt(vh) + 1e-8)
 
 
@@ -84,7 +89,7 @@ class FastMemory:
         if not len(self.K):
             return np.zeros(0)
         d2 = ((self.K - k) ** 2).sum(1)
-        return np.exp(-d2 / (2 * self.sigma ** 2))
+        return np.exp(-d2 / (2 * self.sigma**2))
 
     def __call__(self, k):
         w = self._w(k)
@@ -92,15 +97,17 @@ class FastMemory:
 
     def learn(self, k, err):
         w = self._w(k)
-        if len(w) and w.max() > 0.5:          # знакомый контекст: правим его слот
+        if len(w) and w.max() > 0.5:  # знакомый контекст: правим его слот
             self.V[int(w.argmax())] += self.eta * err
         elif len(self.K) < self.max_slots:
-            self.K = np.vstack([self.K, k]); self.V = np.vstack([self.V, self.eta * err])
+            self.K = np.vstack([self.K, k])
+            self.V = np.vstack([self.V, self.eta * err])
 
 
 class Trunk:
-    def __init__(self, seed=0, n_lat=64, n_hid=192, fast_eta=1.0, online_lr=0.0,
-                 space_eta=0.05, prior_lam=0.05):
+    def __init__(
+        self, seed=0, n_lat=64, n_hid=192, fast_eta=1.0, online_lr=0.0, space_eta=0.05, prior_lam=0.05
+    ):
         rng = np.random.default_rng(seed)
         self.space = DiffElement(N_PIX, n_lat, rng, lam=prior_lam, eta=space_eta)
         self.time = _MLP(2 * n_lat + BODY_DIM, n_hid, n_lat + N_SENSE, rng)
@@ -115,8 +122,8 @@ class Trunk:
     def _expect(self, r1, r0, s=None, c=None):
         """[r_t, r_{t−1}, s_t, c_{t+1}] → (r̂_{t+1}, ŝ_{t+1}, z, h)."""
         lead = np.shape(r1)[:-1]
-        s = np.zeros(lead + (N_SENSE,)) if s is None else s
-        c = np.zeros(lead + (N_CMD,)) if c is None else c
+        s = np.zeros((*lead, N_SENSE)) if s is None else s
+        c = np.zeros((*lead, N_CMD)) if c is None else c
         z = np.concatenate([r1, r0, s, c], -1)
         d, h = self.time(z)
         n = np.shape(r1)[-1]
@@ -137,7 +144,7 @@ class Trunk:
         return self._predict(command)[:2]
 
     def _predict(self, command=None):
-        if not self.rs:                 # контекста нет: ожидаем «средний» кадр утробы
+        if not self.rs:  # контекста нет: ожидаем «средний» кадр утробы
             return self.space.expect(self.r_mean), self.r_mean, None
         r0 = self.rs[-2] if len(self.rs) > 1 else self.rs[-1]
         r_hat, s_hat, _, _ = self._expect(self.rs[-1], r0, self.ss[-1], command)
@@ -189,7 +196,7 @@ class Trunk:
                 r, e = self.where.infer(Xw[i])
                 self.where.learn(e, r)
         Z, Y = self.transitions(clips)
-        self.z_mean = Z.mean(0)                     # гауссов «образ утробы» для сновидений
+        self.z_mean = Z.mean(0)  # гауссов «образ утробы» для сновидений
         self.z_chol = np.linalg.cholesky(np.cov(Z.T) + 1e-6 * np.eye(Z.shape[1]))
         self.train_time(Z, Y, time_epochs, lr, batch, rng, log)
         self.fast.clear()
@@ -207,7 +214,8 @@ class Trunk:
             for t in range(1, len(R) - 1):
                 Z.append(np.concatenate([R[t], R[t - 1], S[t], C[t + 1]]))
                 Y.append(np.concatenate([R[t + 1], S[t + 1]]))
-            Z.append(np.concatenate([R[0], R[0], S[0], C[1]])); Y.append(np.concatenate([R[1], S[1]]))
+            Z.append(np.concatenate([R[0], R[0], S[0], C[1]]))
+            Y.append(np.concatenate([R[1], S[1]]))
         return np.array(Z), np.array(Y)
 
     def dream(self, n, steps=4, rng=None):
@@ -221,7 +229,8 @@ class Trunk:
         for _ in range(steps):
             d, _ = self.time(z)
             y = np.concatenate([z[:, :n_lat] + d[:, :n_lat], d[:, n_lat:]], 1)
-            Zs.append(z); Ys.append(y)
+            Zs.append(z)
+            Ys.append(y)
             # следующий шаг: команда та же (лепет идёт вспышками)
             z = np.concatenate([y[:, :n_lat], z[:, :n_lat], y[:, n_lat:], z[:, -N_CMD:]], 1)
         return np.concatenate(Zs), np.concatenate(Ys)
@@ -236,7 +245,7 @@ class Trunk:
             for i in np.array_split(rng.permutation(len(Z)), max(1, len(Z) // batch)):
                 d, h = self.time(Z[i])
                 err = np.concatenate([Z[i, :n], np.zeros((len(i), N_SENSE))], 1) + d - Y[i]
-                tot += float((err ** 2).sum())
+                tot += float((err**2).sum())
                 self.time.sgd(Z[i], err, h, lr)
             mse = tot / Y.size
             if log:

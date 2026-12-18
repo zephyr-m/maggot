@@ -5,13 +5,14 @@ https://arxiv.org/abs/1610.01644) для УЗИ.
 Он сам ничего не учит в стволе: читает, что в состояниях уже есть.
 Все стимулы свои (render16, Pymunk), сиды не пересекаются с утробой и вехами.
 """
+
 import numpy as np
 
 from milestones import stimuli
 from trunk.womb import drift_clips, womb_env_clips
 from worlds.waves import wave_clips
 
-K_OBS, K_IMAG = 3, 5                           # видит 3 кадра, дальше «додумывает» 5
+K_OBS, K_IMAG = 3, 5  # видит 3 кадра, дальше «додумывает» 5
 
 
 def future_clip(rng, n_frames=K_OBS + K_IMAG, noise=0.02):
@@ -34,8 +35,12 @@ def probe_sets(seed, n_per_class=60):
     """
     rng = np.random.default_rng(70_000 + seed)
     n = n_per_class
-    src = [womb_env_clips(rng, n, length=8), stimuli.voe_possible_clips(rng, n),
-           drift_clips(rng, n, length=8), wave_clips(rng, n, n_frames=8)]
+    src = [
+        womb_env_clips(rng, n, length=8),
+        stimuli.voe_possible_clips(rng, n),
+        drift_clips(rng, n, length=8),
+        wave_clips(rng, n, n_frames=8),
+    ]
     src_clips = [c[:8] for group in src for c in group]
     rules, rule_y = [], []
     for i in range(2 * n):
@@ -47,8 +52,12 @@ def probe_sets(seed, n_per_class=60):
     return {
         "что": (src_clips, np.repeat(np.arange(4), n), 4, "states"),
         "физика": (rules, np.array(rule_y), 4, "states"),
-        "предвидение": ([f[0][:K_OBS] for f in fut],
-                        np.digitize(xf, np.quantile(xf, [0.25, 0.5, 0.75])), 4, "rollout"),
+        "предвидение": (
+            [f[0][:K_OBS] for f in fut],
+            np.digitize(xf, np.quantile(xf, [0.25, 0.5, 0.75])),
+            4,
+            "rollout",
+        ),
     }
 
 
@@ -82,7 +91,8 @@ def ridge_probe(X, y, n_classes, alpha=10.0, seed=0):
     tr, te = [], []
     for c in range(n_classes):
         idx = rng.permutation(np.flatnonzero(y == c))
-        tr += list(idx[: len(idx) // 2]); te += list(idx[len(idx) // 2:])
+        tr += list(idx[: len(idx) // 2])
+        te += list(idx[len(idx) // 2 :])
     tr, te = np.array(tr), np.array(te)
     mu, sd = X[tr].mean(0), X[tr].std(0) + 1e-8
     Xtr, Xte = (X[tr] - mu) / sd, (X[te] - mu) / sd

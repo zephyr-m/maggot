@@ -12,12 +12,15 @@
 С3 давление после сна ≤ 20% от уровня перед сном.
 С4 падение дневной точности сразу после пробуждения ≤ 2 п. п.
 """
+
 from milestones import thresholds as T
 from milestones.seeds import Criterion, aggregate, check_single
 
 S1 = [Criterion("gain_pp", ">=", T.S1_GAIN_MIN_PP, T.WORST_SEED_TOL_PP)]
-S2 = [Criterion("plateau_pp", "<=", T.S2_PLATEAU_MAX_PP, T.WORST_SEED_TOL_PP),
-      Criterion("dose0_gap_pp", ">=", T.S2_DOSE0_GAP_MIN_PP, T.WORST_SEED_TOL_PP)]
+S2 = [
+    Criterion("plateau_pp", "<=", T.S2_PLATEAU_MAX_PP, T.WORST_SEED_TOL_PP),
+    Criterion("dose0_gap_pp", ">=", T.S2_DOSE0_GAP_MIN_PP, T.WORST_SEED_TOL_PP),
+]
 S3 = [Criterion("pressure_after_pp", "<=", T.S3_PRESSURE_AFTER_MAX_PP, T.WORST_SEED_TOL_PP)]
 S4 = [Criterion("wake_drop_pp", "<=", T.S4_DROP_MAX_PP, T.WORST_SEED_TOL_PP)]
 
@@ -27,14 +30,17 @@ def check_s1(acc_before, acc_after):
 
 
 def check_s2(acc_by_dose):
-    m = {"plateau_pp": abs(acc_by_dose[2.0] - acc_by_dose[1.0]),
-         "dose0_gap_pp": acc_by_dose[1.0] - acc_by_dose[0.0]}
+    m = {
+        "plateau_pp": abs(acc_by_dose[2.0] - acc_by_dose[1.0]),
+        "dose0_gap_pp": acc_by_dose[1.0] - acc_by_dose[0.0],
+    }
     return check_single("S2 dose-response", m, S2, {"acc_by_dose": dict(acc_by_dose)})
 
 
 def check_s3(pressure_before, pressure_after):
-    return check_single("S3 pressure released",
-                        {"pressure_after_pp": 100 * pressure_after / pressure_before}, S3)
+    return check_single(
+        "S3 pressure released", {"pressure_after_pp": 100 * pressure_after / pressure_before}, S3
+    )
 
 
 def check_s4(acc_day_before, acc_day_after_wake):
@@ -54,8 +60,7 @@ def run_one_seed(make_model, seed, dose=1.0):
         md.train_day()
         md.sleep(d)
         by_dose[d] = md.accuracy("heldout")
-    return {"S1": check_s1(h0, h1), "S2": check_s2(by_dose),
-            "S3": check_s3(p0, p1), "S4": check_s4(d0, d1)}
+    return {"S1": check_s1(h0, h1), "S2": check_s2(by_dose), "S3": check_s3(p0, p1), "S4": check_s4(d0, d1)}
 
 
 def run_suite(make_model, seeds=T.HELDOUT_SEEDS, dose=1.0):

@@ -3,7 +3,9 @@
 Быстрые: доза по неделям, срез не меняет веса, зонд работает, рост ожидания и удивления
 на малой утробе одного сида. Медленный: те же выводы на 3 отложенных сидах и полной утробе.
 """
+
 import copy
+import itertools
 
 import numpy as np
 import pytest
@@ -25,11 +27,11 @@ def test_dose_grows_with_weeks_to_full_womb():
     d = [dose(w) for w in WEEKS]
     assert d[0] == (0, 0) and WEEKS[0] == 0 and WEEKS[-1] == BIRTH
     assert d[-1] == (30, 60)
-    assert all(a <= b for a, b in zip(d, d[1:]))
+    assert all(a <= b for a, b in itertools.pairwise(d))
 
 
 def test_week0_is_conception_untrained_trunk():
-    (w, t), = grow(SEED, small_womb(SEED), weeks=(0,))
+    ((w, t),) = grow(SEED, small_womb(SEED), weeks=(0,))
     assert w == 0 and fingerprint(t) == fingerprint(Trunk(SEED))
 
 
@@ -37,8 +39,8 @@ def test_ridge_probe_reads_linear_signal_and_not_noise():
     rng = np.random.default_rng(0)
     y = np.repeat(np.arange(4), 50)
     X = rng.normal(size=(200, 20))
-    assert ridge_probe(X, y, 4) < 0.45                        # шум ≈ шанс 0,25
-    X[np.arange(200), y] += 3                                # у каждого класса своя ось
+    assert ridge_probe(X, y, 4) < 0.45  # шум ≈ шанс 0,25
+    X[np.arange(200), y] += 3  # у каждого класса своя ось
     assert ridge_probe(X, y, 4) > 0.9
 
 

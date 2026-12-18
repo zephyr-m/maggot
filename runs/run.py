@@ -3,6 +3,7 @@
 Пишет: OUT/journal.csv (журнал), OUT/<name>.ckpt (чекпоинт), печатает вердикты.
 По умолчанию OUT = runs/out (в git не попадает); на Kaggle — /kaggle/working.
 """
+
 import argparse
 import copy
 import json
@@ -11,9 +12,9 @@ import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from runs import journal  # noqa: E402
-from runs.checkpoint import Checkpoint  # noqa: E402
-from runs.config import ROOT, load  # noqa: E402
+from runs import journal
+from runs.checkpoint import Checkpoint
+from runs.config import ROOT, load
 
 
 def _seeds(cfg):
@@ -25,8 +26,21 @@ def _plain(m):
 
 
 def run_stage1(cfg, ck, log_path):
-    from milestones import (m1_1_habituation as m11, m1_2_bateson as m12, m1_3_violation as m13,
-                            m1_4_calibration as m14, sleep)
+    from milestones import (
+        m1_1_habituation as m11,
+    )
+    from milestones import (
+        m1_2_bateson as m12,
+    )
+    from milestones import (
+        m1_3_violation as m13,
+    )
+    from milestones import (
+        m1_4_calibration as m14,
+    )
+    from milestones import (
+        sleep,
+    )
     from milestones.seeds import aggregate
     from trunk import Trunk, womb
     from trunk.head import ConfidenceHead, calibration_inputs, scenes
@@ -53,11 +67,11 @@ def run_stage1(cfg, ck, log_path):
             unit = f"{seed}/{name}"
             if not ck.done(unit):
                 res = fn()
-                for r in (res.values() if isinstance(res, dict) else [res]):
+                for r in res.values() if isinstance(res, dict) else [res]:
                     journal.append(log_path, cfg, seed, r.name, _plain(r.metrics), r.passed)
                 ck.finish(unit, res)
             res = ck.result(unit)
-            for r in (res.values() if isinstance(res, dict) else [res]):
+            for r in res.values() if isinstance(res, dict) else [res]:
                 per.setdefault(r.name, []).append(r)
             print(f"seed {seed} {name}: done", flush=True)
     verdicts = {}
@@ -76,16 +90,22 @@ def _organism(cfg, out_dir):
     exp = os.path.join(ROOT, "experiments")
     try:
         subprocess.run([sys.executable, os.path.join(exp, "organism.py"), *map(str, _seeds(cfg))], check=True)
-        subprocess.run([sys.executable, os.path.join(exp, "report.py")], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run(
+            [sys.executable, os.path.join(exp, "report.py")], check=True, stdout=subprocess.DEVNULL
+        )
         return json.load(open(ref_path))
     finally:
-        with open(ref_path, "w") as f:                  # эталон в репозитории не трогаем
+        with open(ref_path, "w") as f:  # эталон в репозитории не трогаем
             f.write(keep)
 
 
 def _diffs(a, b):
-    return {f"{k} / {m}": abs(float(a[k][m]) - float(v)) for k in b for m, v in b[k].items()
-            if k in a and m in a[k] and "nan" not in (v, a[k][m])}
+    return {
+        f"{k} / {m}": abs(float(a[k][m]) - float(v))
+        for k in b
+        for m, v in b[k].items()
+        if k in a and m in a[k] and "nan" not in (v, a[k][m])
+    }
 
 
 def run_v4(cfg, ck, log_path):
@@ -105,10 +125,19 @@ def run_v4(cfg, ck, log_path):
     worst = max(night, key=night.get)
     big = {k: round(v, 3) for k, v in sorted(night.items(), key=lambda kv: -kv[1]) if v > 0.005}
     journal.append(log_path, cfg, _seeds(cfg), "v4 deterministic", {"identical_runs": same}, same)
-    journal.append(log_path, cfg, _seeds(cfg), "v4 vs night", {"max_abs_diff": night[worst], "where": worst,
-                                                               "over_0.005": big}, None)
-    print(f"v4: два прогона {'совпали до бита' if same else 'РАЗОШЛИСЬ'}; "
-          f"с ночными цифрами max |Δ| = {night[worst]:.3f} ({worst})", flush=True)
+    journal.append(
+        log_path,
+        cfg,
+        _seeds(cfg),
+        "v4 vs night",
+        {"max_abs_diff": night[worst], "where": worst, "over_0.005": big},
+        None,
+    )
+    print(
+        f"v4: два прогона {'совпали до бита' if same else 'РАЗОШЛИСЬ'}; "
+        f"с ночными цифрами max |Δ| = {night[worst]:.3f} ({worst})",
+        flush=True,
+    )
     for k, v in big.items():
         print(f"   |Δ| {v:.3f}  {k}", flush=True)
     return {"v4 deterministic": same}

@@ -6,6 +6,7 @@
 Соперник: три независимые копии без общего ствола (их числа идут в copy_scores
 или сравниваются отдельным прогоном того же check).
 """
+
 from itertools import combinations
 
 import numpy as np
@@ -33,11 +34,14 @@ def check(head_acts, spec_scores, copy_scores, first_before, first_after, higher
     spec_scores / copy_scores: счёт каждой головы на своей задаче (больше = лучше).
     first_before / first_after: метрики первой головы на 1.1–1.4 до и после почкования.
     higher_is_better: метрика -> bool."""
-    ckas = {f"{i}-{j}": linear_cka(head_acts[i], head_acts[j])
-            for i, j in combinations(range(len(head_acts)), 2)}
+    ckas = {
+        f"{i}-{j}": linear_cka(head_acts[i], head_acts[j]) for i, j in combinations(range(len(head_acts)), 2)
+    }
     margins = np.asarray(spec_scores, float) - np.asarray(copy_scores, float)
-    losses = {k: relative_loss_pp(first_before[k], first_after[k], higher_is_better[k])
-              for k in first_before}
-    m = {"max_cka": max(ckas.values()), "min_specialized_margin": float(margins.min()),
-         "first_head_max_loss_pp": max(losses.values())}
+    losses = {k: relative_loss_pp(first_before[k], first_after[k], higher_is_better[k]) for k in first_before}
+    m = {
+        "max_cka": max(ckas.values()),
+        "min_specialized_margin": float(margins.min()),
+        "first_head_max_loss_pp": max(losses.values()),
+    }
     return check_single(NAME, m, CRITERIA, {"cka": ckas, "first_head_loss_pp": losses})

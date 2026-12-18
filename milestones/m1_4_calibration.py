@@ -8,6 +8,7 @@ temperature scaling вместо головы (T подбирается на п�
   ece − ECE(TS)     ≤ 0,01
   AUC(голова) − AUC(сырые логиты) ≥ 0   — острота: константа 0,5 калибрована, но слепа
 """
+
 import numpy as np
 
 from milestones import thresholds as T
@@ -25,14 +26,18 @@ CRITERIA = [
 def check(p_head, raw_logits, errors, seed, tau=None):
     """p_head: выход головы; raw_logits: логиты той же сети без головы (для TS);
     errors: реальная ошибка предсказания на тех же сценах."""
-    p_head, raw_logits, errors = map(lambda a: np.asarray(a, float), (p_head, raw_logits, errors))
+    p_head, raw_logits, errors = (np.asarray(a, float) for a in (p_head, raw_logits, errors))
     tau = float(np.median(errors)) if tau is None else tau
     good = (errors < tau).astype(float)
     idx = np.random.default_rng(seed).permutation(len(errors))
-    cal, test = idx[: len(idx) // 2], idx[len(idx) // 2:]
+    cal, test = idx[: len(idx) // 2], idx[len(idx) // 2 :]
     t = fit_temperature(raw_logits[cal], good[cal])
     e_head = ece(p_head[test], good[test], T.CAL_BINS)
     e_ts = ece(temperature_scaled_probs(raw_logits[test], t), good[test], T.CAL_BINS)
     a_head, a_raw = auc(p_head[test], good[test]), auc(raw_logits[test], good[test])
-    return check_single(NAME, {"ece": e_head, "ece_minus_ts": e_head - e_ts, "auc_minus_raw": a_head - a_raw},
-                        CRITERIA, {"ece_ts": e_ts, "temperature": t, "tau": tau, "auc": a_head, "auc_raw": a_raw})
+    return check_single(
+        NAME,
+        {"ece": e_head, "ece_minus_ts": e_head - e_ts, "auc_minus_raw": a_head - a_raw},
+        CRITERIA,
+        {"ece_ts": e_ts, "temperature": t, "tau": tau, "auc": a_head, "auc_raw": a_raw},
+    )

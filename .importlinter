@@ -1,0 +1,30 @@
+# Контракты слоёв (ZEP-40). Направление зависимостей: worlds ← trunk ← baselines ← milestones ← ultrasound ← runs.
+# Каждое исключение ниже — известная дыра из аудита 18.12 со ссылкой на задачу Linear.
+# Новое исключение добавлять только вместе с задачей; закрывая задачу, убрать её строку.
+[importlinter]
+root_packages =
+    worlds
+    trunk
+    baselines
+    milestones
+    ultrasound
+    runs
+include_external_packages = False
+
+[importlinter:contract:layers]
+name = Слои модулей: worlds ← trunk ← baselines ← milestones ← ultrasound ← runs
+type = layers
+layers =
+    runs
+    ultrasound
+    milestones
+    baselines
+    trunk
+    worlds
+ignored_imports =
+    # ZEP-34: утроба и мир дня рисуются стимулами вех; перенести генераторы в worlds/
+    trunk.womb -> milestones.stimuli
+    trunk.sleep -> milestones.stimuli
+    # ZEP-40: SB3-бейзлайн берёт сиды и IQM из вех; вынести общие сиды/статистику ниже слоёв
+    baselines.sb3_womb -> milestones.seeds
+    baselines.sb3_womb -> milestones.thresholds

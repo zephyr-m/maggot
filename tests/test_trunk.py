@@ -3,13 +3,27 @@
 Быстрые тесты: элемент различения, поток «где», протокол, вехи 1.1–1.4 на одном отложенном сиде.
 Медленные: полный вердикт вех 1.1–1.4 по 3 отложенным сидам.
 """
+
 import copy
 
 import numpy as np
 import pytest
 
-from milestones import (m1_1_habituation as m11, m1_2_bateson as m12, m1_3_violation as m13,
-                        m1_4_calibration as m14, suite)
+from milestones import (
+    m1_1_habituation as m11,
+)
+from milestones import (
+    m1_2_bateson as m12,
+)
+from milestones import (
+    m1_3_violation as m13,
+)
+from milestones import (
+    m1_4_calibration as m14,
+)
+from milestones import (
+    suite,
+)
 from milestones.metrics import auc
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk import DiffElement, Trunk, womb
@@ -33,8 +47,8 @@ def test_element_outputs_difference_and_learns():
     X = 0.1 * rng.normal(size=(2000, 4)) @ basis.T
     el = DiffElement(256, 4, rng, eta=0.2)
     r, e = el.infer(X)
-    assert np.allclose(e, X - r @ el.W.T)            # наверх уходит разница, не значение
-    before = np.mean(e ** 2)
+    assert np.allclose(e, X - r @ el.W.T)  # наверх уходит разница, не значение
+    before = np.mean(e**2)
     for _ in range(200):
         r, e = el.infer(X)
         el.learn(e, r)
@@ -44,8 +58,10 @@ def test_element_outputs_difference_and_learns():
 def test_where_code_ignores_look():
     """Одно положение, разная внешность → код почти тот же; другое положение → далеко."""
     from worlds import render16
+
     def frame(x, inten, rad):
         return render16.finish(render16.splat(render16.blank(), x, 0.5, rad, inten), 0.0)
+
     a, b, c = frame(0.3, 1.0, 0.09), frame(0.3, 0.45, 0.03), frame(0.6, 1.0, 0.09)
     assert np.linalg.norm(where_code(a) - where_code(b)) < 0.3 * np.linalg.norm(where_code(a) - where_code(c))
 
@@ -78,24 +94,26 @@ def test_1_1_trunk_passes():
 def test_1_3_trunk_passes_untrained_fails():
     r = m13.check(trained, SEED, per_kind=10)
     assert r.passed, r
-    assert not m13.check(lambda s: Trunk(s), SEED, per_kind=10).passed  # случайный ствол
+    assert not m13.check(Trunk, SEED, per_kind=10).passed  # случайный ствол
 
 
 def test_1_2_trunk_passes_what_stream_fails():
     assert m12.check(trained, SEED, n_pairs=80).passed
-    class What:                                           # поток «что»: по внешности
+
+    class What:  # поток «что»: по внешности
         def __init__(self, s):
             self.t = trained(s)
 
         def embed(self, clip):
             return self.t.embed(clip, stream="what")
+
     assert not m12.check(What, SEED, n_pairs=80).passed
 
 
 def calibration(seed, small=False):
     t = trained(seed)
     if small:
-        kw = dict(n_env=40, n_events=80, n_drift=40, n_waves=40)
+        kw = {"n_env": 40, "n_events": 80, "n_drift": 40, "n_waves": 40}
         fit_clips, test_clips = womb.womb_clips(seed + 100, **kw), womb.womb_clips(seed + 200, **kw)
     else:
         fit_clips, test_clips = scenes(seed)
@@ -119,11 +137,14 @@ def test_1_4_on_heldout_seeds():
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize("check,kw", [
-    (m11.check, dict(make_model=trained)),
-    (m12.check, dict(make_encoder=trained)),
-    (m13.check, dict(make_model=trained)),
-])
+@pytest.mark.parametrize(
+    "check,kw",
+    [
+        (m11.check, {"make_model": trained}),
+        (m12.check, {"make_encoder": trained}),
+        (m13.check, {"make_model": trained}),
+    ],
+)
 def test_trunk_passes_on_heldout_seeds(check, kw):
     r = suite.run(check, **kw)
     assert r.passed, (str(r), r.details["per_criterion"])
