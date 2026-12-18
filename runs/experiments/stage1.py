@@ -1,5 +1,5 @@
 """Эксперимент stage1: места голов на 4 нед (1.0, ZEP-63), родительская метакогниция при рождении
-на вехах 1.1–1.4 и С1–С4, плюс SEEKING (ZEP-38).
+на вехах 1.1–1.4 и С1–С4, почкование (1.5, ZEP-17, runs/experiments/budding.py), плюс SEEKING (ZEP-38).
 
 Единственный путь получить results/parent_stage1.json: params.results в конфиге
 (runs/stage1.json). Сводка — та же агрегация по сидам, что и вердикт прогона;
@@ -28,6 +28,7 @@ from parent.seeking import Seeking
 from parent.sleep import SleepingParent
 from runs import journal, tracking
 from runs.config import ROOT, seeds_of
+from runs.experiments.budding import budding
 
 
 def plain(x):
@@ -81,6 +82,7 @@ def units(parent, seed, dose, clips):
         "1.2": partial(m12.check, mk, seed),
         "1.3": partial(m13.check, mk, seed),
         "1.4": partial(calibration, mk(), seed),
+        "1.5": partial(budding, parent, seed),
         "sleep": partial(sleep.run_one_seed, partial(_sleeper, parent), seed, dose=dose),
     }
 

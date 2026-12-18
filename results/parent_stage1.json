@@ -188,6 +188,51 @@
    }
   }
  },
+ "1.5": {
+  "passed": true,
+  "metrics": {
+   "max_cka": [
+    0.24210908492663297,
+    0.30364498853541433,
+    0.4757592887633079
+   ],
+   "min_specialized_margin": [
+    0.2323236292863976,
+    0.19597959992791497,
+    0.16010414394959732
+   ],
+   "first_head_max_loss_pp": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "copies_max_cka": [
+    0.9999840970904283,
+    0.9999816459030506,
+    0.9999824327937372
+   ]
+  },
+  "per_criterion": {
+   "max_cka": {
+    "mean": 0.34050445407511837,
+    "worst": 0.4757592887633079,
+    "mean_ok": true,
+    "worst_ok": true
+   },
+   "min_specialized_margin": {
+    "mean": 0.19613579105463663,
+    "worst": 0.16010414394959732,
+    "mean_ok": true,
+    "worst_ok": true
+   },
+   "first_head_max_loss_pp": {
+    "mean": 0.0,
+    "worst": 0.0,
+    "mean_ok": true,
+    "worst_ok": true
+   }
+  }
+ },
  "S1": {
   "passed": true,
   "metrics": {

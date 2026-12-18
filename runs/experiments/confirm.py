@@ -6,9 +6,10 @@
 
 Гипотезы, для которых есть данные:
   H1 — эксперимент stage1 на 10 запечатанных сидах, успех = все 8 вех проходят;
+  H2 — веха 1.5 (почкование, runs/experiments/budding.py), успех = все три критерия;
   H3 — 1.3 у родительской метакогниции с 3 каналами и с 1 (только волны) на тех же сидах;
        успех = разность точности выбора ≥ +5 п. п. и нижняя граница 95 % CI > 0.
-H2, H4, H5 ждут своих модулей (почкование, слова) и здесь отказывают.
+H4, H5 ждут своих модулей (слова) и здесь отказывают.
 """
 
 import copy
@@ -17,11 +18,13 @@ from functools import partial
 
 import numpy as np
 
+from milestones.seeds import aggregate
 from milestones.stage1 import m1_3_violation as m13
 from parent.gestation import born, womb_of
 from prereg.sealed import CONFIRM_SEEDS
 from runs import journal
 from runs.experiments import stage1
+from runs.experiments.budding import budding
 from worlds.prenatal import womb
 
 H3_MIN_PP = 5.0  # пререг §5.3
@@ -76,7 +79,21 @@ def h3(cfg, ck, log_path):
     return {"H3": ok}
 
 
-HYPOTHESES = {"H1": stage1.run, "H3": h3}
+def h2(cfg, ck, log_path):
+    rs = []
+    for seed in cfg.seed:
+        unit = f"{seed}/H2"
+        if not ck.done(unit):
+            ck.finish(unit, budding(born(seed, womb_of(seed)), seed))
+        rs.append(ck.result(unit))
+        journal.append(log_path, cfg, seed, rs[-1].name, stage1.plain(rs[-1].metrics), rs[-1].passed)
+    agg = aggregate(rs)
+    journal.append(log_path, cfg, cfg.seed, "H2", stage1.plain(agg.metrics), agg.passed)
+    print(f"H2: {agg} → {'успех' if agg.passed else 'нет'}")
+    return {"H2": agg.passed}
+
+
+HYPOTHESES = {"H1": stage1.run, "H2": h2, "H3": h3}
 
 
 def run(cfg, ck, log_path, allowed=False):

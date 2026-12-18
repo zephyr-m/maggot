@@ -85,6 +85,8 @@
 
 После формирования модель рождается сразу с тремя головами. Дальше работает мембрана.
 
+Веха 1.5 (`runs/experiments/budding.py`, ZEP-66): после 5 дней и ночей на утробе головы разные (CKA скрытых слоёв < 0,7), каждая на своей задаче не хуже копии без задачи, метакогниция не теряет навыков. Расходятся прунингом: неиспользуемые связи скрытого слоя усыхают (гипотеза Г9 питча).
+
 Граница между метакогницией и подсознанием односторонняя. Подсознание отдаёт наверх выводы, метакогниция их взвешивает, но не правит в моменте. Это защита от суеты в фоновом разборе.
 
 ## 6. Два темпа обновления
@@ -286,7 +288,7 @@
 | Узел | Слой | Роль | Зависит от | Проверяют | В прогонах | Задачи |
 |---|---|---|---|---|---|---|
 | `runs/` | 1 | Единственная точка входа: `python -m runs.run CONFIG`; конфиг, чекпоинт, журнал CSV, трекинг в MLflow (`runs/tracking.py`), сводки в `results/` | `heads`, `milestones`, `prereg`, `parent`, `ultrasound`, `worlds` | `tests/runs/test_runs.py` | да | ZEP-2, ZEP-3, ZEP-4, ZEP-38, ZEP-43 |
-| `runs/experiments/` | 1 | Эксперименты: stage1 (вехи 1.0–1.4, С1–С4 + SEEKING), ultrasound, v4, sb3, womb_demo, confirm (пререг, запечатанные сиды) | `heads`, `milestones`, `prereg`, `runs`, `parent`, `ultrasound`, `worlds` | `tests/runs/test_runs.py`, `tests/runs/test_sb3_baselines.py` | да | ZEP-38 |
+| `runs/experiments/` | 1 | Эксперименты: stage1 (вехи 1.0–1.5, С1–С4 + SEEKING; 1.5 — budding), ultrasound, v4, sb3, womb_demo, confirm (пререг, запечатанные сиды) | `heads`, `milestones`, `prereg`, `runs`, `parent`, `ultrasound`, `worlds` | `tests/runs/test_runs.py`, `tests/runs/test_sb3_baselines.py` | да | ZEP-38, ZEP-66 |
 | `ultrasound/` | 2 | УЗИ: срезы родительской метакогниции по неделям срока, зонды, ошибка ожидания, удивление, зонды ума (любопытство, рабочая память, сердце), спинной мозг глазами родительской метакогниции; только читает родительскую метакогницию | `milestones`, `spine`, `parent`, `worlds` | `tests/test_ultrasound.py` | да | ZEP-26, ZEP-32, ZEP-44, ZEP-45, ZEP-56, ZEP-59 |
 | `milestones/` | 3 | Вехи 1.0–1.5, С1–С4: замороженные пороги, отложенные сиды, вердикт по сидам, ментальный возраст; соперники и эталоны вех | `worlds` | `tests/milestones/test_milestones.py`, `tests/milestones/test_milestone_tools.py`, `tests/milestones/test_mental_age.py` | да | ZEP-5, ZEP-7, ZEP-20, ZEP-42 |
 | `milestones/stage1/` | 3 | Вехи стадии 1: 1.0 места голов, 1.1 привыкание, 1.2 Бейтсон, 1.3 нарушение ожидания, 1.4 калибровка, 1.5 почкование, сон С1–С4 | `milestones`, `worlds` | `tests/milestones/test_milestones.py` | да | ZEP-10, ZEP-11, ZEP-12, ZEP-14, ZEP-16, ZEP-18, ZEP-42, ZEP-63 |
