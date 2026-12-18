@@ -75,3 +75,4 @@ mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прого�
 
 - 🚫 Никаких готовых видео-датасетов (IntPhys, Physion и подобные): ствол растёт только на своём мире ([спека §11](spec/architecture_trunk_and_branches.md#11-правило-данных-никаких-готовых-видео-18122026)).
 - Модуль доводится до целого в одной задаче: код, тесты, строка в карте §18, паспорт, спека, Linear.
+- Крупный этап стартует только после одобренного Zephyr питча Shape Up ([docs/pitches/](docs/pitches/TEMPLATE.md)); мелкие задачи — Job Story в Linear.
