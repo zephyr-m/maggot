@@ -7,7 +7,7 @@ import numpy as np
 from milestones import stimuli
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk import Trunk, womb
-from trunk.seeking import Seeking, womb_tau
+from trunk.seeking import Seeking
 
 SEED = HELDOUT_SEEDS[0]
 _CACHE = {}
@@ -16,7 +16,7 @@ _CACHE = {}
 def trained(seed):
     if seed not in _CACHE:
         t = Trunk(seed).fit(womb.womb_clips(seed))
-        _CACHE[seed] = (t, womb_tau(t, womb.womb_clips(seed + 100)[:60]))
+        _CACHE[seed] = (t, t.tau(womb.womb_clips(seed + 100)[:60]))
     t, tau = _CACHE[seed]
     return copy.deepcopy(t), tau
 

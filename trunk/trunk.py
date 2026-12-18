@@ -29,6 +29,8 @@
 Протокол кодировщика (веха 1.2): embed(clip) -> вектор.
 """
 
+from contextlib import contextmanager
+
 import numpy as np
 
 from trunk.element import DiffElement
@@ -36,6 +38,7 @@ from trunk.where import where_code
 from trunk.womb import BODY_DIM, N_CMD, N_SENSE, body_of
 
 N_PIX = 256
+CONTEXT = 2  # кадров контекста, после которых ожидание ствола полноценно (r_t и r_{t−1})
 
 
 class _MLP:
@@ -129,11 +132,12 @@ class Trunk:
         n = np.shape(r1)[-1]
         return r1 + d[..., :n], d[..., n:], z, h
 
-    def _expect_r(self, r1, r0, c=None):
-        """(r̂_{t+1}, z, h); ощущение s_t — последнее прожитое, копия команды c — если дана."""
-        s = self.ss[-1] if self.ss else None
-        r_hat, _, z, h = self._expect(r1, r0, s, c)
-        return r_hat, z, h
+    def expectation(self, command=None):
+        """Что ствол ожидает прямо сейчас, по прожитому контексту: (r̂_{t+1}, скрытый слой h).
+        command — копия команды, которая будет выдана перед следующим кадром."""
+        r0 = self.rs[-2] if len(self.rs) > 1 else self.rs[-1]
+        r_hat, _, _, h = self._expect(self.rs[-1], r0, self.ss[-1], command)
+        return r_hat, h
 
     def _key(self):
         k = np.concatenate([self.hist[-1], self.hist[-2] if len(self.hist) > 1 else self.hist[-1]])
@@ -153,6 +157,36 @@ class Trunk:
     # ---------- протокол предсказателя ----------
     def reset(self):
         self.hist, self.rs, self.ss, self.body_errs = [], [], [], []
+
+    # ---------- взгляд без обучения ----------
+    @contextmanager
+    def frozen(self, slow=False):
+        """Ствол только смотрит: ничего не учит, контекст сброшен до и после.
+        slow=True — без быстрой памяти, только медленное ожидание (то, что закреплено).
+        Это единственный путь пройти клип, не меняя ствол."""
+        was, saved = self.learning, (self.fast.K, self.fast.V)
+        self.learning = False
+        if slow:
+            self.fast.clear()
+        self.reset()
+        try:
+            yield self
+        finally:
+            self.fast.K, self.fast.V = saved
+            self.learning = was
+            self.reset()
+
+    def errors(self, clip, slow=False):
+        """Ошибка ожидания на каждом кадре клипа (телесный вход берётся из clip.body)."""
+        with self.frozen(slow):
+            return np.array([self.step(f, b) for f, b in zip(clip, body_of(clip), strict=True)])
+
+    def tau(self, clips, slow=False):
+        """τ — медиана ошибки ожидания на кадрах с полным контекстом (t ≥ CONTEXT).
+
+        Одно определение для всех: головы, SEEKING и сна. Отличается только набор клипов,
+        на котором τ меряют: для головы и SEEKING — отложенная утроба, для сна — мир дня."""
+        return float(np.median(np.concatenate([self.errors(c, slow)[CONTEXT:] for c in clips])))
 
     def step(self, frame, body=None):
         """Кадр x_t и телесный вход body_t = [c_t, s_t] (или None: канала нет)."""
@@ -263,13 +297,8 @@ class Trunk:
         if stream == "where":
             R = self.where.infer(np.array([where_code(f) for f in clip]))[0]
         else:
-            was, self.learning = self.learning, False
-            try:
-                self.reset()
-                for f in clip:
-                    self.step(f)
+            with self.frozen():
+                for f, b in zip(clip, body_of(clip), strict=True):
+                    self.step(f, b)
                 R = np.array(self.rs)
-            finally:
-                self.learning = was
-                self.reset()
         return (R / (np.linalg.norm(R, axis=1, keepdims=True) + 1e-8)).ravel()
