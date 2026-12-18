@@ -1,4 +1,4 @@
-"""УЗИ утробы (ZEP-26): срезы по неделям срока только читают ствол и видят рост.
+"""УЗИ утробы (ZEP-26, ZEP-45): срезы по неделям срока только читают ствол и видят рост.
 
 Быстрые: доза по неделям, срез не меняет веса, зонд работает, рост ожидания и удивления
 на малой утробе одного сида. Медленный: те же выводы на 3 отложенных сидах и полной утробе,
@@ -60,7 +60,7 @@ def test_physics_probe_shows_whole_event_and_reads_surprise():
 
 
 def test_scan_is_read_only_and_sees_growth():
-    sets = scan_sets(SEED, n_per_class=12, n_heldout=10, n_voe=9)
+    sets = scan_sets(SEED, n_per_class=12, n_heldout=10, n_voe=14)
     scans = {}
     for w, t in gestate(SEED, small_womb(SEED), weeks=(0, BIRTH)):
         before = copy.deepcopy(t)
@@ -72,14 +72,22 @@ def test_scan_is_read_only_and_sees_growth():
         assert all(0 <= v <= 1 for v in scans[w]["probes"].values())
     assert scans[BIRTH]["pred_err"] < 0.5 * scans[0]["pred_err"]
     assert scans[BIRTH]["surprise"] > 2 * scans[0]["surprise"]
+    # зонды ума (ZEP-45)
+    for s in scans.values():
+        assert s["curiosity"]["habituation"] < 0.5  # к повторам ценность угасает
+        assert 1 <= s["memory"]["span"] <= 3  # слотов три, ситуация занята всегда
+        assert s["memory"]["hold"] > 0  # фокус после события держится (рост — в медленном тесте)
+    assert scans[BIRTH]["heart"]["skill"] > 0 > scans[0]["heart"]["skill"]  # ждёт удар
 
 
 @pytest.mark.slow
 def test_ultrasound_three_seeds_full_womb():
     """Полная утроба, 3 отложенных сида: на каждом сиде к рождению ствол ожидает кадр лучше,
-    сильнее удивлён невозможному и лучше предвидит, куда уплывёт пятно (в среднем на 0,1+).
+    сильнее удивлён невозможному и лучше предвидит, куда уплывёт пятно (в среднем на 0,1+);
+    зонды ума (ZEP-45): SEEKING восстанавливается к новому, невозможное дольше держится
+    в фокусе рабочей памяти, сердце ствол ждёт лучше, чем «будет как сейчас»;
     ZEP-32: правило физики (упругость × масса) по удивлению растёт к рождению на каждом сиде,
-    в среднем на 0,1+ (было 0,60 → 0,76)."""
+    в среднем на 0,1+."""
     gain, physics = [], []
     for seed in HELDOUT_SEEDS:
         sets = scan_sets(seed)
@@ -90,6 +98,10 @@ def test_ultrasound_three_seeds_full_womb():
         physics.append(s[BIRTH]["probes"]["физика"] - s[0]["probes"]["физика"])
         assert gain[-1] > 0
         assert physics[-1] > 0
+        assert s[BIRTH]["curiosity"]["dishabituation"] > 2 * s[0]["curiosity"]["dishabituation"]
+        hold = {w: s[w]["memory"]["hold"] - s[w]["memory"]["hold_possible"] for w in (0, BIRTH)}
+        assert hold[BIRTH] > hold[0] + 5
+        assert s[BIRTH]["heart"]["skill"] > 0 > s[0]["heart"]["skill"]
     assert np.mean(gain) > 0.1
     assert np.mean(physics) > 0.1
 

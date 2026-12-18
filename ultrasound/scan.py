@@ -8,6 +8,9 @@
   * зонды (ultrasound/probes.py): что / физика (по удивлению) / предвидение, точность на отложенных;
   * ошибка ожидания кадра на отложенных клипах утробы (чем ниже, тем лучше ожидает);
   * удивление: ошибка на невозможном событии / на возможном в кадрах события (1.3);
+  * зонды ума (ultrasound/mind.py, ZEP-45): любопытство SEEKING (привыкание и
+    восстановление к новому), рабочая память такта (объём, удержание фокуса),
+    ожидание удара сердца;
   * «картинка УЗИ»: словарь элемента различения W и проекция состояний.
 """
 
@@ -16,6 +19,7 @@ import hashlib
 import numpy as np
 
 from trunk import seeking
+from ultrasound import mind
 from ultrasound.probes import features, probe_sets, ridge_probe, rollout, surprise
 from worlds import scenes
 from worlds.prenatal import womb
@@ -31,13 +35,18 @@ def fingerprint(trunk):
     return h.hexdigest()
 
 
-def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30):
+def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30, n_heart=20):
     """Все стимулы одного обследования (одни и те же для всех недель)."""
     rng = np.random.default_rng(80_000 + seed)
     held = womb.womb_env_clips(rng, n_heldout // 2) + scenes.voe_possible_clips(rng, n_heldout // 2)
     kinds = ("through_wall", "vanish", "teleport")
     voe = [scenes.voe_pair(kinds[i % 3], rng) for i in range(n_voe)]
-    return {"probes": probe_sets(seed, n_per_class), "heldout": held, "voe": voe}
+    return {
+        "probes": probe_sets(seed, n_per_class),
+        "heldout": held,
+        "voe": voe,
+        "heart": mind.heart_clips(seed, n_heart),
+    }
 
 
 def scan(trunk, sets):
@@ -53,7 +62,12 @@ def scan(trunk, sets):
         imp.append(trunk.errors(b)[ev : ev + 2].mean())
     out["surprise"] = float(np.mean(imp) / (np.mean(pos) + 1e-12))
     # влечение SEEKING на отложенной утробе, свежее, с τ этой недели (ZEP-36)
-    out["seeking"] = seeking.look(trunk, sets["heldout"], tau=trunk.tau(sets["heldout"]))
+    tau = trunk.tau(sets["heldout"])
+    out["seeking"] = seeking.look(trunk, sets["heldout"], tau=tau)
+    # зонды ума (ZEP-45): тем же свежим влечением с τ этой недели
+    out["curiosity"] = mind.curiosity(trunk, sets["voe"], tau)
+    out["memory"] = mind.memory(trunk, sets["heldout"], sets["voe"], tau)
+    out["heart"] = mind.heart(trunk, sets["heart"])
     return out
 
 
