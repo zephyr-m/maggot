@@ -1,0 +1,23 @@
+name: stale
+# ZEP-58: забытые PR. Через 3 дня без активности — метка stale и комментарий. Не закрываем:
+# работа агентов не теряется. Issues не трогаем (задачи живут в Linear).
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+permissions:
+  pull-requests: write
+jobs:
+  stale:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/stale@4391f3da665fdf50b6810c1a66712fb9ba21aa93  # v11.0.0
+        with:
+          days-before-issue-stale: -1
+          days-before-issue-close: -1
+          days-before-pr-stale: 3
+          days-before-pr-close: -1
+          stale-pr-label: stale
+          exempt-pr-labels: keep
+          stale-pr-message: >-
+            💤 PR без движения 3 дня. Довести до мержа или закрыть; метка `keep` — оставить висеть.
