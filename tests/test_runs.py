@@ -3,6 +3,7 @@
 import json
 import os
 from dataclasses import replace
+from pathlib import Path
 
 import pytest
 
@@ -77,3 +78,19 @@ def test_confirm_stays_sealed():
         confirm.run(replace(cfg, git_hash="abc+dirty"), None, None, allowed=True)
     with pytest.raises(confirm.SealedError):
         confirm.run(replace(cfg, params={"hypothesis": "H2"}), None, None, allowed=True)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(("config", "result"), [("stage1", "trunk_stage1"), ("ultrasound", "ultrasound")])
+def test_results_rebuilt_by_runs(tmp_path, config, result):
+    """results/*.json — ровно то, что сейчас считает код через runs.run (ZEP-38)."""
+    root = Path(__file__).resolve().parent.parent
+    raw = json.loads((root / "runs" / f"{config}.json").read_text())
+    raw["params"]["results"] = str(tmp_path / result)
+    if config == "stage1":
+        raw["params"]["results"] += ".json"
+    cfg_path = tmp_path / "cfg.json"
+    cfg_path.write_text(json.dumps(raw))
+    assert run.main([str(cfg_path), "--out", str(tmp_path / "out")]) == 0
+    got = json.loads((tmp_path / f"{result}.json").read_text())
+    assert got == json.loads((root / "results" / f"{result}.json").read_text())
