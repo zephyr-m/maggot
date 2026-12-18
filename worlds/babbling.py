@@ -16,6 +16,9 @@ von Holst & Mittelstaedt 1950; Sperry 1950) и сверяет её с ощуще
   command[t]  — one-hot отданной команды (копия, 4);
   sensed[t]   — проприоцепция: смещение агента dx, dy (в долях мира) и опора;
   frames[t]   — кадр 16×16 «через живот», как в Womb-v0 obs_mode="pixels".
+
+Тело (Body) идёт шаг за шагом, поэтому в его петлю можно встать: слой рефлексов
+(trunk/reflex.py, ZEP-30) получает ощущение на том же шаге и подменяет команду.
 """
 
 import gymnasium as gym
@@ -36,26 +39,48 @@ def babble_actions(rng, n_steps, rest=(2, 8), burst=(2, 6)):
     return np.asarray(out[:n_steps], dtype=np.int64)
 
 
+class Body:
+    """Тело плода в Womb-v0, шаг за шагом: команда → (ощущение, кадр).
+
+    Ощущение на шаг — проприоцепция (dx, dy в долях мира, опора). skip — шагов среды
+    на шаг тела (команда держится skip шагов, смещение суммируется). push — толчок извне:
+    чужая сила, которой нет в копии команды (стимул рефлекса, ZEP-30)."""
+
+    def __init__(self, rng, max_steps, n_objects=3, noise=0.02, skip=1):
+        self.env = gym.make(
+            "Womb-v0", obs_mode="pixels", n_objects=n_objects, noise=noise, max_steps=max_steps
+        )
+        self.frame, _ = self.env.reset(seed=int(rng.integers(2**31)))
+        self.world = self.env.unwrapped.world
+        self.skip = skip
+
+    def push(self, impulse):
+        """Толкнуть тело извне импульсом (ix, iy); ляжет на следующем шаге."""
+        self.world.push(impulse)
+
+    def step(self, action):
+        x0, y0 = self.world.agent.position
+        for _ in range(self.skip):
+            self.frame, *_ = self.env.step(int(action))
+        x1, y1 = self.world.agent.position
+        sensed = np.array([(x1 - x0) / W, (y1 - y0) / H, float(self.world.on_ground())], np.float32)
+        return sensed, self.frame
+
+    def close(self):
+        self.env.close()
+
+
 def babble(rng, n_steps, n_objects=3, noise=0.02, skip=1):
     """Один эпизод лепета в Womb-v0. Возвращает dict(command, sensed, frames, actions).
 
-    skip: шагов среды на кадр (команда держится skip шагов, смещение суммируется);
-    в утробе ствола skip=3, как у клипов Womb-v0."""
-    env = gym.make(
-        "Womb-v0", obs_mode="pixels", n_objects=n_objects, noise=noise, max_steps=n_steps * skip + 1
-    )
-    frame, _ = env.reset(seed=int(rng.integers(2**31)))
-    world = env.unwrapped.world
+    skip: шагов среды на кадр; в утробе ствола skip=3, как у клипов Womb-v0."""
+    body = Body(rng, n_steps * skip + 1, n_objects, noise, skip)
     actions = babble_actions(rng, n_steps)
     sensed = np.empty((n_steps, 3), np.float32)
-    frames = np.empty((n_steps, *frame.shape), np.float32)
+    frames = np.empty((n_steps, *body.frame.shape), np.float32)
     for t, a in enumerate(actions):
-        x0, y0 = world.agent.position
-        for _ in range(skip):
-            frames[t], *_ = env.step(int(a))
-        x1, y1 = world.agent.position
-        sensed[t] = ((x1 - x0) / W, (y1 - y0) / H, float(world.on_ground()))
-    env.close()
+        sensed[t], frames[t] = body.step(a)
+    body.close()
     return {
         "actions": actions,
         "command": np.eye(N_ACTIONS, dtype=np.float32)[actions],
