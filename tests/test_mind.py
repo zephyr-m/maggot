@@ -1,13 +1,13 @@
 """Рабочая память и такт первой головы (ZEP-27): слоты ситуации, фокуса и цели."""
 
 import copy
-import functools
 
 import numpy as np
 import pytest
+from newborn import newborn
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk.gestation import born, heldout_womb
+from trunk.gestation import heldout_womb
 from trunk.head import ConfidenceHead, rollout
 from trunk.mind import SLOTS, Cycle, Workspace, rules
 from trunk.mind.salience import GameChoice
@@ -18,13 +18,8 @@ from worlds import scenes
 SEED = HELDOUT_SEEDS[0]
 
 
-@functools.cache
-def _born():
-    return born(SEED)
-
-
 def trained():
-    return copy.deepcopy(_born())
+    return newborn(SEED)
 
 
 def test_slot_holds_until_stronger_or_faded():

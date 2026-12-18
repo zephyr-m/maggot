@@ -1,12 +1,11 @@
 """Базовая ценность SEEKING (ZEP-23): любопытство из ошибки ствола, без внешней награды."""
 
-import copy
 import pickle
 
 import numpy as np
+from newborn import newborn
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk.gestation import born
 from trunk.seeking import Seeking
 from worlds import scenes, womb
 
@@ -16,10 +15,8 @@ _CACHE = {}
 
 def trained(seed):
     if seed not in _CACHE:
-        t = born(seed)
-        _CACHE[seed] = (t, t.tau(womb.womb_clips(seed + 100)[:60]))
-    t, tau = _CACHE[seed]
-    return copy.deepcopy(t), tau
+        _CACHE[seed] = newborn(seed).tau(womb.womb_clips(seed + 100)[:60])
+    return newborn(seed), _CACHE[seed]
 
 
 def test_noisy_tv_is_not_interesting():

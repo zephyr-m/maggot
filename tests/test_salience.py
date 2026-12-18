@@ -1,13 +1,12 @@
 """Потенциал внимания первой головы и выбор игры (ZEP-28): значимость из удивления,
 неуверенности головы и SEEKING; игра — латентная причина ситуации."""
 
-import copy
-
 import numpy as np
 import pytest
+from newborn import newborn
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk.gestation import born, heldout_womb
+from trunk.gestation import heldout_womb
 from trunk.head import ConfidenceHead, rollout
 from trunk.mind.salience import GameChoice, Salience, arbitrate, situation, uncertainty
 from trunk.seeking import Seeking
@@ -20,10 +19,8 @@ _CACHE = {}
 
 def trained():
     if not _CACHE:
-        t = born(SEED)
-        _CACHE["t"] = t, t.tau(womb.womb_clips(SEED + 100)[:60])
-    t, tau = _CACHE["t"]
-    return copy.deepcopy(t), tau
+        _CACHE["tau"] = newborn(SEED).tau(womb.womb_clips(SEED + 100)[:60])
+    return newborn(SEED), _CACHE["tau"]
 
 
 def test_uncertainty_and_arbitration():

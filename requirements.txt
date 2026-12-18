@@ -6,4 +6,5 @@ gymnasium>=1.0
 rliable>=1.2
 pandas<3  # arch (зависимость rliable) ещё не дружит с pandas 3
 pytest
+pytest-xdist>=3.6  # параллельный быстрый CI: pytest -n auto (ZEP-51)
 mlflow>=3.10,<4  # трекинг прогонов (ZEP-43): локально, OUT/mlflow.db

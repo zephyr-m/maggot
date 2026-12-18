@@ -47,7 +47,7 @@ python -m runs.run runs/stage1.json       # ~3 мин: вехи, сон, SEEKING
 python -m runs.run runs/ultrasound.json   # ~1 мин: УЗИ от зачатия до рождения → results/ultrasound.{json,png}
 python -m runs.run runs/v4.json           # воспроизвести ночной v4 и сверить с results/
 python -m runs.run runs/sb3.json          # PPO/A2C/random в утробе, IQM по rliable
-python -m pytest -m "not slow"            # ~15 с
+python -m pytest -m "not slow" -n auto    # ~1.5 мин (pytest-xdist)
 python -m pytest -m slow                  # вехи на 3 отложенных сидах + PPO
 mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прогоны runs.run: коммит, сиды, метрики, картинки УЗИ
 ```
@@ -62,7 +62,7 @@ mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прого�
 
 ## CI и линтеры
 
-- `pytest`: быстрые тесты на каждый push (обязательная проверка для main).
+- `pytest`: быстрые тесты на каждый PR и push в main, параллельно (`-n auto`, ZEP-51); обязательная проверка для main.
 - `lint`: Ruff строго, «один путь» и один форматтер `ruff format`; слои (import-linter); Saltic-архитектура (`tools/archcheck.py`: модуль ≤ 512 строк, узел ≤ 8 детей, `PASSPORT.toml` у каждого пакета, карта §18 совпадает с кодом); копии (pylint duplicate-code); мёртвый код (vulture).
 - `saltic`: компилятор Saltic закреплённой версии, сборка и запуск hello (`tools/install_saltic.sh`, заметки для агентов — [CLAUDE.md](CLAUDE.md)).
 - `heavy` (метка на PR или вручную): вехи на 3 сидах, стадия 1 при дозах сна 1 и ½, v4, SB3, УЗИ.
