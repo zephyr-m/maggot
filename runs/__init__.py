@@ -5,3 +5,8 @@ python -m runs.run runs/ultrasound.json   # УЗИ от зачатия до ро
 python -m runs.run runs/v4.json           # ночной тест v4 (organism), сверка с results/
 python -m runs.run CONFIG --unseal        # confirm: подтверждающий прогон на запечатанных сидах
 """
+
+import os
+
+os.environ.setdefault("MLFLOW_DISABLE_TELEMETRY", "true")  # MLflow (ZEP-43) не ходит в сеть
+os.environ.setdefault("MLFLOW_DISABLE_AGENT_HINT", "1")  # и не шумит подсказками в логах прогонов

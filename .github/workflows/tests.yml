@@ -45,6 +45,13 @@ jobs:
           name: physics2d_demo
           path: results/physics2d_demo.png
 
+  # Saltic (ZEP-48): компилятор закреплённой версии, сборка и запуск hello.
+  saltic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: tools/saltic/smoke.sh
+
   # Тяжёлое: вехи на 3 отложенных сидах + SB3-бейзлайны.
   # Запуск вручную (Actions → tests → Run workflow) или меткой heavy на PR.
   heavy:

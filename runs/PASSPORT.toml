@@ -1,3 +1,3 @@
 # Паспорт пакета: tools/archcheck.py сверяет его с кодом и со слоями .importlinter.
-role = "Прогоны: единственная точка входа экспериментов (stage1, ultrasound, v4, confirm), конфиг (сид, доза сна, стадия, git hash), чекпоинты, журнал CSV, сводки в results/."
+role = "Прогоны: единственная точка входа экспериментов (stage1, ultrasound, v4, confirm), конфиг (сид, доза сна, стадия, git hash), чекпоинты, журнал CSV, трекинг в MLflow (OUT/mlflow.db, ZEP-43), сводки в results/."
 depends_on = ["baselines", "milestones", "prereg", "trunk", "ultrasound", "worlds"]

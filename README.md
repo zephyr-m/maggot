@@ -49,6 +49,7 @@ python -m runs.run runs/v4.json           # воспроизвести ночн�
 python -m runs.run runs/sb3.json          # PPO/A2C/random в утробе, IQM по rliable
 python -m pytest -m "not slow"            # ~15 с
 python -m pytest -m slow                  # вехи на 3 отложенных сидах + PPO
+mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прогоны runs.run: коммит, сиды, метрики, картинки УЗИ
 ```
 
 Подтверждение пререгистрации (`confirm`) идёт тем же `runs.run` и открывает запечатанные сиды только с `--unseal`. Видеокарта не нужна.
@@ -63,6 +64,7 @@ python -m pytest -m slow                  # вехи на 3 отложенных
 
 - `pytest`: быстрые тесты на каждый push (обязательная проверка для main).
 - `lint`: Ruff строго, «один путь» и один форматтер `ruff format`; слои (import-linter); Saltic-архитектура (`tools/archcheck.py`: модуль ≤ 512 строк, узел ≤ 8 детей, `PASSPORT.toml` у каждого пакета, карта §18 совпадает с кодом); копии (pylint duplicate-code); мёртвый код (vulture).
+- `saltic`: компилятор Saltic закреплённой версии, сборка и запуск hello (`tools/install_saltic.sh`, заметки для агентов — [CLAUDE.md](CLAUDE.md)).
 - `heavy` (метка на PR или вручную): вехи на 3 сидах, стадия 1 при дозах сна 1 и ½, v4, SB3, УЗИ.
 - Любое исключение в линтерах — только со ссылкой на задачу ZEP-NN, закрыл задачу — убери исключение.
 
