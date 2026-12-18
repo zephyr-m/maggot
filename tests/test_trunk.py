@@ -1,16 +1,19 @@
-"""Ствол (задача 1.C, ZEP-8) на вехах стадии 1.
+"""Ствол (задача 1.C, ZEP-8) и первая голова (1.E, ZEP-13) на вехах стадии 1.
 
-Быстрые тесты: элемент различения, поток «где», протокол, вехи 1.1–1.3 на одном отложенном сиде.
-Медленные: полный вердикт вех 1.1–1.3 по 3 отложенным сидам.
+Быстрые тесты: элемент различения, поток «где», протокол, вехи 1.1–1.4 на одном отложенном сиде.
+Медленные: полный вердикт вех 1.1–1.4 по 3 отложенным сидам.
 """
 import copy
 
 import numpy as np
 import pytest
 
-from milestones import m1_1_habituation as m11, m1_2_bateson as m12, m1_3_violation as m13, suite
+from milestones import (m1_1_habituation as m11, m1_2_bateson as m12, m1_3_violation as m13,
+                        m1_4_calibration as m14, suite)
+from milestones.metrics import auc
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk import DiffElement, Trunk, womb
+from trunk.head import ConfidenceHead, calibration_inputs, scenes
 from trunk.where import where_code
 
 SEED = HELDOUT_SEEDS[0]
@@ -87,6 +90,32 @@ def test_1_2_trunk_passes_what_stream_fails():
         def embed(self, clip):
             return self.t.embed(clip, stream="what")
     assert not m12.check(What, SEED, n_pairs=80).passed
+
+
+def calibration(seed, small=False):
+    t = trained(seed)
+    if small:
+        kw = dict(n_env=40, n_events=80, n_drift=40)
+        fit_clips, test_clips = womb.womb_clips(seed + 100, **kw), womb.womb_clips(seed + 200, **kw)
+    else:
+        fit_clips, test_clips = scenes(seed)
+    head = ConfidenceHead().fit(t, fit_clips)
+    p, logits, err = calibration_inputs(t, head, test_clips)
+    return m14.check(p, logits, err, seed, tau=head.tau), p, logits, err < head.tau
+
+
+def test_1_4_head_calibrated_and_sharp():
+    r, p, logits, good = calibration(SEED, small=True)
+    assert r.passed, r
+    # ECE не видит остроты: константа 0,5 тоже калибрована. Голова должна различать сцены
+    # лучше сырого сигнала «ошибка как в прошлый раз».
+    assert auc(p, good) > max(0.9, auc(logits, good))
+
+
+@pytest.mark.slow
+def test_1_4_on_heldout_seeds():
+    r = suite.run(lambda seed: calibration(seed)[0])
+    assert r.passed, (str(r), r.details["per_criterion"])
 
 
 @pytest.mark.slow
