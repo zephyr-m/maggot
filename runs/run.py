@@ -42,7 +42,7 @@ def run_stage1(cfg, ck, log_path):
         sleep,
     )
     from milestones.seeds import aggregate
-    from trunk import Trunk
+    from trunk.gestation import born
     from trunk.head import ConfidenceHead, calibration_inputs, head_clips
     from trunk.sleep import SleepingTrunk
     from worlds import womb
@@ -55,7 +55,7 @@ def run_stage1(cfg, ck, log_path):
     per = {}
     for seed in _seeds(cfg):
         kw = {"channels": tuple(cfg.params["channels"])} if "channels" in cfg.params else {}
-        trunk = ck.blob(f"trunk/{seed}", lambda: Trunk(seed).fit(womb.womb_clips(seed, **kw)))
+        trunk = ck.blob(f"trunk/{seed}", lambda: born(seed, womb.womb_clips(seed, **kw)))
         mk = lambda s: copy.deepcopy(trunk)  # noqa: E731
         units = {
             "1.1": lambda: m11.check(mk, seed),
