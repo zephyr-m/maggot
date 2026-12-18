@@ -1,0 +1,72 @@
+"""УЗИ утробы (ZEP-26): срезы по неделям срока только читают ствол и видят рост.
+
+Быстрые: доза по неделям, срез не меняет веса, зонд работает, рост ожидания и удивления
+на малой утробе одного сида. Медленный: те же выводы на 3 отложенных сидах и полной утробе.
+"""
+import copy
+
+import numpy as np
+import pytest
+
+from milestones.thresholds import HELDOUT_SEEDS
+from trunk import Trunk, womb
+from ultrasound import WEEKS, grow, scan
+from ultrasound.probes import ridge_probe
+from ultrasound.scan import BIRTH, dose, fingerprint, scan_sets
+
+SEED = HELDOUT_SEEDS[0]
+
+
+def small_womb(seed):
+    return womb.womb_clips(seed, n_env=40, n_events=60, n_drift=30, n_waves=30)
+
+
+def test_dose_grows_with_weeks_to_full_womb():
+    d = [dose(w) for w in WEEKS]
+    assert d[0] == (0, 0) and WEEKS[0] == 0 and WEEKS[-1] == BIRTH
+    assert d[-1] == (30, 60)
+    assert all(a <= b for a, b in zip(d, d[1:]))
+
+
+def test_week0_is_conception_untrained_trunk():
+    (w, t), = grow(SEED, small_womb(SEED), weeks=(0,))
+    assert w == 0 and fingerprint(t) == fingerprint(Trunk(SEED))
+
+
+def test_ridge_probe_reads_linear_signal_and_not_noise():
+    rng = np.random.default_rng(0)
+    y = np.repeat(np.arange(4), 50)
+    X = rng.normal(size=(200, 20))
+    assert ridge_probe(X, y, 4) < 0.45                        # шум ≈ шанс 0,25
+    X[np.arange(200), y] += 3                                # у каждого класса своя ось
+    assert ridge_probe(X, y, 4) > 0.9
+
+
+def test_scan_is_read_only_and_sees_growth():
+    sets = scan_sets(SEED, n_per_class=12, n_heldout=10, n_voe=9)
+    scans = {}
+    for w, t in grow(SEED, small_womb(SEED), weeks=(0, BIRTH)):
+        before = copy.deepcopy(t)
+        fp = fingerprint(t)
+        scans[w] = scan(t, sets)
+        assert fingerprint(t) == fp, "УЗИ поменяло веса ствола"
+        assert len(t.fast.K) == len(before.fast.K) == 0
+        assert set(scans[w]["probes"]) == {"что", "физика", "предвидение"}
+        assert all(0 <= v <= 1 for v in scans[w]["probes"].values())
+    assert scans[BIRTH]["pred_err"] < 0.5 * scans[0]["pred_err"]
+    assert scans[BIRTH]["surprise"] > 2 * scans[0]["surprise"]
+
+
+@pytest.mark.slow
+def test_ultrasound_three_seeds_full_womb():
+    """Полная утроба, 3 отложенных сида: на каждом сиде к рождению ствол ожидает кадр лучше,
+    сильнее удивлён невозможному и лучше предвидит, куда уплывёт пятно (в среднем на 0,1+)."""
+    gain = []
+    for seed in HELDOUT_SEEDS:
+        sets = scan_sets(seed)
+        s = {w: scan(t, sets) for w, t in grow(seed, womb.womb_clips(seed), weeks=(0, BIRTH))}
+        assert s[BIRTH]["pred_err"] < 0.3 * s[0]["pred_err"]
+        assert s[BIRTH]["surprise"] > 5 * s[0]["surprise"]
+        gain.append(s[BIRTH]["probes"]["предвидение"] - s[0]["probes"]["предвидение"])
+        assert gain[-1] > 0
+    assert np.mean(gain) > 0.1
