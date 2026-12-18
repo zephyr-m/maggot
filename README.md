@@ -22,6 +22,7 @@ worlds/physics2d.py      утроба: 2D-мир с физикой (Pymunk)
 worlds/womb_env.py       утроба как Gymnasium-среда Womb-v0 (state или кадр 16×16)
 milestones/              тесты вех 1.1–1.5 и С1–С4: пороги (thresholds.py), стимулы, вердикт по сидам
 baselines/               соперники вех, игрушечные эталоны, SB3-бейзлайны в утробе
+prereg/                  пререгистрация гипотез H1–H5 (шаблон OSF), запечатанные сиды 2001–2010
 tests/                   pytest: мир, среда, метрики, вехи
 results/                 png и json по каждой версии
 docs/lab_journal.html    лабораторный журнал (HTML-отчёт по всем экспериментам)
