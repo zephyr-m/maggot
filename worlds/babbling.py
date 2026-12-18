@@ -1,0 +1,86 @@
+"""Моторный лепет плода (motor babbling) и эфферентная копия (ZEP-21, спека §12).
+
+Плод шевелится без цели: спонтанные «общие движения» идут вспышками с паузами
+(de Vries, Visser & Prechtl 1982; Prechtl 1990).
+Мозг при этом получает копию собственной команды (эфферентную копию,
+von Holst & Mittelstaedt 1950; Sperry 1950) и сверяет её с ощущением.
+
+Здесь лепет = случайные вспышки готовых примитивов Womb-v0
+(0 стоять, 1 влево, 2 вправо, 3 толчок вверх), никакой политики и награды:
+  * пауза: несколько шагов «стоять»;
+  * вспышка: случайный примитив держится несколько шагов подряд.
+Выбора действия до рождения нет (спека §5): лепет только кормит канал
+«команда → ощущение».
+
+Канал эфферентной копии на шаг t:
+  command[t]  — one-hot отданной команды (копия, 4);
+  sensed[t]   — проприоцепция: смещение агента dx, dy (в долях мира) и опора;
+  frames[t]   — кадр 16×16 «через живот», как в Womb-v0 obs_mode="pixels".
+"""
+import gymnasium as gym
+import numpy as np
+
+import worlds.womb_env  # noqa: F401  регистрирует Womb-v0
+from worlds.physics2d import ACTIONS, W, H
+
+N_ACTIONS = len(ACTIONS)
+
+
+def babble_actions(rng, n_steps, rest=(2, 8), burst=(2, 6)):
+    """Последовательность команд: пауза из «стоять», затем вспышка одного примитива."""
+    out = []
+    while len(out) < n_steps:
+        out += [0] * int(rng.integers(*rest))
+        out += [int(rng.integers(1, N_ACTIONS))] * int(rng.integers(*burst))
+    return np.asarray(out[:n_steps], dtype=np.int64)
+
+
+def babble(rng, n_steps, n_objects=3, noise=0.02):
+    """Один эпизод лепета в Womb-v0. Возвращает dict(command, sensed, frames, actions)."""
+    env = gym.make("Womb-v0", obs_mode="pixels", n_objects=n_objects, noise=noise,
+                   max_steps=n_steps + 1)
+    frame, _ = env.reset(seed=int(rng.integers(2**31)))
+    world = env.unwrapped.world
+    actions = babble_actions(rng, n_steps)
+    sensed = np.empty((n_steps, 3), np.float32)
+    frames = np.empty((n_steps,) + frame.shape, np.float32)
+    for t, a in enumerate(actions):
+        x0, y0 = world.agent.position
+        frames[t], *_ = env.step(int(a))
+        x1, y1 = world.agent.position
+        sensed[t] = ((x1 - x0) / W, (y1 - y0) / H, float(world.on_ground()))
+    env.close()
+    return {"actions": actions, "command": np.eye(N_ACTIONS, dtype=np.float32)[actions],
+            "sensed": sensed, "frames": frames}
+
+
+def efference_clips(rng, n, length=16, n_objects=3):
+    """n клипов канала эфферентной копии (каждый — отдельный эпизод лепета)."""
+    return [babble(rng, length, n_objects) for _ in range(n)]
+
+
+class EfferenceComparator:
+    """Сверка команды с ощущением: прямая модель (своя линейная на каждую команду, ridge)
+    (копия команды[t], ощущение[t-1]) → ожидаемое ощущение[t] (реафферентация).
+    Прошлое ощущение нужно: тело по инерции едет и после «стоять», а у стены стоит.
+    Ошибка = ощущение минус ожидание. Малая: «это сделал я»;
+    большая: внешнее событие (толкнули, упал предмет)."""
+
+    @staticmethod
+    def _x(command, sensed):
+        prev = np.vstack([np.zeros((1, sensed.shape[1]), np.float32), sensed[:-1]])
+        prev = np.hstack([prev, np.ones((len(prev), 1), np.float32)])
+        return (command[:, :, None] * prev[:, None, :]).reshape(len(command), -1)  # своя модель на команду
+
+    def fit(self, command, sensed, ridge=1e-6):
+        X = self._x(command, sensed)
+        self.Wt = np.linalg.solve(X.T @ X + ridge * np.eye(X.shape[1]), X.T @ sensed)
+        return self
+
+    def predict(self, command, sensed):
+        """Ожидаемое ощущение[t] по команде[t] и ощущению[t-1]."""
+        return self._x(command, sensed) @ self.Wt
+
+    def mismatch(self, command, sensed):
+        """Ошибка сверки на шаг: норма (ощущение − ожидание) по dx, dy."""
+        return np.linalg.norm((sensed - self.predict(command, sensed))[:, :2], axis=1)
