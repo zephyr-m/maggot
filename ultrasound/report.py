@@ -19,7 +19,7 @@ LABELS = ("среда Womb-v0", "события", "дрейф", "волны")  #
 
 
 MIND = ("habituation", "dishabituation", "span", "hold", "hold_possible", "heart_skill")  # ZEP-45
-REFLEX = ("foreign", "reflex_order", "reflex", "hurt")  # спинной мозг глазами ствола, ZEP-44
+REFLEX = ("foreign", "reflex_order", "reflex", "hurt", "lat_hurt", "lat_dialog_nest")  # ZEP-44, ZEP-56
 
 
 def signals(r):
@@ -38,6 +38,8 @@ def signals(r):
         "reflex_order": r["reflex"]["order"],
         "reflex": r["reflex"]["reflex"],
         "hurt": r["reflex"]["hurt"],
+        "lat_hurt": r["reflex"]["lat_hurt"],  # тактов рефлекс → «больно» (ZEP-56)
+        "lat_dialog_nest": r["reflex"]["lat_dialog_nest"],  # рефлекс → гнездо диалога в spine/
     }
 
 
@@ -86,8 +88,8 @@ def plot(summ, pics, path):
             "font.size": 9,
         }
     )
-    fig = plt.figure(figsize=(13, 13.5), facecolor=BG)
-    gs = fig.add_gridspec(4, 4, height_ratios=[1, 1, 1.1, 1.1], hspace=0.4, wspace=0.25)
+    fig = plt.figure(figsize=(13, 17), facecolor=BG)
+    gs = fig.add_gridspec(5, 4, height_ratios=[1, 1, 1.1, 1.1, 1.1], hspace=0.4, wspace=0.25)
     for i, w in enumerate(SHOW):
         ax = fig.add_subplot(gs[0, i])
         _fan(ax, mosaic(pics[w]["atoms"]))
@@ -175,6 +177,29 @@ def plot(summ, pics, path):
     ax = fig.axes[-2]
     span = np.mean(summ[str(BIRTH)]["span"])
     ax.text(0.02, 0.5, f"объём {span:.1f} слота из 3", transform=ax.transAxes, color=INK2, fontsize=8)
+    line_panel(
+        fig.add_subplot(gs[4, :2]),
+        ["foreign"],
+        "Спинной мозг: толчок для ствола «не я» ↑",
+        "log10 ошибки ощущений: толчок / своё",
+        [SERIES[0]],
+    )
+    line_panel(
+        fig.add_subplot(gs[4, 2]),
+        ["reflex_order"],
+        "Рефлекс < «больно» < диалог",
+        "доля толчков",
+        [SERIES[2]],
+    )
+    fig.axes[-1].set_ylim(-0.05, 1.05)
+    line_panel(
+        fig.add_subplot(gs[4, 3]),
+        ["lat_hurt", "lat_dialog_nest"],
+        "Рефлекс → «больно» → диалог",
+        "тактов после рефлекса",
+        SERIES[1:3],
+    )
+    fig.axes[-1].set_ylim(0, 3)
     fig.text(
         0.01,
         0.985,
