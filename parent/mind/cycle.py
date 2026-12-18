@@ -61,6 +61,7 @@ class Cycle:
         self.salience = Salience(parent.seeking.tau)
         self.workspace = Workspace() if workspace is None else workspace
         self.errs, self.n = [], 0  # n — тактов прожито: время рождения правил
+        self.journal, self._last = [], {}  # журнал слотов фокуса и цели: (такт, слот, что, чьё)
 
     def reset(self):
         """Новый клип: контекст родительской метакогниции и ошибки сброшены; рабочая память и статистика
@@ -87,30 +88,45 @@ class Cycle:
         err = t.step(frame, body, felt)  # 1. восприятие (+ ценность в родительской метакогниции)
         self.errs.append(err)
         self.n += 1
-        signals = None
+        signals = decision = None
+        felt_now = dict(zip(FELT, t.felts[-1].tolist(), strict=True))
         if full:  # 2. оценка
             value = t.values[-1]
             signals = {**value, **self.salience.observe(err, p, value["value"]), **said, "confidence": p}
+            signals["region"], signals["felt"] = t.region, felt_now
             if self.book is not None:
                 signals["rule_hits"] = meet(self.book, *pending, t.rs[-1] - r_t, t.region, self.n)
                 if rule is not None:
                     signals["rule"] = {"index": rule[2], "author": self.book.rules[rule[2]].author}
-            if hasattr(self.heads, "after"):  # порт «после кадра»: исход для голов
-                self.heads.after(signals)
+            if hasattr(self.heads, "after"):  # порт «после кадра»: исход для голов, решение сознания
+                decision = self.heads.after(signals)
         surprise = None if signals is None else signals["surprise"]
         seen = {"r": t.rs[-1].copy(), "region": t.region, "surprise": surprise, "confidence": p}
         seen["rule"] = None if rule is None else {"index": rule[2], "weight": rule[1]}
-        seen["felt"] = dict(zip(FELT, t.felts[-1].tolist(), strict=True))
+        seen["felt"] = felt_now
         ws.offer("situation", seen, math.inf, "parent")  # 3. запись: восприятие всегда новое
         if signals is not None:
-            if signals["admit"]:
+            if decision is not None:  # ведёт сознание (ZEP-17): его решение и есть фокус
+                if decision["focus"] is not None:
+                    ws.offer("focus", *decision["focus"], "consciousness")
+            elif signals["admit"]:  # сознания ещё нет: фокус по потенциалу внимания
                 ws.offer("focus", t.region, signals["potential"], "salience")
             goal = t.seeking.interest()
             if goal is not None and t.seeking.lp[goal] > 0:
                 ws.offer("goal", goal, t.seeking.lp[goal], "seeking")
         out = ws.broadcast()
+        self._log(out)
         ws.tick()
         return out, signals
+
+    def _log(self, out):
+        """Журнал слотов: кто и что положил в фокус и цель, когда победитель сменился."""
+        for slot in ("focus", "goal"):
+            got = out[slot]
+            now = None if got is None else (got.content, got.source)
+            if now != self._last.get(slot):
+                self.journal.append((self.n, slot, *(now or (None, None))))
+                self._last[slot] = now
 
     def region_of(self, clip):
         """Игра клипа: выбор игры по ситуации клипа (родительская метакогниция только смотрит), иначе источник."""

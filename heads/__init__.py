@@ -1,5 +1,6 @@
 """Головы Опарыша (ZEP-17): метакогниция (meta.py), места под три головы (nest.py),
-почкование Net2Net на 36 нед (bud.py), подсознание (subconscious.py).
+почкование Net2Net на 36 нед (bud.py), подсознание (subconscious.py),
+сознание (consciousness.py).
 
 Головы стоят над родительской метакогницией (parent/) и входят в её такт через порт
 «до кадра» и «после кадра»: такт зовёт before(parent, command, errs) и after(signals)

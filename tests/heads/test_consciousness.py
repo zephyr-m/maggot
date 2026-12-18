@@ -1,0 +1,72 @@
+"""Сознание (ZEP-65): ведёт фокус поверх внимания, пометка «больно» на t0+2, быстрый слой, журнал слотов."""
+
+import numpy as np
+from week36 import SEED, grown
+
+from heads.bud import bud
+from heads.consciousness import PAIN
+from heads.nest import Nest
+from parent.mind import Cycle
+from spine.reflex import fetal_arc
+from worlds.prenatal import womb
+
+
+def _led():
+    parent, _, meta, _, test = grown()
+    return parent, bud(Nest(parent, meta), parent), test
+
+
+def test_pain_mark_after_reflex_only_on_push():
+    """Толчок: t0 — рефлекс, t0+1 — «больно», t0+2 — пометка сознания в фокусе; раньше её нет.
+    Без толчка пометки нет. Рефлекс сознание не запускает: дуга уже прожита в теле."""
+    parent, nest, _ = _led()
+    pushed = womb.womb_env_clips(np.random.default_rng(7), 6, loop=fetal_arc(SEED), push_rate=1.0)
+    pushed = [c for c in pushed if c.felt[:, 0].any()]
+    calm = womb.womb_env_clips(np.random.default_rng(8), 4, loop=fetal_arc(SEED), push_rate=0.0)
+    assert len(pushed) >= 3
+    for c in pushed:
+        t0 = int(np.flatnonzero(c.felt[:, 0])[0])
+        with parent.frozen():
+            out = Cycle(parent, nest).live(c)
+            assert np.array_equal(parent.felts, c.felt)  # тело то же: рефлекс не от сознания
+        marks = [k for k, (seen, _) in enumerate(out) if seen["focus"] and seen["focus"].content == PAIN]
+        assert marks and marks[0] == t0 + 2
+    for c in calm:
+        with parent.frozen():
+            out = Cycle(parent, nest).live(c)
+        assert all(not (seen["focus"] and seen["focus"].content == PAIN) for seen, _ in out)
+
+
+def test_consciousness_leads_focus_like_attention():
+    """Г4: где внимание пускает кадр в фокус, сознание ставит тот же регион; пишет фокус оно."""
+    parent, nest, test = _led()
+    with parent.frozen():
+        led = Cycle(parent, nest).live(test[0])
+    with parent.frozen():
+        alone = Cycle(parent).live(test[0])
+    focus = [(s["focus"].content, s["focus"].source) if s["focus"] else None for s, _ in led]
+    ref = [s["focus"].content if s["focus"] else None for s, _ in alone]
+    assert [f and f[0] for f in focus] == ref
+    assert {f[1] for f in focus if f} <= {"consciousness"} and any(focus)
+
+
+def test_fast_layer_learns_by_day():
+    """Сознание — быстрый темп: его веса меняются днём (подсознание днём не учится)."""
+    parent, nest, test = _led()
+    w = nest.places["consciousness"].bud.w.copy()
+    sub = nest.places["subconscious"].bud.w.copy()
+    with parent.frozen():
+        Cycle(parent, nest).live(test[0])
+    assert not np.array_equal(nest.places["consciousness"].bud.w, w)
+    assert np.array_equal(nest.places["subconscious"].bud.w, sub)
+
+
+def test_slot_journal_records_changes():
+    parent, nest, test = _led()
+    with parent.frozen():
+        cyc = Cycle(parent, nest)
+        cyc.live(test[0])
+    assert cyc.journal and all(slot in ("focus", "goal") for _, slot, *_ in cyc.journal)
+    ticks = [n for n, *_ in cyc.journal]
+    assert ticks == sorted(ticks)
+    assert any(src == "consciousness" for *_, src in cyc.journal)

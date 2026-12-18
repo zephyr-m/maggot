@@ -51,11 +51,14 @@ class Nest:
         return {"confidence": p, "places": {name: place(x)[0] for name, place in self.places.items()}}
 
     def after(self, signals):
-        """Порт такта «после кадра»: правило, которое ждало кадр, сбылось или нет — в пачку дня."""
+        """Порт такта «после кадра»: правило, которое ждало кадр, сбылось или нет — в пачку дня
+        подсознания; сознание решает фокус. Отдаёт решение сознания или None: сознания ещё нет,
+        фокус решает потенциал внимания."""
         rule = signals.get("rule")
-        sub = self.places["subconscious"]
+        sub, lead = self.places["subconscious"], self.places["consciousness"]
         if rule is not None and hasattr(sub, "observe"):
             sub.observe(self.x, rule["author"], rule["index"], signals["rule_hits"] == 0)
+        return lead.lead(self.x, signals) if hasattr(lead, "lead") else None
 
     def sleep(self):
         """Ночь: подсознание учится на пачке дня. Выводы — мембрана, только для чтения."""
