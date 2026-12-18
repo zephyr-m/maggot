@@ -136,5 +136,89 @@
     "worst_ok": true
    }
   }
+ },
+ "S1": {
+  "passed": true,
+  "metrics": {
+   "gain_pp": [
+    5.11904761904762,
+    7.3809523809523725,
+    9.404761904761898
+   ]
+  },
+  "per_criterion": {
+   "gain_pp": {
+    "mean": 7.301587301587297,
+    "worst": 5.11904761904762,
+    "mean_ok": true,
+    "worst_ok": true
+   },
+   "gain_pp:mean-std": 5.157628149326968
+  }
+ },
+ "S2": {
+  "passed": true,
+  "metrics": {
+   "plateau_pp": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "dose0_gap_pp": [
+    5.11904761904762,
+    7.3809523809523725,
+    9.404761904761898
+   ]
+  },
+  "per_criterion": {
+   "plateau_pp": {
+    "mean": 0.0,
+    "worst": 0.0,
+    "mean_ok": true,
+    "worst_ok": true
+   },
+   "dose0_gap_pp": {
+    "mean": 7.301587301587297,
+    "worst": 5.11904761904762,
+    "mean_ok": true,
+    "worst_ok": true
+   }
+  }
+ },
+ "S3": {
+  "passed": true,
+  "metrics": {
+   "pressure_after_pp": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "per_criterion": {
+   "pressure_after_pp": {
+    "mean": 0.0,
+    "worst": 0.0,
+    "mean_ok": true,
+    "worst_ok": true
+   }
+  }
+ },
+ "S4": {
+  "passed": true,
+  "metrics": {
+   "wake_drop_pp": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "per_criterion": {
+   "wake_drop_pp": {
+    "mean": 0.0,
+    "worst": 0.0,
+    "mean_ok": true,
+    "worst_ok": true
+   }
+  }
  }
 }
