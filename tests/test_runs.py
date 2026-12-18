@@ -5,9 +5,10 @@ import os
 from dataclasses import replace
 from pathlib import Path
 
+import mlflow
 import pytest
 
-from runs import confirm, journal, run
+from runs import confirm, journal, run, tracking
 from runs.checkpoint import Checkpoint
 from runs.config import EXPERIMENTS, ConfigError, load
 
@@ -94,3 +95,68 @@ def test_results_rebuilt_by_runs(tmp_path, config, result):
     assert run.main([str(cfg_path), "--out", str(tmp_path / "out")]) == 0
     got = json.loads((tmp_path / f"{result}.json").read_text())
     assert got == json.loads((root / "results" / f"{result}.json").read_text())
+
+
+# ---------- MLflow (ZEP-43) ----------
+
+
+def _mlflow_run(out):
+    client = mlflow.MlflowClient(tracking_uri=tracking.uri(out))
+    (r,) = client.search_runs([e.experiment_id for e in client.search_experiments()])
+    return client, r
+
+
+def test_tracking_logs_commit_seeds_metrics_artifacts(tmp_path):
+    cfg = load(dict(BASE, seed=[1001, 1002], params={"results": "x.json", "n_per_class": 7}))
+    res = tmp_path / "ultrasound.png"
+    res.write_bytes(b"png")
+    with tracking.track(cfg, tmp_path):
+        for seed in (1001, 1002):
+            journal.append(
+                str(tmp_path / "j.csv"), cfg, seed, "1.1 habituation", {"drop_pp": seed - 1000.0}, True
+            )
+        journal.append(
+            str(tmp_path / "j.csv"), cfg, 1001, "H3 1.3: 3 канала − 1", {"acc": {"a": 0.5}, "s": "x"}, None
+        )
+        tracking.artifact(res)
+        tracking.verdicts({"1.1": True})
+    client, r = _mlflow_run(tmp_path)
+    assert r.info.status == "FINISHED" and r.info.run_name == "t"
+    assert r.data.tags["mlflow.source.git.commit"] == "abc"
+    assert r.data.params["seeds"] == "1001,1002" and r.data.params["params/n_per_class"] == "7.0"
+    hist = client.get_metric_history(r.info.run_id, "1.1 habituation/drop_pp")
+    assert sorted((m.step, m.value) for m in hist) == [(1001, 1.0), (1002, 2.0)]
+    assert r.data.metrics["1.1 habituation/passed"] == 1.0 and r.data.metrics["verdict/1.1"] == 1.0
+    assert "H3 1.3: 3 канала _ 1/acc/a" in r.data.metrics
+    arts = {a.path for a in client.list_artifacts(r.info.run_id)}
+    assert {"config.json", "journal.csv", "results"} <= arts
+    assert [a.path for a in client.list_artifacts(r.info.run_id, "results")] == ["results/ultrasound.png"]
+    assert (tmp_path / "j.csv").exists()  # CSV пишется как раньше
+
+
+def test_tracking_failed_run_and_switch_off(tmp_path, monkeypatch):
+    cfg = load(BASE)
+    with pytest.raises(RuntimeError), tracking.track(cfg, tmp_path / "a"):
+        raise RuntimeError("обрыв")
+    assert _mlflow_run(tmp_path / "a")[1].info.status == "FAILED"
+    monkeypatch.setenv(tracking.SWITCH, "0")
+    with tracking.track(cfg, tmp_path / "b"):
+        journal.append(str(tmp_path / "b" / "j.csv"), cfg, 1001, "1.1", {"x": 1.0}, True)
+    assert not (tmp_path / "b" / "mlflow.db").exists() and (tmp_path / "b" / "j.csv").exists()
+
+
+def test_run_main_tracks_whole_run(tmp_path, monkeypatch):
+    """runs.run открывает run на весь прогон: строки журнала, вердикты, чекпоинт."""
+
+    def fake(cfg, ck, log_path):
+        journal.append(log_path, cfg, 1001, "1.1", {"x": 1.0}, True)
+        ck.finish("1001/1.1", 1)
+        return {"1.1": True}
+
+    monkeypatch.setitem(run.EXPERIMENTS, "stage1", fake)
+    cfg_path = tmp_path / "cfg.json"
+    cfg_path.write_text(json.dumps(BASE))
+    assert run.main([str(cfg_path), "--out", str(tmp_path / "out")]) == 0
+    client, r = _mlflow_run(tmp_path / "out")
+    assert r.data.metrics["1.1/x"] == 1.0 and r.data.tags["passed"] == "True"
+    assert [a.path for a in client.list_artifacts(r.info.run_id, "checkpoint")] == ["checkpoint/t.ckpt"]

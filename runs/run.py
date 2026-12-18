@@ -1,6 +1,6 @@
 """Единственная точка входа экспериментов (ZEP-38): python -m runs.run CONFIG [--out DIR] [--unseal].
 
-Пишет: OUT/journal.csv (журнал), OUT/<name>.ckpt (чекпоинт), печатает вердикты;
+Пишет: OUT/journal.csv (журнал), OUT/<name>.ckpt (чекпоинт), OUT/mlflow.db (MLflow, ZEP-43), печатает вердикты;
 params.results в конфиге — куда положить сводку в results/ (stage1, ultrasound).
 По умолчанию OUT = runs/out (в git не попадает); на Kaggle — /kaggle/working.
 
@@ -14,7 +14,7 @@ import sys
 from functools import partial
 from pathlib import Path
 
-from runs import confirm, scans, stage1, v4
+from runs import confirm, scans, stage1, tracking, v4
 from runs.checkpoint import Checkpoint
 from runs.config import ROOT, load
 
@@ -33,8 +33,11 @@ def main(argv=None):
     fn = EXPERIMENTS[cfg.experiment]
     if cfg.experiment == "confirm":
         fn = partial(fn, allowed=a.unseal)
-    verdicts = fn(cfg, ck, str(Path(a.out) / "journal.csv"))
-    ck.tick(force=True)
+    with tracking.track(cfg, a.out):  # MLflow (ZEP-43): OUT/mlflow.db
+        verdicts = fn(cfg, ck, str(Path(a.out) / "journal.csv"))
+        ck.tick(force=True)
+        tracking.verdicts(verdicts)
+        tracking.artifact(ck.path, "checkpoint")
     return 0 if all(verdicts.values()) else 1
 
 
