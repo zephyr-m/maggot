@@ -23,6 +23,3 @@ _.__new__  # конструктор подкласса ndarray: зовёт Pytho
 run_over_seeds  # ZEP-39: дубль milestones/suite.run, удалить (milestones/seeds.py)
 rep  # ZEP-39: лишняя переменная в тесте (tests/test_seeking.py)
 possible  # ZEP-39: лишняя переменная в тесте (tests/test_seeking.py)
-params  # ZEP-38: RunConfig.params читает только PR 19 (каналы); дальше — все эксперименты runs
-out_dir  # ZEP-38: run._organism не пишет в out_dir, а портит и восстанавливает results/
-lab  # ZEP-38: experiments/ultrasound.py уйдёт в runs

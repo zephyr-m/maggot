@@ -2,12 +2,13 @@
 
 import json
 import os
+from dataclasses import replace
 
 import pytest
 
-from runs import journal
+from runs import confirm, journal, run
 from runs.checkpoint import Checkpoint
-from runs.config import ConfigError, load
+from runs.config import EXPERIMENTS, ConfigError, load
 
 BASE = {"name": "t", "experiment": "stage1", "seed": 1001, "sleep_dose": 1.0, "stage": 1, "git_hash": "abc"}
 
@@ -34,7 +35,7 @@ def test_config_git_hash_auto_and_typos(monkeypatch):
 
 def test_repo_configs_valid():
     root = os.path.join(os.path.dirname(__file__), "..", "runs")
-    for f in ("stage1.json", "stage1_dose05.json", "v4.json"):
+    for f in ("stage1.json", "stage1_dose05.json", "v4.json", "ultrasound.json"):
         assert load(os.path.join(root, f)).git_hash
 
 
@@ -58,3 +59,21 @@ def test_journal(tmp_path):
     rows = journal.read(p)
     assert len(rows) == 2 and rows[0]["git_hash"] == "abc" and rows[1]["seed"] == "1002"
     assert json.loads(rows[0]["metrics"])["drop_pp"] == 99.0
+
+
+def test_every_experiment_has_driver():
+    assert set(run.EXPERIMENTS) == set(EXPERIMENTS)
+    with pytest.raises(ConfigError):
+        load(dict(BASE, experiment="nope"))
+
+
+def test_confirm_stays_sealed():
+    with pytest.raises(ConfigError):
+        load(dict(BASE, experiment="confirm"))  # явные сиды в confirm запрещены
+    cfg = load(dict(BASE, experiment="confirm", seed="sealed", params={"hypothesis": "H3"}))
+    with pytest.raises(confirm.SealedError):
+        confirm.run(cfg, None, None)  # без --unseal
+    with pytest.raises(confirm.SealedError):
+        confirm.run(replace(cfg, git_hash="abc+dirty"), None, None, allowed=True)
+    with pytest.raises(confirm.SealedError):
+        confirm.run(replace(cfg, params={"hypothesis": "H2"}), None, None, allowed=True)

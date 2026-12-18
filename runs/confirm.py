@@ -1,0 +1,85 @@
+"""Эксперимент confirm: подтверждающий прогон гипотезы на запечатанных сидах (пререг §3, §5.3).
+
+Сиды берутся только из prereg/sealed.py, в конфиге их нет (это проверяет test_prereg).
+Прогон открывает их лишь с флагом --unseal и с чистого кода: git hash без «+dirty»
+пишется в журнал (пререг §3.2). Один прогон на гипотезу (§3.5).
+
+Гипотезы, для которых есть данные:
+  H1 — эксперимент stage1 на 10 запечатанных сидах, успех = все 8 вех проходят;
+  H3 — 1.3 у ствола с 3 каналами и с 1 (только волны) на тех же сидах;
+       успех = разность точности выбора ≥ +5 п. п. и нижняя граница 95 % CI > 0.
+H2, H4, H5 ждут своих модулей (почкование, слова) и здесь отказывают.
+"""
+
+import copy
+from dataclasses import replace
+from functools import partial
+
+import numpy as np
+
+from milestones import m1_3_violation as m13
+from prereg.sealed import CONFIRM_SEEDS
+from runs import journal, stage1
+from trunk.gestation import born
+from worlds import womb
+
+H3_MIN_PP = 5.0  # пререг §5.3
+
+
+class SealedError(RuntimeError):
+    pass
+
+
+def unseal(cfg, allowed):
+    """Открыть запечатанные сиды: только с --unseal и с чистого кода."""
+    if not allowed:
+        raise SealedError("подтверждающий прогон: запечатанные сиды открываются только с --unseal")
+    if cfg.git_hash.endswith("+dirty"):
+        raise SealedError("подтверждающий прогон только с закоммиченного кода (пререг §3.2)")
+    return replace(
+        cfg, seed=list(CONFIRM_SEEDS), params={k: v for k, v in cfg.params.items() if k != "results"}
+    )
+
+
+def bootstrap_ci(d, reps=2000, seed=0):
+    """95 % percentile bootstrap интервал среднего."""
+    rng = np.random.default_rng(seed)
+    means = rng.choice(d, (reps, len(d))).mean(1)
+    return float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
+
+
+def _copy(trunk, _seed=None):
+    return copy.deepcopy(trunk)
+
+
+def h3(cfg, ck, log_path):
+    diffs = []
+    for seed in cfg.seed:
+        acc = {}
+        for name, channels in (("3", womb.CHANNELS), ("1", ("waves",))):
+            unit = f"{seed}/H3/{name}"
+            if not ck.done(unit):
+                trunk = born(seed, womb.womb_clips(seed, channels=channels))
+                ck.finish(unit, m13.check(partial(_copy, trunk), seed))
+            acc[name] = ck.result(unit).metrics["pair_acc_pp"]
+        diffs.append(acc["3"] - acc["1"])
+        journal.append(log_path, cfg, seed, "H3 1.3: 3 канала − 1", {"diff_pp": diffs[-1], **acc}, None)
+    lo, hi = bootstrap_ci(np.array(diffs))
+    ok = float(np.mean(diffs)) >= H3_MIN_PP and lo > 0
+    journal.append(
+        log_path, cfg, cfg.seed, "H3", {"mean_diff_pp": float(np.mean(diffs)), "ci95": [lo, hi]}, ok
+    )
+    print(
+        f"H3: разность {np.mean(diffs):+.1f} п. п., 95% CI [{lo:+.1f}, {hi:+.1f}] → {'успех' if ok else 'нет'}"
+    )
+    return {"H3": ok}
+
+
+HYPOTHESES = {"H1": stage1.run, "H3": h3}
+
+
+def run(cfg, ck, log_path, allowed=False):
+    hyp = cfg.params.get("hypothesis")
+    if hyp not in HYPOTHESES:
+        raise SealedError(f"гипотеза {hyp!r}: подтверждающий прогон есть только для {sorted(HYPOTHESES)}")
+    return HYPOTHESES[hyp](unseal(cfg, allowed), ck, log_path)

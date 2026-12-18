@@ -101,7 +101,8 @@ def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150, channels
     rng = np.random.default_rng(10_000 + seed)
     env = womb_env_clips(rng, n_env)
     visual = scenes.voe_possible_clips(rng, n_events) + drift_clips(rng, n_drift) + wave_clips(rng, n_waves)
-    sources = [1] * n_events + [2] * n_drift + [3] * n_waves
+    ev, dr, wv = (SOURCES.index(k) for k in ("events", "drift", "waves"))
+    sources = [ev] * n_events + [dr] * n_drift + [wv] * n_waves
     brng = np.random.default_rng([seed, 21])  # телесный поток: свой генератор
     eff, rhy = "efference" in channels, "rhythm" in channels
     out = []
