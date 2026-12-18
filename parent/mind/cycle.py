@@ -26,8 +26,9 @@ Laird, Lebiere & Rosenbloom 2017: цикл ~50 мс, модули говорят
 τ, голова и SEEKING определены только на кадрах с полным контекстом.
 
 Порт голов (гексагональная схема, ZEP-63): головы живут выше, в heads/, и такт их не
-импортирует. Он зовёт heads.before(parent, command, errs) и берёт из ответа "confidence"
-(p метакогниции или None) и всё остальное кладёт в сигналы такта как есть (места голов).
+импортирует. До кадра он зовёт heads.before(parent, command, errs), берёт из ответа "confidence"
+(p метакогниции или None), а остальное кладёт в сигналы такта (места голов). После оценки,
+если у голов есть after, отдаёт им сигналы такта (правило, которое ждало кадр, и сбылось ли).
 
 Регион — игра, в которой меряется прогресс и живут правила: её называет выбор игры
 (GameChoice, ZEP-28) по ситуации клипа, без него — источник утробы (clip.source).
@@ -92,6 +93,10 @@ class Cycle:
             signals = {**value, **self.salience.observe(err, p, value["value"]), **said, "confidence": p}
             if self.book is not None:
                 signals["rule_hits"] = meet(self.book, *pending, t.rs[-1] - r_t, t.region, self.n)
+                if rule is not None:
+                    signals["rule"] = {"index": rule[2], "author": self.book.rules[rule[2]].author}
+            if hasattr(self.heads, "after"):  # порт «после кадра»: исход для голов
+                self.heads.after(signals)
         surprise = None if signals is None else signals["surprise"]
         seen = {"r": t.rs[-1].copy(), "region": t.region, "surprise": surprise, "confidence": p}
         seen["rule"] = None if rule is None else {"index": rule[2], "weight": rule[1]}
