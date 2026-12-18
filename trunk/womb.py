@@ -1,43 +1,105 @@
-"""Поток «утробы» для обучения ствола (стадия 1, мир 1.A).
+"""Поток «утробы» для обучения ствола (стадия 1, мир 1.A; каналы ZEP-21, спека §12).
 
-Три источника, все кадры 16×16, размыты и с шумом:
-  * Womb-v0 (Gymnasium, obs_mode="pixels") со случайными действиями — приглушённая физика;
+Кадры 16×16, размыты и с шумом, из трёх источников:
+  * Womb-v0 (Gymnasium, obs_mode="pixels"): плод шевелится моторным лепетом
+    (worlds/babbling.py), видна приглушённая физика;
   * возможные события (невозможного в утробе нет);
   * спонтанная активность: волны сетчатки (worlds/waves.py) и медленно плывущие пятна.
+
+Каналы входа (CHANNELS):
+  "waves"     — кадры выше (зрительный поток утробы); есть всегда;
+  "efference" — эфферентная копия: копия команды лепета + проприоцепция (dx, dy, опора);
+  "rhythm"    — сердцебиение матери (worlds/heartbeat.py).
+Телесные каналы идут рядом с кадрами: вектор BODY_DIM на кадр в атрибуте clip.body
+(см. BodyClip). Кадры от набора каналов не зависят (свой генератор), поэтому условия
+«1 канал» и «3 канала» видят одни и те же кадры при равном числе шагов (H3, пререгистрация).
+
+Пропуск канала (modality dropout, Neverova et al. 2016, ModDrop): у доли body_dropout
+клипов телесный вход обнулён. Ствол учится жить и без него: вехи подают только кадры.
 """
-import gymnasium as gym
+import gymnasium as gym  # noqa: F401
 import numpy as np
 
 import worlds.womb_env  # noqa: F401  регистрирует Womb-v0
 from milestones import stimuli
+from worlds.babbling import N_ACTIONS, babble
+from worlds.heartbeat import heartbeat
 from worlds.waves import wave_clips
+
+CHANNELS = ("waves", "efference", "rhythm")
+N_CMD = N_ACTIONS                 # копия команды (one-hot)
+N_SENSE = 4                       # dx, dy, опора, сердце
+BODY_DIM = N_CMD + N_SENSE
+PROPRIO_SCALE = 30.0              # смещение за кадр ~0.017 мира → порядка 0.5
+
+
+class BodyClip(np.ndarray):
+    """Клип кадров (T, 16, 16) с телесным входом .body (T, BODY_DIM).
+
+    Для старого кода это обычный массив кадров; ствол читает .body, если он есть.
+    Строка body[t] = [копия команды, выданной перед кадром t; dx, dy, опора; сердце]."""
+
+    def __new__(cls, frames, body):
+        obj = np.asarray(frames, np.float32).view(cls)
+        obj.body = np.asarray(body, np.float32)
+        return obj
+
+    def __array_finalize__(self, obj):
+        self.body = getattr(obj, "body", None)
+
+
+def body_of(clip):
+    """Телесный вход клипа (T, BODY_DIM); нули, если канала нет."""
+    b = getattr(clip, "body", None)
+    if b is None or len(b) != len(clip):
+        return np.zeros((len(clip), BODY_DIM), np.float32)
+    return b
 
 
 def womb_env_clips(rng, n, length=16, skip=3, n_objects=3):
-    """Клипы из Womb-v0: каждый кадр клипа — через skip шагов среды."""
-    env = gym.make("Womb-v0", obs_mode="pixels", n_objects=n_objects, max_steps=10_000)
-    clips = []
-    obs, _ = env.reset(seed=int(rng.integers(2**31)))
-    for i in range(n):
-        if i % 8 == 0:
-            obs, _ = env.reset(seed=int(rng.integers(2**31)))
-        clip = []
-        for _ in range(length):
-            a = int(rng.integers(4))
-            for _ in range(skip):
-                obs, *_ = env.step(a)
-            clip.append(obs)
-        clips.append(np.stack(clip))
-    env.close()
-    return clips
+    """Клипы из Womb-v0 под моторный лепет: кадр через skip шагов среды.
+    Возвращает [(кадры, копия команды, проприоцепция)]."""
+    out = []
+    for _ in range(n):
+        e = babble(rng, length, n_objects=n_objects, skip=skip)
+        prop = e["sensed"].copy()
+        prop[:, :2] *= PROPRIO_SCALE
+        out.append((e["frames"], e["command"], prop))
+    return out
 
 
 def drift_clips(rng, n, length=16):
     return [stimuli.habituation_clip(rng, n_frames=length) for _ in range(n)]
 
 
-def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150):
-    """Весь опыт утробы для одного сида (сиды утробы не пересекаются с тестовыми стимулами)."""
+def _with_body(frames, cmd, prop, heart, keep):
+    body = np.zeros((len(frames), BODY_DIM), np.float32)
+    if keep:
+        if cmd is not None:
+            body[:, :N_CMD], body[:, N_CMD:N_CMD + 3] = cmd, prop
+        if heart is not None:
+            body[:, -1] = heart
+    return BodyClip(frames, body)
+
+
+def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150,
+               channels=CHANNELS, body_dropout=0.5):
+    """Весь опыт утробы для одного сида (сиды утробы не пересекаются с тестовыми стимулами).
+
+    channels: какие каналы входа подавать (см. CHANNELS); "waves" обязателен.
+    """
+    assert "waves" in channels and set(channels) <= set(CHANNELS), channels
     rng = np.random.default_rng(10_000 + seed)
-    return (womb_env_clips(rng, n_env) + stimuli.voe_possible_clips(rng, n_events)
-            + drift_clips(rng, n_drift) + wave_clips(rng, n_waves))
+    env = womb_env_clips(rng, n_env)
+    visual = (stimuli.voe_possible_clips(rng, n_events) + drift_clips(rng, n_drift)
+              + wave_clips(rng, n_waves))
+    brng = np.random.default_rng([seed, 21])       # телесный поток: свой генератор
+    eff, rhy = "efference" in channels, "rhythm" in channels
+    out = []
+    for f, c, p in env:
+        keep = brng.random() >= body_dropout
+        out.append(_with_body(f, c if eff else None, p, heartbeat(brng, len(f)) if rhy else None, keep))
+    for f in visual:
+        keep = brng.random() >= body_dropout
+        out.append(_with_body(f, None, None, heartbeat(brng, len(f)) if rhy else None, keep))
+    return out
