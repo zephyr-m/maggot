@@ -81,10 +81,10 @@ def test_places_of_heads_block_the_count():
 
 
 def test_current_results_file():
-    # Сейчас пройдены 1.1–1.4 и С1–С4, 1.5 ждёт почкования (1.G).
+    # Сейчас пройдены 1.0–1.5 и С1–С4 (почкование, ZEP-66): лестница стадии 1 пройдена.
     out = main([str(ROOT / "results" / "parent_stage1.json")])
-    assert out["gestation_weeks"] == 34 and out["mental_months"] == 20
-    assert out["mental"]["next"]["missing"] == ["1.5"]
+    assert out["gestation_weeks"] == 36 and out["mental_months"] == 24
+    assert out["mental"]["next"] is None
 
 
 def test_birth_week_is_the_same_as_gestation():

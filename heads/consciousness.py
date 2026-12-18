@@ -22,7 +22,7 @@ PAIN = "больно"  # пометка сознания в фокусе
 class Consciousness:
     """Место 3 после почкования: bud — почка метакогниции (heads.bud.Bud)."""
 
-    def __init__(self, bud, lr=0.05):
+    def __init__(self, bud, lr=1.0):
         self.bud, self.lr = bud, lr
 
     def __call__(self, x):

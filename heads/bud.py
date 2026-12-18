@@ -36,15 +36,16 @@ class Bud:
         h = self.hidden(x)
         return float(_sigmoid(h @ self.w + self.b)), h
 
-    def learn(self, X, y, steps=50, lr=0.1, l2=1e-3):
-        """Своя задача: логистическая потеря по всей пачке, учатся скрытый слой и выход."""
+    def learn(self, X, y, steps=50, lr=0.1, l2=0.1):
+        """Своя задача: логистическая потеря по всей пачке, учатся скрытый слой и выход.
+        l2 — прунинг (гипотеза Г9 питча): неиспользуемые связи скрытого слоя усыхают к нулю."""
         Z = (np.asarray(X, float) - self.mu) / self.sd
         y = np.asarray(y, float)
         for _ in range(steps):
             H = Z @ self.W1
             g = (_sigmoid(H @ self.w + self.b) - y) / len(y)
             gw, gb = H.T @ g + l2 * self.w, g.sum()
-            gW1 = Z.T @ np.outer(g, self.w) + l2 * (self.W1 - np.eye(len(self.W1)))
+            gW1 = Z.T @ np.outer(g, self.w) + l2 * self.W1
             self.w, self.b, self.W1 = self.w - lr * gw, self.b - lr * gb, self.W1 - lr * gW1
         return self
 
