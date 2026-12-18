@@ -5,6 +5,8 @@
 Интерфейс как у Gymnasium: reset() -> obs, step(action) -> obs, reward, done, info.
 
 Действия (int): 0 стоять, 1 влево, 2 вправо, 3 прыжок (только на опоре).
+Толчок извне (push) — импульс по агенту на следующем шаге, поверх его команды:
+чужая сила, которую тело не заказывало (стимул для рефлексов, ZEP-30).
 Наблюдение: [x, y, vx, vy агента, on_ground] + [x, y, vx, vy] каждого предмета,
 координаты нормированы на размер мира.
 """
@@ -63,6 +65,7 @@ class PhysicsWorld:
             y = float(self.rng.uniform(H / 2, H - 40))  # в воздухе: должен упасть
             self.objects.append(self._crate(x, y, 24, 2.0)[0])
         self.t = 0
+        self.kick = (0.0, 0.0)
         return self.obs()
 
     # ---------- динамика ----------
@@ -75,6 +78,10 @@ class PhysicsWorld:
                     return True
         return bottom <= 3
 
+    def push(self, impulse):
+        """Толкнуть агента извне: импульс (ix, iy) ляжет на следующем шаге после команды."""
+        self.kick = (self.kick[0] + impulse[0], self.kick[1] + impulse[1])
+
     def step(self, action):
         a = int(action)
         vx = self.agent.velocity.x
@@ -85,6 +92,9 @@ class PhysicsWorld:
         self.agent.velocity = (vx, self.agent.velocity.y)
         if a == 3 and self.on_ground():
             self.agent.apply_impulse_at_local_point((0, 450))
+        if self.kick != (0.0, 0.0):  # чужая сила — после своей команды, её не перебить
+            self.agent.apply_impulse_at_world_point(self.kick, self.agent.position)
+            self.kick = (0.0, 0.0)
         for _ in range(SUBSTEPS):
             self.space.step(DT / SUBSTEPS)
         self.t += 1

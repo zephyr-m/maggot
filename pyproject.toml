@@ -2,7 +2,7 @@
 
 [tool.vulture]
 # Живой код + тесты; архив experiments/ v0–v4 не проверяется (ZEP-39).
-paths = ["worlds", "trunk", "baselines", "milestones", "ultrasound", "runs", "prereg", "tests", "kaggle",
+paths = ["worlds", "spine", "trunk", "baselines", "milestones", "ultrasound", "runs", "prereg", "tests", "kaggle",
          "experiments/trunk_stage1.py", "experiments/ultrasound.py", "experiments/physics_demo.py",
          "tools", "vulture_whitelist.py"]
 min_confidence = 60
@@ -96,7 +96,7 @@ exclude = ["milestones/thresholds.py"]
 [tool.archcheck]
 max_lines = 512          # модуль не длиннее
 max_children = 8         # у узла не больше детей
-packages = ["worlds", "trunk", "baselines", "milestones", "ultrasound", "runs", "prereg"]
+packages = ["worlds", "spine", "trunk", "baselines", "milestones", "ultrasound", "runs", "prereg"]
 extra_nodes = ["tests"]  # узлы без паспорта: только длина и дети
 
 [tool.archcheck.children_exceptions]
