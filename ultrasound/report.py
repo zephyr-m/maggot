@@ -18,15 +18,29 @@ SERIES = ("#338ced", "#e76624", "#00a888", "#d28e05")  # тёмная тема, 
 LABELS = ("среда Womb-v0", "события", "дрейф", "волны")  # источники утробы на картинке
 
 
+MIND = ("habituation", "dishabituation", "span", "hold", "hold_possible", "heart_skill")  # ZEP-45
+
+
+def signals(r):
+    """Числа одного среза строкой: зонды, ожидание, удивление, SEEKING, зонды ума.
+    Одна строка и для сводки, и для журнала прогона."""
+    return {
+        **r["probes"],
+        "pred_err": r["pred_err"],
+        "surprise": r["surprise"],
+        "drive": r["seeking"]["drive"],  # влечение SEEKING (ZEP-36)
+        "value": r["seeking"]["value"],
+        **r["curiosity"],
+        **r["memory"],
+        "heart_skill": r["heart"]["skill"],
+    }
+
+
 def summary(res):
     out = {}
     for w, rs in sorted(res.items()):
-        row = {k: [r["probes"][k] for r in rs] for k in rs[0]["probes"]}
-        row["pred_err"] = [r["pred_err"] for r in rs]
-        row["surprise"] = [r["surprise"] for r in rs]
-        row["drive"] = [r["seeking"]["drive"] for r in rs]  # влечение SEEKING (ZEP-36)
-        row["value"] = [r["seeking"]["value"] for r in rs]
-        out[str(w)] = row
+        rows = [signals(r) for r in rs]
+        out[str(w)] = {k: [row[k] for row in rows] for k in rows[0]}
     return out
 
 
@@ -67,8 +81,8 @@ def plot(summ, pics, path):
             "font.size": 9,
         }
     )
-    fig = plt.figure(figsize=(13, 10), facecolor=BG)
-    gs = fig.add_gridspec(3, 4, height_ratios=[1, 1, 1.1], hspace=0.35, wspace=0.25)
+    fig = plt.figure(figsize=(13, 13.5), facecolor=BG)
+    gs = fig.add_gridspec(4, 4, height_ratios=[1, 1, 1.1, 1.1], hspace=0.4, wspace=0.25)
     for i, w in enumerate(SHOW):
         ax = fig.add_subplot(gs[0, i])
         _fan(ax, mosaic(pics[w]["atoms"]))
@@ -112,7 +126,7 @@ def plot(summ, pics, path):
         ax.set_xlim(-1, BIRTH + (7 if len(keys) > 1 else 1))
         ax.grid(axis="y", color="#333333", lw=0.5)
 
-    probes = [k for k in summ["0"] if k not in ("pred_err", "surprise", "drive", "value")]
+    probes = [k for k in summ["0"] if k not in ("pred_err", "surprise", "drive", "value", *MIND)]
     line_panel(
         fig.add_subplot(gs[2, :2]),
         probes,
@@ -128,6 +142,34 @@ def plot(summ, pics, path):
         "ошибка невозм. / возм.",
         [SERIES[1]],
     )
+    line_panel(
+        fig.add_subplot(gs[3, :2]),
+        ["habituation", "dishabituation"],
+        "Любопытство SEEKING: привыкание ↓, к новому ↑",
+        "отношение ценностей",
+        SERIES[:2],
+    )
+    line_panel(
+        fig.add_subplot(gs[3, 2]),
+        ["hold", "hold_possible"],
+        "Рабочая память: удержание",
+        "тактов без входа",
+        SERIES[1:3],
+    )
+    line_panel(
+        fig.add_subplot(gs[3, 3]),
+        ["heart_skill"],
+        "Ожидание удара сердца ↑",
+        "1 − MSE / MSE «как сейчас»",
+        [SERIES[3]],
+    )
+    heart = np.array([summ[str(w)]["heart_skill"] for w in weeks]).mean(1)
+    ax = fig.axes[-1]
+    ax.set_ylim(-0.3, max(0.3, heart.max() + 0.05))  # неделя 0 далеко внизу: подпись вместо оси
+    ax.annotate(f"нед 0: {heart[0]:.1f}", (weeks[0], -0.28), color=INK2, fontsize=8)
+    ax = fig.axes[-2]
+    span = np.mean(summ[str(BIRTH)]["span"])
+    ax.text(0.02, 0.5, f"объём {span:.1f} слота из 3", transform=ax.transAxes, color=INK2, fontsize=8)
     fig.text(
         0.01,
         0.985,
