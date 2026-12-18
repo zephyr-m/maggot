@@ -5,9 +5,12 @@
 
 Срез только читает ствол (learning=False), веса не меняются; это проверяет тест.
 На срезе:
-  * зонды (ultrasound/probes.py): что / физика / предвидение, точность на отложенных;
+  * зонды (ultrasound/probes.py): что / физика (по удивлению) / предвидение, точность на отложенных;
   * ошибка ожидания кадра на отложенных клипах утробы (чем ниже, тем лучше ожидает);
   * удивление: ошибка на невозможном событии / на возможном в кадрах события (1.3);
+  * зонды ума (ultrasound/mind.py, ZEP-45): любопытство SEEKING (привыкание и
+    восстановление к новому), рабочая память такта (объём, удержание фокуса),
+    ожидание удара сердца;
   * спинной мозг глазами ствола (ZEP-44) на клипах с толчком извне, прожитых тем же
     спинным мозгом плода (spine.reflex.fetal_arc): «чужое» — во сколько раз ошибка ожидания
     ощущений на такте толчка выше обычной (ствол отличает толчок от своего движения),
@@ -21,9 +24,12 @@ import numpy as np
 
 from spine.reflex import FELT, fetal_arc
 from trunk import seeking
-from ultrasound.probes import features, probe_sets, ridge_probe, rollout
+from ultrasound import mind
+from ultrasound.probes import features, probe_sets, ridge_probe, rollout, surprise
 from worlds import scenes
 from worlds.prenatal import womb
+
+FEATURES = {"states": features, "rollout": rollout, "surprise": surprise}  # вид признака зонда
 
 
 def fingerprint(trunk):
@@ -34,7 +40,7 @@ def fingerprint(trunk):
     return h.hexdigest()
 
 
-def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30, n_push=40):
+def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30, n_heart=20, n_push=40):
     """Все стимулы одного обследования (одни и те же для всех недель)."""
     rng = np.random.default_rng(80_000 + seed)
     held = womb.womb_env_clips(rng, n_heldout // 2) + scenes.voe_possible_clips(rng, n_heldout // 2)
@@ -42,7 +48,13 @@ def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30, n_push=40):
     voe = [scenes.voe_pair(kinds[i % 3], rng) for i in range(n_voe)]
     push = womb.womb_env_clips(rng, n_push, loop=fetal_arc(seed), push_rate=1.0)
     push = [c for c in push if c.felt[:, FELT.index("reflex")].any()]  # толчок на ходу гасит своё движение
-    return {"probes": probe_sets(seed, n_per_class), "heldout": held, "voe": voe, "push": push}
+    return {
+        "probes": probe_sets(seed, n_per_class),
+        "heldout": held,
+        "voe": voe,
+        "heart": mind.heart_clips(seed, n_heart),
+        "push": push,
+    }
 
 
 def felt_scan(trunk, clips):
@@ -81,8 +93,7 @@ def scan(trunk, sets):
     """Срез одной недели. Ствол не меняется."""
     out = {"probes": {}}
     for name, (clips, y, k, kind) in sets["probes"].items():
-        feat = rollout if kind == "rollout" else features
-        X = np.array([feat(trunk, c) for c in clips])
+        X = np.array([FEATURES[kind](trunk, c) for c in clips])
         out["probes"][name] = ridge_probe(X, y, k)
     out["pred_err"] = float(np.mean([trunk.errors(c)[1:].mean() for c in sets["heldout"]]))
     imp, pos = [], []
@@ -91,7 +102,12 @@ def scan(trunk, sets):
         imp.append(trunk.errors(b)[ev : ev + 2].mean())
     out["surprise"] = float(np.mean(imp) / (np.mean(pos) + 1e-12))
     # влечение SEEKING на отложенной утробе, свежее, с τ этой недели (ZEP-36)
-    out["seeking"] = seeking.look(trunk, sets["heldout"], tau=trunk.tau(sets["heldout"]))
+    tau = trunk.tau(sets["heldout"])
+    out["seeking"] = seeking.look(trunk, sets["heldout"], tau=tau)
+    # зонды ума (ZEP-45): тем же свежим влечением с τ этой недели
+    out["curiosity"] = mind.curiosity(trunk, sets["voe"], tau)
+    out["memory"] = mind.memory(trunk, sets["heldout"], sets["voe"], tau)
+    out["heart"] = mind.heart(trunk, sets["heart"])
     out["reflex"] = felt_scan(trunk, sets["push"])  # спинной мозг (ZEP-44)
     return out
 

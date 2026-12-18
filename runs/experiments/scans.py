@@ -11,8 +11,9 @@ from pathlib import Path
 from runs import journal, tracking
 from runs.config import ROOT, seeds_of
 from trunk.gestation import CALENDAR, gestate
-from ultrasound.report import SHOW, plot, summary
+from ultrasound.report import SHOW, plot, signals, summary
 from ultrasound.scan import picture, scan, scan_sets
+from worlds.prenatal import womb
 
 
 def run(cfg, ck, log_path):
@@ -23,11 +24,11 @@ def run(cfg, ck, log_path):
         if not ck.done(unit):
             sets = scan_sets(seed, cfg.params.get("n_per_class", 60))
             out = {}
-            for w, t in gestate(seed, weeks=CALENDAR):
+            for w, t in gestate(seed, womb.womb_clips(seed), CALENDAR):
                 out[w] = scan(t, sets)
                 if seed == seeds[0] and w in SHOW:
                     out[f"pic/{w}"] = picture(t, sets)
-                journal.append(log_path, cfg, seed, f"УЗИ нед {w}", _row(out[w]), None)
+                journal.append(log_path, cfg, seed, f"УЗИ нед {w}", signals(out[w]), None)
                 print(f"seed {seed} нед {w:2d}: done", flush=True)
             ck.finish(unit, out)
         for k, v in ck.result(unit).items():
@@ -44,8 +45,3 @@ def run(cfg, ck, log_path):
         tracking.artifact(base.with_suffix(".png"))
         print(f"→ {base}.json, .png", flush=True)
     return {}
-
-
-def _row(r):
-    reflex = {f"reflex_{k}": v for k, v in r["reflex"].items()}
-    return {**r["probes"], "pred_err": r["pred_err"], "surprise": r["surprise"], **r["seeking"], **reflex}
