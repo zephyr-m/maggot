@@ -25,7 +25,7 @@ jobs:
       - name: Модуль ≤512 строк, узел ≤8 детей, паспорта пакетов (Saltic)
         run: python tools/archcheck.py
       - name: Копии (pylint duplicate-code)
-        run: pylint worlds trunk baselines milestones ultrasound runs kaggle experiments/trunk_stage1.py experiments/ultrasound.py experiments/physics_demo.py
+        run: pylint worlds spine trunk baselines milestones ultrasound runs kaggle experiments/trunk_stage1.py experiments/ultrasound.py experiments/physics_demo.py
       - name: Мёртвый код (vulture)
         run: python -m vulture
 
