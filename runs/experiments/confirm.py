@@ -19,7 +19,8 @@ import numpy as np
 
 from milestones import m1_3_violation as m13
 from prereg.sealed import CONFIRM_SEEDS
-from runs import journal, stage1
+from runs import journal
+from runs.experiments import stage1
 from trunk.gestation import born
 from worlds import womb
 
