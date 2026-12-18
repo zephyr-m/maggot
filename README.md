@@ -17,7 +17,7 @@ experiments/
 ultrasound/              УЗИ утробы: срезы ствола по неделям срока, линейные зонды (ZEP-26)
 tools/archcheck.py       архитектурные правила: длина модуля, дети узла, паспорта пакетов
 trunk/                   ствол стадии 1: элемент различения, ствол, голова, сон, SEEKING, правила с автором
-runs/                    прогоны: конфиг (сид, доза сна, стадия, git hash), чекпоинты, журнал CSV
+runs/                    единственная точка входа экспериментов (ZEP-38): stage1, ultrasound, v4, confirm; конфиг, чекпоинты, журнал CSV
 kaggle/                  запуск на Kaggle одной командой (kaggle kernels push -p kaggle/)
 worlds/                  единственный источник опыта (ZEP-34): миры, утроба, сцены
 worlds/womb.py           поток утробы для ствола: Womb-v0 под лепетом, сцены, волны, тело (каналы ZEP-21)
@@ -42,9 +42,8 @@ python experiments/trunk_v1_forgetting.py # ~15 с
 python experiments/trunk_v2_keys.py       # ~15 с
 python experiments/bench_splitmnist.py    # ~6 мин на CPU, скачает MNIST
 python experiments/physics_demo.py       # ~5 с, утроба на Pymunk
-python experiments/trunk_stage1.py       # ~2 мин: ствол на вехах 1.1–1.4 и С1–С4, 3 отложенных сида
-python experiments/ultrasound.py         # ~1 мин: УЗИ, ствол от зачатия до рождения, 3 сида
-python -m runs.run runs/stage1.json      # то же через конфиг прогона: журнал runs/out/journal.csv, чекпоинт
+python -m runs.run runs/stage1.json      # ~3 мин: вехи 1.1–1.4, С1–С4 и SEEKING на 3 сидах → results/trunk_stage1.json, журнал, чекпоинт
+python -m runs.run runs/ultrasound.json  # ~1 мин: УЗИ, ствол от зачатия до рождения, 3 сида → results/ultrasound.json, .png
 python -m runs.run runs/v4.json          # воспроизвести ночной v4 тем же сидом и сверить с results/
 python -m pytest -m "not slow"           # ~15 с, то же в CI на каждый push
 python -m pytest -m slow                 # ~1 мин: вехи на 3 отложенных сидах + PPO

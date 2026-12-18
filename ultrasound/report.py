@@ -1,42 +1,21 @@
-"""УЗИ утробы (ZEP-26): как ствол растёт от зачатия (нед 0) до рождения (нед 38).
+"""Отчёт УЗИ: сводка срезов по неделям и картинка (ZEP-26).
 
-Три отложенных сида 1001–1003, срезы на неделях trunk.gestation.CALENDAR.
-    python experiments/ultrasound.py           # ~2 мин на CPU
-→ results/ultrasound.json, results/ultrasound.png
+Зовётся из прогона runs (эксперимент ultrasound, ZEP-38): python -m runs.run runs/ultrasound.json
 """
 
-import json
-import os
-import sys
-
+import matplotlib
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+matplotlib.use("Agg")  # картинка в файл, без экрана
+import matplotlib.pyplot as plt
+
 from milestones.mental_age import GESTATION
-from trunk.gestation import BIRTH, CALENDAR, gestate
-from ultrasound.scan import picture, scan, scan_sets
-from worlds import womb
+from trunk.gestation import BIRTH
 
-SEEDS = (1001, 1002, 1003)
 SHOW = (0, 12, 24, 38)  # недели на картинке
-OUT = os.path.join(os.path.dirname(__file__), "..", "results")
-
 BG, INK, INK2 = "#191919", "#efefef", "#9c9c9c"
 SERIES = ("#338ced", "#e76624", "#00a888", "#d28e05")  # тёмная тема, слоты 1–4
-SOURCES = ("среда Womb-v0", "события", "дрейф", "волны")
-
-
-def run(seeds=SEEDS, weeks=CALENDAR, n_per_class=60):
-    res, pics = {}, {}
-    for seed in seeds:
-        sets = scan_sets(seed, n_per_class)
-        for w, t in gestate(seed, womb.womb_clips(seed), weeks):
-            r = scan(t, sets)
-            print(f"seed {seed} нед {w:2d}: {r}")
-            res.setdefault(w, []).append(r)
-            if seed == seeds[0] and w in SHOW:
-                pics[w] = picture(t, sets)
-    return res, pics
+LABELS = ("среда Womb-v0", "события", "дрейф", "волны")  # источники утробы на картинке
 
 
 def summary(res):
@@ -78,11 +57,6 @@ def pca2(X):
 
 
 def plot(summ, pics, path):
-    import matplotlib
-
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-
     plt.rcParams.update(
         {
             "text.color": INK,
@@ -103,7 +77,7 @@ def plot(summ, pics, path):
         P, y = pca2(pics[w]["states"]), pics[w]["labels"]
         for c, mk in zip(range(4), "osD^", strict=False):
             ax2.scatter(
-                *P[y == c].T, s=18, color=SERIES[c], marker=mk, edgecolor=BG, linewidth=0.6, label=SOURCES[c]
+                *P[y == c].T, s=18, color=SERIES[c], marker=mk, edgecolor=BG, linewidth=0.6, label=LABELS[c]
             )
         ax2.set_xticks([])
         ax2.set_yticks([])
@@ -165,16 +139,3 @@ def plot(summ, pics, path):
     )
     fig.savefig(path, dpi=110, facecolor=BG, bbox_inches="tight")
     plt.close(fig)
-
-
-def main():
-    res, pics = run()
-    summ = summary(res)
-    with open(os.path.join(OUT, "ultrasound.json"), "w") as f:
-        json.dump(summ, f, ensure_ascii=False, indent=1)
-    plot(summ, pics, os.path.join(OUT, "ultrasound.png"))
-    return summ
-
-
-if __name__ == "__main__":
-    main()

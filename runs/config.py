@@ -41,8 +41,8 @@ def git_hash(root=ROOT):
 @dataclass
 class RunConfig:
     name: str
-    experiment: str  # что гонять: stage1 | v4
-    seed: object  # int или список сидов
+    experiment: str  # что гонять: stage1 | ultrasound | v4 | confirm (runs/run.py, EXPERIMENTS)
+    seed: object  # int или список сидов; у confirm — "sealed" (сиды из prereg/sealed.py)
     sleep_dose: float
     stage: int
     git_hash: str
@@ -52,6 +52,9 @@ class RunConfig:
         return asdict(self)
 
 
+EXPERIMENTS = ("stage1", "ultrasound", "v4", "confirm")  # исполняет runs/run.py
+
+
 def load(path_or_dict):
     raw = dict(path_or_dict) if isinstance(path_or_dict, dict) else json.load(open(path_or_dict))
     if raw.get("git_hash") in (None, "", "auto"):
@@ -59,8 +62,13 @@ def load(path_or_dict):
     missing = [k for k in REQUIRED if raw.get(k) is None]
     if missing:
         raise ConfigError(f"прогон не стартует: нет полей {missing}")
+    if raw.get("experiment", "stage1") not in EXPERIMENTS:
+        raise ConfigError(f"experiment: один из {EXPERIMENTS}")
     seeds = raw["seed"] if isinstance(raw["seed"], list) else [raw["seed"]]
-    if not seeds or not all(isinstance(s, int) for s in seeds):
+    if raw.get("experiment") == "confirm":
+        if raw["seed"] != "sealed":
+            raise ConfigError('confirm: seed = "sealed", сиды берутся только из prereg/sealed.py')
+    elif not seeds or not all(isinstance(s, int) for s in seeds):
         raise ConfigError("seed: целое или непустой список целых")
     if float(raw["sleep_dose"]) < 0:
         raise ConfigError("sleep_dose ≥ 0")
@@ -77,3 +85,8 @@ def load(path_or_dict):
         git_hash=raw["git_hash"],
         params=raw.get("params", {}),
     )
+
+
+def seeds_of(cfg):
+    """Сиды прогона списком."""
+    return cfg.seed if isinstance(cfg.seed, list) else [cfg.seed]

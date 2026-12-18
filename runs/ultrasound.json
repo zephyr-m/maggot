@@ -1,0 +1,1 @@
+{"name": "ultrasound", "experiment": "ultrasound", "seed": [1001, 1002, 1003], "sleep_dose": 1.0, "stage": 1, "git_hash": "auto", "params": {"results": "results/ultrasound"}}
