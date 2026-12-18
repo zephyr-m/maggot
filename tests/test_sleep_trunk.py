@@ -2,6 +2,7 @@
 
 import copy
 
+import numpy as np
 import pytest
 
 from milestones import m1_3_violation as m13
@@ -46,7 +47,6 @@ def test_sleep_suite_on_heldout_seeds():
 def test_dreams_reduce_forgetting():
     """Сновидения (generative replay) берегут утробу: после сна в новом мире удивление
     на невозможном (1.3) выше, чем при сне без повтора старого."""
-    import numpy as np
 
     def slept(dreams):
         m = make_sleeper(SEED)

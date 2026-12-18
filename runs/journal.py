@@ -6,8 +6,8 @@ git hash, веха, цифры (JSON), вердикт. Та же строка у
 
 import csv
 import json
-import os
 import time
+from pathlib import Path
 
 from runs import tracking
 
@@ -26,8 +26,9 @@ FIELDS = (
 
 
 def append(path, cfg, seed, milestone, metrics, passed):
-    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    new = not os.path.exists(path)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    new = not path.exists()
     fields = {
         "time": time.strftime("%Y-%m-%dT%H:%M:%S"),
         "run": cfg.name,
@@ -40,7 +41,7 @@ def append(path, cfg, seed, milestone, metrics, passed):
         "metrics": json.dumps(metrics, ensure_ascii=False, default=float),
         "passed": passed,
     }
-    with open(path, "a", newline="") as f:
+    with path.open("a", newline="") as f:
         w = csv.DictWriter(f, FIELDS)
         if new:
             w.writeheader()
@@ -49,5 +50,5 @@ def append(path, cfg, seed, milestone, metrics, passed):
 
 
 def read(path):
-    with open(path, newline="") as f:
+    with Path(path).open(newline="") as f:
         return list(csv.DictReader(f))

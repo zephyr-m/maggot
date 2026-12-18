@@ -28,9 +28,9 @@ from milestones.metrics import auc
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk import DiffElement, Trunk, seeking
 from trunk.gestation import born, heldout_womb
-from trunk.head import ConfidenceHead, calibration_inputs
+from trunk.head import ConfidenceHead, calibration_inputs, collect
 from trunk.where import where_code
-from worlds import womb
+from worlds import render16, womb
 
 SEED = HELDOUT_SEEDS[0]
 _CACHE = {}
@@ -59,7 +59,6 @@ def test_element_outputs_difference_and_learns():
 
 def test_where_code_ignores_look():
     """Одно положение, разная внешность → код почти тот же; другое положение → далеко."""
-    from worlds import render16
 
     def frame(x, inten, rad):
         return render16.finish(render16.splat(render16.blank(), x, 0.5, rad, inten), 0.0)
@@ -169,8 +168,6 @@ def test_frozen_is_the_only_way_to_look():
     assert fast_err[2:].mean() < slow_err[2:].mean()  # быстрая память помнит клип
     clips = womb.womb_clips(5, n_env=4, n_events=4, n_drift=4, n_waves=4)
     head = ConfidenceHead().fit(t, clips)
-    from trunk.head import collect
-
     assert head.tau == float(np.median(collect(t, clips)[1])) == t.tau(clips)
 
 

@@ -1,7 +1,6 @@
 """Конфиг прогона, журнал и чекпоинты (ZEP-2..4)."""
 
 import json
-import os
 from dataclasses import replace
 from pathlib import Path
 
@@ -9,7 +8,7 @@ import mlflow
 import pytest
 
 from milestones.thresholds import HELDOUT_SEEDS
-from runs import journal, run, tracking
+from runs import config, journal, run, tracking
 from runs.checkpoint import Checkpoint
 from runs.config import EXPERIMENTS, ConfigError, load
 from runs.experiments import confirm
@@ -30,15 +29,13 @@ def test_config_git_hash_auto_and_typos(monkeypatch):
     assert cfg.git_hash and len(cfg.git_hash) >= 40
     with pytest.raises(ConfigError):
         load(dict(BASE, sleep_dos=1.0))  # опечатка не проходит молча
-    import runs.config as rc
-
-    monkeypatch.setattr(rc, "git_hash", lambda: None)  # нет git и нет хеша в конфиге
+    monkeypatch.setattr(config, "git_hash", lambda: None)  # нет git и нет хеша в конфиге
     with pytest.raises(ConfigError):
-        rc.load(dict(BASE, git_hash="auto"))
+        config.load(dict(BASE, git_hash="auto"))
 
 
 def test_repo_configs_valid():
-    root = os.path.join(os.path.dirname(__file__), "..", "runs")
+    root = Path(__file__).resolve().parent.parent / "runs"
     for f in (
         "stage1.json",
         "stage1_dose05.json",
@@ -47,7 +44,7 @@ def test_repo_configs_valid():
         "sb3.json",
         "womb_demo.json",
     ):
-        assert load(os.path.join(root, f)).git_hash
+        assert load(root / f).git_hash
 
 
 def test_checkpoint_resume(tmp_path):

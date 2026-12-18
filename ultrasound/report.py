@@ -75,7 +75,7 @@ def plot(summ, pics, path):
         ax.set_title(f"{w} нед" + (" · рождение" if w == BIRTH else ""), color=INK)
         ax2 = fig.add_subplot(gs[1, i], facecolor=BG)
         P, y = pca2(pics[w]["states"]), pics[w]["labels"]
-        for c, mk in zip(range(4), "osD^", strict=False):
+        for c, mk in zip(range(4), "osD^", strict=True):
             ax2.scatter(
                 *P[y == c].T, s=18, color=SERIES[c], marker=mk, edgecolor=BG, linewidth=0.6, label=LABELS[c]
             )
@@ -89,7 +89,7 @@ def plot(summ, pics, path):
     marks = [(s.months, "/".join(s.milestones)) for s in GESTATION if s.milestones]
 
     def line_panel(ax, keys, title, ylabel, colors):
-        for k, col in zip(keys, colors, strict=False):
+        for k, col in zip(keys, colors, strict=True):
             v = np.array([summ[str(w)][k] for w in weeks])
             ax.fill_between(weeks, v.min(1), v.max(1), color=col, alpha=0.2, linewidth=0)
             ax.plot(weeks, v.mean(1), color=col, lw=2, marker="o", ms=4)

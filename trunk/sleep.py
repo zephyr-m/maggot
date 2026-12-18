@@ -106,7 +106,7 @@ class SleepingTrunk:
         for k_, v in t.time.p.items():  # 2. перенормировка
             nv = np.linalg.norm(v)
             if nv > norms[k_] > 0:
-                v *= norms[k_] / nv
+                v[...] *= norms[k_] / nv  # на месте: v — массив ствола
         t.fast.clear()  # 3. уборка
         t.learning = True
         for c in self.buffer:

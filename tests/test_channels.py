@@ -24,7 +24,7 @@ def test_channels_change_body_not_frames():
     full = womb.womb_clips(3, n_env=6, n_events=4, n_drift=2, n_waves=2, body_dropout=0.0)
     one = womb.womb_clips(3, n_env=6, n_events=4, n_drift=2, n_waves=2, channels=("waves",))
     assert len(full) == len(one)
-    for a, b in zip(full, one, strict=False):
+    for a, b in zip(full, one, strict=True):
         np.testing.assert_array_equal(np.asarray(a), np.asarray(b))  # кадры те же (H3)
         assert a.body.shape == (len(a), womb.BODY_DIM)
         assert not womb.body_of(b).any()
@@ -54,7 +54,7 @@ def _sense_errors(tr, clips, shuffle=False):
         if shuffle:
             b[:, : womb.N_CMD] = b[rng.permutation(len(b)), : womb.N_CMD]
         tr.reset()
-        for f, bb in zip(c, b, strict=False):
+        for f, bb in zip(c, b, strict=True):
             if tr.rs:
                 _, _, s_hat = tr._predict(bb[: womb.N_CMD])
                 E.append((s_hat - bb[womb.N_CMD :]) ** 2)

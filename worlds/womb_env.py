@@ -9,6 +9,8 @@
              Нужна только для простых бейзлайнов Stable-Baselines3.
 """
 
+from typing import ClassVar
+
 import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
@@ -18,7 +20,7 @@ from worlds.physics2d import H, PhysicsWorld, W
 
 
 class WombEnv(gym.Env):
-    metadata = {"render_modes": ["rgb_array"], "render_fps": 60}
+    metadata: ClassVar[dict] = {"render_modes": ["rgb_array"], "render_fps": 60}
 
     def __init__(
         self, n_objects=3, max_steps=500, obs_mode="state", task="none", noise=0.02, render_mode=None
@@ -72,8 +74,7 @@ class WombEnv(gym.Env):
         return self._obs(), float(reward), terminated, bool(done), info
 
     def render(self):
-        if self.render_mode == "rgb_array":
-            return self.world.render_rgb()
+        return self.world.render_rgb() if self.render_mode == "rgb_array" else None
 
 
 gym.register(id="Womb-v0", entry_point="worlds.womb_env:WombEnv")

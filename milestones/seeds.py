@@ -9,6 +9,12 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+try:  # rliable — в requirements; без него сводка просто без IQM
+    from rliable import library as rly
+    from rliable import metrics as rlm
+except ImportError:
+    rly = rlm = None
+
 from milestones.thresholds import HELDOUT_SEEDS
 
 
@@ -89,8 +95,8 @@ def run(check, seeds=HELDOUT_SEEDS, **kw):
 def summarize(per_seed, reps=2000):
     """Среднее, σ, IQM и 95% интервал по сидам; IQM и интервал считает rliable."""
     out = {}
-    for k, v in per_seed.items():
-        v = np.asarray(v, float)
+    for k, vals in per_seed.items():
+        v = np.asarray(vals, float)
         row = {
             "mean": float(v.mean()),
             "std": float(v.std(ddof=1)) if len(v) > 1 else 0.0,
@@ -104,10 +110,7 @@ def summarize(per_seed, reps=2000):
 
 def rliable_iqm(values, reps=2000):
     """IQM и stratified bootstrap 95% CI. Без rliable возвращает пустой словарь."""
-    try:
-        from rliable import library as rly
-        from rliable import metrics as rlm
-    except Exception:  # rliable не установлен или сломан
+    if rly is None:
         return {}
     scores = {"x": np.asarray(values, float).reshape(-1, 1)}  # [сиды, задачи]
     point, ci = rly.get_interval_estimates(scores, lambda s: np.array([rlm.aggregate_iqm(s)]), reps=reps)

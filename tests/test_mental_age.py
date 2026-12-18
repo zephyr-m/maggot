@@ -15,7 +15,9 @@ def test_ladders_monotonic_and_unique():
 
 
 def test_same_milestones_on_both_axes():
-    ids = lambda lad: {m for s in lad for m in s.milestones}
+    def ids(lad):
+        return {m for s in lad for m in s.milestones}
+
     assert ids(LADDER) == ids(GESTATION)
 
 

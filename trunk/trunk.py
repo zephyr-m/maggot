@@ -233,7 +233,7 @@ class Trunk:
                 log(f"space ep{ep} recon={np.mean(self.space.infer(X)[1] ** 2):.5f}")
         self.r_mean = self.space.infer(X)[0].mean(0)
         Xw = np.array([where_code(x) for x in X])
-        for ep in range(space_epochs):
+        for _ in range(space_epochs):
             for i in np.array_split(rng.permutation(len(Xw)), max(1, len(Xw) // batch)):
                 r, e = self.where.infer(Xw[i])
                 self.where.learn(e, r)
