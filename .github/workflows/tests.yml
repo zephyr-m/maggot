@@ -105,10 +105,12 @@ jobs:
   # Тяжёлое (~15 мин): вехи на 3 отложенных сидах, SB3, стадия 1, v4, УЗИ.
   # Для мержа НЕ обязательно: мерж по быстрым lint + pytest. Запуск: каждую ночь, вручную
   # (Actions → tests → Run workflow), на PR с изменением порогов/ствола/мира/results/ или меткой heavy.
+  # !cancelled(), а не always(): job с always() GitHub не отменяет, и heavy старого коммита
+  # держал concurrency-группу — CI нового коммита PR ждал его ~15 мин (ZEP-60).
   heavy:
     needs: [changes]
     if: >-
-      always() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.heavy)
+      !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.heavy)
       || contains(github.event.pull_request.labels.*.name, 'heavy')
       || needs.changes.outputs.numbers == 'true')
     runs-on: ubuntu-latest
