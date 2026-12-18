@@ -20,10 +20,9 @@ from milestones.stage1 import sleep
 from runs import journal, tracking
 from runs.config import ROOT, seeds_of
 from trunk import seeking
-from trunk.gestation import born, heldout_womb
+from trunk.gestation import born, heldout_womb, womb_of
 from trunk.head import ConfidenceHead, calibration_inputs
 from trunk.sleep import SleepingTrunk
-from worlds.prenatal import womb
 
 
 def plain(x):
@@ -69,7 +68,7 @@ def run(cfg, ck, log_path):
     per = {}
     kw = {"channels": tuple(cfg.params["channels"])} if "channels" in cfg.params else {}
     for seed in seeds_of(cfg):
-        trunk = ck.blob(f"trunk/{seed}", partial(born, seed, womb.womb_clips(seed, **kw)))
+        trunk = ck.blob(f"trunk/{seed}", partial(born, seed, womb_of(seed, **kw)))
         for name, fn in units(trunk, seed, cfg.sleep_dose).items():
             unit = f"{seed}/{name}"
             if not ck.done(unit):

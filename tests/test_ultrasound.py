@@ -1,4 +1,5 @@
-"""УЗИ утробы (ZEP-26, ZEP-45): срезы по неделям срока только читают ствол и видят рост.
+"""УЗИ утробы (ZEP-26, ZEP-45): срезы по неделям срока только читают ствол и видят рост
+(и спинной мозг глазами ствола, ZEP-44).
 
 Быстрые: доза по неделям, срез не меняет веса, зонд работает, рост ожидания и удивления
 на малой утробе одного сида. Медленный: те же выводы на 3 отложенных сидах и полной утробе,
@@ -13,17 +14,16 @@ import pytest
 
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk import Trunk
-from trunk.gestation import BIRTH, CALENDAR, born, dose, gestate
+from trunk.gestation import BIRTH, CALENDAR, born, dose, gestate, womb_of
 from ultrasound import scan
 from ultrasound.probes import probe_sets, ridge_probe, surprise
 from ultrasound.scan import fingerprint, scan_sets
-from worlds.prenatal import womb
 
 SEED = HELDOUT_SEEDS[0]
 
 
 def small_womb(seed):
-    return womb.womb_clips(seed, n_env=40, n_events=60, n_drift=30, n_waves=30)
+    return womb_of(seed, n_env=40, n_events=60, n_drift=30, n_waves=30)
 
 
 def test_dose_grows_with_weeks_to_full_womb():
@@ -70,7 +70,11 @@ def test_scan_is_read_only_and_sees_growth():
         assert len(t.fast.K) == len(before.fast.K) == 0
         assert set(scans[w]["probes"]) == {"что", "физика", "предвидение"}
         assert all(0 <= v <= 1 for v in scans[w]["probes"].values())
+        assert scans[w]["reflex"]["order"] == 1.0  # рефлекс < «больно» < диалог (ZEP-44)
     assert scans[BIRTH]["pred_err"] < 0.5 * scans[0]["pred_err"]
+    assert (
+        scans[BIRTH]["reflex"]["foreign"] > scans[0]["reflex"]["foreign"] + 0.3
+    )  # своё ждёт, толчок — «не я»
     assert scans[BIRTH]["surprise"] > 2 * scans[0]["surprise"]
     # зонды ума (ZEP-45)
     for s in scans.values():
@@ -91,9 +95,12 @@ def test_ultrasound_three_seeds_full_womb():
     gain, physics = [], []
     for seed in HELDOUT_SEEDS:
         sets = scan_sets(seed)
-        s = {w: scan(t, sets) for w, t in gestate(seed, womb.womb_clips(seed), weeks=(0, BIRTH))}
+        s = {w: scan(t, sets) for w, t in gestate(seed, weeks=(0, BIRTH))}
         assert s[BIRTH]["pred_err"] < 0.3 * s[0]["pred_err"]
         assert s[BIRTH]["surprise"] > 5 * s[0]["surprise"]
+        assert (
+            s[BIRTH]["reflex"]["foreign"] > s[0]["reflex"]["foreign"] and s[BIRTH]["reflex"]["order"] == 1.0
+        )
         gain.append(s[BIRTH]["probes"]["предвидение"] - s[0]["probes"]["предвидение"])
         physics.append(s[BIRTH]["probes"]["физика"] - s[0]["probes"]["физика"])
         assert gain[-1] > 0

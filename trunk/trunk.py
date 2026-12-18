@@ -22,10 +22,14 @@
     Ошибка ожидания ощущений (body_errs) — сверка команды с ощущением: малая значит
     «это сделал я», большая — внешнее событие. Нет телесного входа — нули.
 
+  * что почувствовал спинной мозг (ZEP-44, spine/reflex.py): вектор FELT на кадр —
+    рефлекс, «больно», событие гнезда диалога, валентность. Ствол его не предсказывает
+    и на нём не учится: хранит журнал (felts) и кладёт валентность в ценность (§13).
+
 Медленные веса в step по умолчанию не учатся (online_lr=0): днём учится только быстрая
 память, медленное — в утробе и во сне (Complementary Learning Systems, McClelland 1995).
 
-Протокол предсказателя (baselines.rivals): reset(), step(frame, body=None) -> MSE, learning.
+Протокол предсказателя (baselines.rivals): reset(), step(frame, body=None, felt=None) -> MSE, learning.
 Протокол кодировщика (веха 1.2): embed(clip) -> вектор.
 """
 
@@ -34,9 +38,10 @@ from contextlib import contextmanager
 
 import numpy as np
 
+from spine.reflex import FELT
 from trunk.element import DiffElement
 from trunk.where import where_code
-from worlds.prenatal.womb import BODY_DIM, N_CMD, N_SENSE, body_of, source_of
+from worlds.prenatal.womb import BODY_DIM, N_CMD, N_SENSE, body_of, felt_of, source_of
 
 N_PIX = 256
 CONTEXT = 2  # кадров контекста, после которых ожидание ствола полноценно (r_t и r_{t−1})
@@ -165,7 +170,7 @@ class Trunk:
 
     # ---------- протокол предсказателя ----------
     def reset(self):
-        self.hist, self.rs, self.ss, self.body_errs, self.values = [], [], [], [], []
+        self.hist, self.rs, self.ss, self.body_errs, self.values, self.felts = [], [], [], [], [], []
 
     # ---------- взгляд без обучения ----------
     @contextmanager
@@ -191,7 +196,7 @@ class Trunk:
         """Ошибка ожидания на каждом кадре клипа (телесный вход берётся из clip.body)."""
         with self.frozen(slow):
             self.region = source_of(clip)
-            return np.array([self.step(f, b) for f, b in zip(clip, body_of(clip), strict=True)])
+            return np.array([self.step(*x) for x in zip(clip, body_of(clip), felt_of(clip), strict=True)])
 
     def tau(self, clips, slow=False):
         """τ — медиана ошибки ожидания на кадрах с полным контекстом (t ≥ CONTEXT).
@@ -200,10 +205,12 @@ class Trunk:
         на котором τ меряют: для головы и SEEKING — отложенная утроба, для сна — мир дня."""
         return float(np.median(np.concatenate([self.errors(c, slow)[CONTEXT:] for c in clips])))
 
-    def step(self, frame, body=None):
-        """Кадр x_t и телесный вход body_t = [c_t, s_t] (или None: канала нет)."""
+    def step(self, frame, body=None, felt=None):
+        """Кадр x_t, телесный вход body_t = [c_t, s_t] (или None: канала нет) и что
+        почувствовал спинной мозг на этом кадре (FELT, или None: петли не было)."""
         x = np.asarray(frame, float).ravel()
         b = np.zeros(BODY_DIM) if body is None else np.asarray(body, float)
+        self.felts.append(np.zeros(len(FELT)) if felt is None else np.asarray(felt, float))
         c, s = b[:N_CMD], b[N_CMD:]
         x_hat, r_hat, s_hat = self._predict(c)
         err = float(np.mean((x - x_hat) ** 2))
@@ -218,7 +225,7 @@ class Trunk:
                 g = np.concatenate([pr - r_true, ps - s])
                 self.time.sgd(z[None], g[None], h[None], self.online_lr)
         if self.seeking is not None and len(self.rs) >= CONTEXT:  # ценность кадра (§13)
-            self.values.append(self.seeking.observe(err, self.region))
+            self.values.append(self.seeking.observe(err, self.region, self.felts[-1][FELT.index("valence")]))
         r, _ = self.space.infer(x, prior=r_hat)
         self.hist.append(x)
         self.rs.append(r)

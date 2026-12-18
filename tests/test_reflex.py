@@ -1,11 +1,25 @@
-"""Слой рефлексов (ZEP-30): порядок латентностей и поглощение команды сверху."""
+"""Слой рефлексов (ZEP-30): порядок латентностей и поглощение команды сверху.
+Дуга в пути вынашивания (ZEP-44): спинной мозг плода в петле тела утробы."""
 
 from functools import cache
 
 import numpy as np
 import pytest
 
-from spine.reflex import LEFT, RIGHT, Appraisal, DelayLine, Dialog, ReflexArc, grow_spinal, live
+from spine.reflex import (
+    FELT,
+    LEFT,
+    RIGHT,
+    Appraisal,
+    DelayLine,
+    Dialog,
+    ReflexArc,
+    fetal_arc,
+    grow_spinal,
+    live,
+)
+from trunk.gestation import womb_of
+from worlds.prenatal import womb
 from worlds.prenatal.babbling import Body, babble_actions
 
 SEEDS = range(5)
@@ -103,3 +117,34 @@ def test_push_moves_body():
         shifts.append(body.step(0)[0][0])
         body.close()
     assert shifts[0] > 0 > shifts[1]
+
+
+@pytest.mark.parametrize("seed", (1001, 2001))
+def test_arc_lives_in_womb_of(seed):
+    """Утроба плода (trunk.gestation.womb_of): толчок извне → в клипе рефлекс < «больно» < диалог,
+    копия команды после толчка — «прочь» (рефлекс подавил лепет), валентность < 0.
+    Без толчка дуга молчит, и клип тот же, что в мире без петли тела."""
+    kw = {"n_env": 30, "n_events": 0, "n_drift": 0, "n_waves": 0, "body_dropout": 0.0}
+    clips, bare = womb_of(seed, **kw), womb.womb_clips(seed, **kw)
+    hold = fetal_arc(seed).spinal.hold
+    pushed = 0
+    for c, b in zip(clips, bare, strict=True):
+        first = [np.flatnonzero(c.felt[:, i]) for i in range(3)]
+        if not len(first[0]):
+            assert not c.felt.any() and np.array_equal(np.asarray(c), np.asarray(b))
+            continue
+        pushed += 1
+        t0, th, td = (f[0] for f in first)
+        assert t0 < th < td and c.felt[th, FELT.index("valence")] < 0
+        cmd = c.body[t0 + 1 : t0 + 1 + hold, : womb.N_CMD].argmax(1)
+        assert len(set(cmd)) == 1 and cmd[0] in (LEFT, RIGHT)
+    assert 2 <= pushed <= 15  # доля толчков PUSH_RATE = 0,2 от 30 клипов
+
+
+def test_without_pushes_womb_is_as_before():
+    """Без толчков утроба плода та же, что до подключения дуги: кадры и тело совпадают с миром
+    без петли тела (а он — с прежним, толчки решает свой генератор), дуга молчит."""
+    kw = {"n_env": 20, "n_events": 4, "n_drift": 2, "n_waves": 2, "push_rate": 0.0}
+    for c, b in zip(womb_of(1001, **kw), womb.womb_clips(1001, **kw), strict=True):
+        assert np.array_equal(np.asarray(c), np.asarray(b)) and np.array_equal(c.body, b.body)
+        assert c.felt is None or not c.felt.any()

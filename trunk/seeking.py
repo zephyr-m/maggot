@@ -14,7 +14,11 @@
     большое удивление, но нулевой прогресс, и перестаёт быть интересным;
   * ценность = прогресс + удивление/n;
   * влечение (drive): скука. Растёт к 1, когда ценность долго около нуля
-    (всё привычно), и падает, когда интересное нашлось.
+    (всё привычно), и падает, когда интересное нашлось;
+  * валентность (valence, ZEP-44): «больно» от спинного мозга (spine/reflex.py, Appraisal),
+    ≤ 0. Ценность кадра = ценность SEEKING + валентность: больно — значит хуже (Panksepp:
+    боль — отрицательный аффект). Влечение и прогресс считаются только из SEEKING: боль
+    не делает регион скучнее или интереснее.
 
 Ствол считает SEEKING сам на каждом кадре с полным контекстом (Trunk.step, ZEP-36):
 влечение заводится при рождении (trunk.gestation.born) с τ ствола, сигналы кадра копятся
@@ -31,9 +35,9 @@ from functools import partial
 
 import numpy as np
 
-from worlds.prenatal.womb import body_of, source_of
+from worlds.prenatal.womb import body_of, felt_of, source_of
 
-SIGNALS = ("surprise", "progress", "value", "drive")  # что SEEKING отдаёт наверх на каждый кадр
+SIGNALS = ("surprise", "progress", "value", "drive", "valence")  # что SEEKING отдаёт наверх на каждый кадр
 
 
 class Seeking:
@@ -65,15 +69,16 @@ class Seeking:
         se = np.sqrt((old.var() + new.var()) / h)  # шум не выдаётся за прогресс
         return max(0.0, float(old.mean() - new.mean() - 2 * se))
 
-    def observe(self, err, region=0):
-        """Учесть ошибку ствола на кадре. Возвращает сигналы ценности этого кадра."""
+    def observe(self, err, region=0, valence=0.0):
+        """Учесть ошибку ствола на кадре и валентность «больно». Возвращает сигналы кадра."""
         s = float(err) / self.tau
         self.visits[region] += 1
         self.errs[region].append(s)
         lp = self.lp[region] = self.progress(region)
-        value = lp + s / self.visits[region]
+        value = lp + s / self.visits[region]  # ценность SEEKING
         self.mean_value = self.boredom * self.mean_value + (1 - self.boredom) * value
-        return {"surprise": s, "progress": lp, "value": value, "drive": self.drive}
+        v = float(valence)
+        return {"surprise": s, "progress": lp, "value": value + v, "drive": self.drive, "valence": v}
 
     @property
     def drive(self):
@@ -105,8 +110,8 @@ def look(trunk, clips, tau=None):
             for c in clips:
                 trunk.reset()
                 trunk.region = source_of(c)
-                for f, b in zip(c, body_of(c), strict=True):
-                    trunk.step(f, b)
+                for x in zip(c, body_of(c), felt_of(c), strict=True):
+                    trunk.step(*x)
                 vals += trunk.values
         return {k: float(np.mean([v[k] for v in vals])) if vals else 0.0 for k in SIGNALS}
     finally:

@@ -43,7 +43,9 @@ def test_body_dropout():
 def fitted():
     tr = Trunk(7).fit(womb.womb_clips(7, body_dropout=0.0, **KW), space_epochs=10, time_epochs=40)
     tr.learning = False
-    test = womb.womb_clips(8, n_env=30, n_events=0, n_drift=0, n_waves=0, body_dropout=0.0)
+    test = womb.womb_clips(
+        8, n_env=30, n_events=0, n_drift=0, n_waves=0, body_dropout=0.0, push_rate=0.0
+    )  # своё
     return tr, test
 
 

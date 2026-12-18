@@ -7,13 +7,15 @@ import pytest
 from newborn import newborn
 
 from milestones.thresholds import HELDOUT_SEEDS
+from spine.reflex import FELT, fetal_arc
 from trunk.gestation import heldout_womb
-from trunk.head import ConfidenceHead, rollout
+from trunk.head import JOURNAL, ConfidenceHead, features, rollout
 from trunk.mind import SLOTS, Cycle, Workspace, rules
 from trunk.mind.salience import GameChoice
-from trunk.seeking import Seeking
+from trunk.seeking import SIGNALS, Seeking
 from trunk.trunk import CONTEXT, Trunk
 from worlds import scenes
+from worlds.prenatal import womb
 
 SEED = HELDOUT_SEEDS[0]
 
@@ -131,12 +133,13 @@ class ScriptTrunk:
         self.reset()
 
     def reset(self):
-        self.rs, self.values = [], []
+        self.rs, self.values, self.felts = [], [], []
 
-    def step(self, frame, body=None):
+    def step(self, frame, body=None, felt=None):
         if len(self.rs) >= CONTEXT:
             self.values.append(self.seeking.observe(float(frame), self.region))
         self.rs.append(np.zeros(1))
+        self.felts.append(np.zeros(len(FELT)) if felt is None else felt)
         return float(frame)
 
 
@@ -154,3 +157,35 @@ def test_goal_is_learning_not_noise_and_fades():
         out = cyc.live(np.full(16, 0.01), region="learn")  # выучено: прогресса больше нет
     assert cyc.trunk.seeking.lp["learn"] == 0
     assert out[-1][0]["goal"] is None
+
+
+def test_reflex_pain_dialog_in_tick_on_born_trunk():
+    """Спинной мозг в такте (ZEP-44) на стволе из вынашивания: толчок извне в теле с дугой
+    этого же плода → такт t0 видит рефлекс, t0+1 — «больно» и валентность < 0 в ценности
+    ствола, t0+2 — событие гнезда диалога. Метакогниция видит журнал прошлого кадра и после
+    рефлекса менее уверена. Запустить рефлекс такт не может: дуга уже прожита в теле."""
+    t = trained()
+    head = ConfidenceHead().fit(t, heldout_womb(SEED)[0][:60])
+    clips = womb.womb_env_clips(np.random.default_rng(7), 6, loop=fetal_arc(SEED), push_rate=1.0)
+    clips = [c for c in clips if c.felt[:, 0].any()]
+    after, usual = [], []
+    for c in clips:
+        t0 = int(np.flatnonzero(c.felt[:, 0])[0])
+        with t.frozen():
+            cyc = Cycle(t, head)
+            out = cyc.live(c)
+            felt = [seen["situation"].content["felt"] for seen, _ in out]
+            assert np.array_equal(t.felts, c.felt)
+        with t.frozen():  # что голова видит перед кадром t0+1: журнал кадра t0
+            for x in zip(c[: t0 + 1], c.body, c.felt, strict=False):
+                t.step(*x)
+            journal = features(t, c.body[t0 + 1, : womb.N_CMD], [1.0, 1.0])[-len(SIGNALS) - len(JOURNAL) :]
+        assert [f["reflex"] for f in felt].index(1.0) == t0
+        assert [f["hurt"] for f in felt].index(1.0) == t0 + 1
+        assert [f["dialog"] for f in felt].index(1.0) == t0 + 2
+        assert out[t0 + 1][1]["valence"] < 0 == out[t0 - 1][1]["valence"]
+        assert journal[: len(JOURNAL)].tolist() == [1.0, 0.0]  # рефлекс был, «больно» ещё нет
+        after.append(out[t0 + 1][1]["confidence"])
+        usual.append(np.median([s["confidence"] for _, s in out[CONTEXT:]]))
+    assert len(clips) >= 4
+    assert np.mean(after) < np.mean(usual)

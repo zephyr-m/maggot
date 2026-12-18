@@ -24,7 +24,12 @@ worlds/prenatal/babbling.py): ощущение не совпало с тем, ч
 выученный на своём лепете (что тело делает само, то не стимул): рефлекс
 ловит только сильное чужое (толчок, удар), лёгкое касание до него не доходит.
 
-Подключение к стволу, головам и УЗИ — ZEP-44 (после ZEP-36).
+Подключение (ZEP-44). Дуга — петля тела мира (порт в worlds/prenatal/babbling.py):
+спинной мозг плода (fetal_arc) встаёт в тело в пути вынашивания (trunk.gestation.womb_of),
+и на каждом кадре отдаёт наверх вектор FELT — что почувствовал: сработал ли рефлекс,
+«больно», событие гнезда диалога и валентность. Ствол кладёт валентность в ценность
+рядом с SEEKING, метакогниция видит журнал (рефлекс, «больно») прошлого кадра, такт —
+всё вместе; УЗИ режет то же на неделях срока.
 """
 
 from collections import deque
@@ -32,8 +37,10 @@ from collections import deque
 import numpy as np
 
 from worlds.prenatal.babbling import N_ACTIONS, Body, EfferenceComparator, babble
+from worlds.prenatal.womb import SKIP
 
 STAY, LEFT, RIGHT = 0, 1, 2
+FELT = ("reflex", "hurt", "dialog", "valence")  # что дуга отдаёт наверх на каждом такте
 
 
 class DelayLine:
@@ -96,8 +103,8 @@ class Appraisal:
 
     @property
     def valence(self):
-        """Валентность для ценности (§13): боль отрицательна."""
-        return -self.acc
+        """Валентность для ценности (§13): боль отрицательна, без боли — ровно 0."""
+        return -self.acc if self.acc else 0.0
 
 
 class Dialog:
@@ -137,7 +144,8 @@ class ReflexArc:
         return self.spinal.motor(command)
 
     def sense(self, command, sensed):
-        """Один такт снизу вверх: рефлекс, затем оценка, затем диалог."""
+        """Один такт снизу вверх: рефлекс, затем оценка, затем диалог.
+        Возвращает FELT такта: (рефлекс, «больно», диалог — 0/1; валентность ≤ 0)."""
         m, reflex = self.spinal.sense(command, sensed)
         pain = m / self.spinal.theta if m > self.spinal.theta else 0.0  # ноцицептор молчит ниже порога
         hurt = self.appraisal(pain)
@@ -146,18 +154,26 @@ class ReflexArc:
             if fired:
                 self.events[k].append(self.t)
         self.t += 1
+        return np.array([reflex, hurt, said, self.appraisal.valence], np.float32)
 
 
-def grow_spinal(seed, n=40, length=32, margin=2.0, hold=3):
+def grow_spinal(seed, n=40, length=32, margin=2.0, hold=3, skip=1):
     """Спинной мозг сида: сверка, выученная на своём лепете без предметов, и порог
-    θ = margin · наибольшая своя ошибка сверки (своё движение рефлекс не запускает)."""
+    θ = margin · наибольшая своя ошибка сверки (своё движение рефлекс не запускает).
+    skip — шагов среды на шаг тела (в утробе ствола SKIP)."""
     rng = np.random.default_rng(seed)
-    eps = [babble(rng, length, n_objects=0) for _ in range(n)]
+    eps = [babble(rng, length, n_objects=0, skip=skip) for _ in range(n)]
     c = np.concatenate([e["command"] for e in eps])
     s = np.concatenate([e["sensed"] for e in eps])
     comparator = EfferenceComparator().fit(c, s)
     theta = margin * float(comparator.mismatch(c, s).max())
     return Spinal(comparator, theta, hold)
+
+
+def fetal_arc(seed):
+    """Рефлекторная дуга плода сида: спинной мозг, выросший на своём лепете в теле утробы
+    (шаг тела = кадр Womb-v0, SKIP). Петля тела для trunk.gestation.womb_of."""
+    return ReflexArc(grow_spinal(seed, skip=SKIP))
 
 
 def live(arc, rng, actions, pushes=None, n_objects=0):

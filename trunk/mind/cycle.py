@@ -4,15 +4,20 @@
 Laird, Lebiere & Rosenbloom 2017: цикл ~50 мс, модули говорят только через буферы):
   0. до кадра — голова оценивает уверенность p в следующем кадре (head.features),
      правила называют ожидаемый исход и вес его автора (RuleBook.predict, ZEP-24);
-  1. восприятие — ствол получает кадр и телесный вход; сам же считает ошибку
-     ожидания и сигналы SEEKING в своём регионе (Trunk.step, ZEP-36);
+  1. восприятие — ствол получает кадр, телесный вход и что почувствовал спинной мозг
+     (FELT, ZEP-44); сам же считает ошибку ожидания и сигналы ценности в своём регионе:
+     SEEKING и валентность «больно» (Trunk.step, ZEP-36);
   2. оценка — правила сверяются с исходом, ожидание ствола идёт мнением автора «сам»,
      новый исход мира пишется правилом «физика» (rules.meet); потенциал внимания из
      удивления, неуверенности головы и ценности решает, достоин ли кадр фокуса
      (Salience, ZEP-28);
   3. запись — кандидаты соревнуются за слоты рабочей памяти (workspace.py):
-     ситуация (r_t, регион, удивление, p, правило), фокус (допущенный регион),
+     ситуация (r_t, регион, удивление, p, правило, что почувствовал), фокус (допущенный регион),
      цель (регион с наибольшим прогрессом SEEKING); победители видны всем, слоты стареют.
+
+Спинной мозг в такт не входит, он ниже (§15): рефлекс уже сработал в теле, такт видит
+журнал дуги с задержкой. Порядок на толчок: такт t0 — рефлекс, t0+1 — «больно» (валентность
+в ценности), t0+2 — событие гнезда диалога (будущего сознания); запустить рефлекс такт не может.
 
 Чего в такте нет: выбора действия (только после рождения, §5) и обучения медленных
 весов (ствол учится так, как его включили: днём только быстрая память, см. Trunk.step).
@@ -28,12 +33,13 @@ import math
 
 import numpy as np
 
+from spine.reflex import FELT
 from trunk.head import features
 from trunk.mind.rules import glance, meet
 from trunk.mind.salience import Salience, situation
 from trunk.mind.workspace import Workspace
 from trunk.trunk import CONTEXT
-from worlds.prenatal.womb import BODY_DIM, N_CMD, body_of, source_of
+from worlds.prenatal.womb import BODY_DIM, N_CMD, body_of, felt_of, source_of
 
 
 class Cycle:
@@ -54,8 +60,8 @@ class Cycle:
         self.trunk.reset()
         self.errs = []
 
-    def tick(self, frame, body=None, region=None):
-        """Один такт; region=None — регион ствола остаётся прежним.
+    def tick(self, frame, body=None, region=None, felt=None):
+        """Один такт; region=None — регион ствола остаётся прежним; felt — FELT спинного мозга.
         Возвращает (что в слотах после записи, сигналы такта или None без контекста)."""
         t, ws = self.trunk, self.workspace
         if region is not None:
@@ -69,7 +75,7 @@ class Cycle:
             if self.book is not None:
                 r_t, pending = t.rs[-1], glance(t, body[:N_CMD])
                 rule = self.book.predict(*pending[:2], t.region)
-        err = t.step(frame, body)  # 1. восприятие (+ SEEKING в стволе)
+        err = t.step(frame, body, felt)  # 1. восприятие (+ ценность в стволе)
         self.errs.append(err)
         self.n += 1
         signals = None
@@ -81,6 +87,7 @@ class Cycle:
         surprise = None if signals is None else signals["surprise"]
         seen = {"r": t.rs[-1].copy(), "region": t.region, "surprise": surprise, "confidence": p}
         seen["rule"] = None if rule is None else {"index": rule[2], "weight": rule[1]}
+        seen["felt"] = dict(zip(FELT, t.felts[-1].tolist(), strict=True))
         ws.offer("situation", seen, math.inf, "trunk")  # 3. запись: восприятие всегда новое
         if signals is not None:
             if signals["admit"]:
@@ -101,4 +108,6 @@ class Cycle:
         region=None — регион называет region_of(clip)."""
         region = self.region_of(clip) if region is None else region
         self.reset()
-        return [self.tick(f, b, region) for f, b in zip(clip, body_of(clip), strict=True)]
+        return [
+            self.tick(f, b, region, s) for f, b, s in zip(clip, body_of(clip), felt_of(clip), strict=True)
+        ]

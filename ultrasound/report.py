@@ -19,6 +19,7 @@ LABELS = ("среда Womb-v0", "события", "дрейф", "волны")  #
 
 
 MIND = ("habituation", "dishabituation", "span", "hold", "hold_possible", "heart_skill")  # ZEP-45
+REFLEX = ("foreign", "reflex_order", "reflex", "hurt")  # спинной мозг глазами ствола, ZEP-44
 
 
 def signals(r):
@@ -33,6 +34,10 @@ def signals(r):
         **r["curiosity"],
         **r["memory"],
         "heart_skill": r["heart"]["skill"],
+        "foreign": r["reflex"]["foreign"],
+        "reflex_order": r["reflex"]["order"],
+        "reflex": r["reflex"]["reflex"],
+        "hurt": r["reflex"]["hurt"],
     }
 
 
@@ -126,7 +131,7 @@ def plot(summ, pics, path):
         ax.set_xlim(-1, BIRTH + (7 if len(keys) > 1 else 1))
         ax.grid(axis="y", color="#333333", lw=0.5)
 
-    probes = [k for k in summ["0"] if k not in ("pred_err", "surprise", "drive", "value", *MIND)]
+    probes = [k for k in summ["0"] if k not in ("pred_err", "surprise", "drive", "value", *MIND, *REFLEX)]
     line_panel(
         fig.add_subplot(gs[2, :2]),
         probes,

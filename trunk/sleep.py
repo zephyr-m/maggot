@@ -27,10 +27,9 @@ import copy
 
 import numpy as np
 
-from trunk.gestation import born
+from trunk.gestation import born, womb_of
 from trunk.trunk import CONTEXT
 from worlds import scenes
-from worlds.prenatal import womb
 
 BASE_EPOCHS = 20
 RESOLVE_TOL = 0.01  # флаг снимается, если за эпоху повтора удивление упало меньше чем на 1%
@@ -124,7 +123,7 @@ def make_sleeper(seed, dreams=True):
     """Фабрика для milestones.stage1.sleep.run_suite: ствол сида, проживший утробу.
     dreams=False: вместо сновидений повторяется четверть настоящих клипов утробы."""
     if seed not in _CACHE:
-        clips = womb.womb_clips(seed)
+        clips = womb_of(seed)
         _CACHE[seed] = (born(seed, clips), clips[::4])
     trunk, sample = _CACHE[seed]
     return SleepingTrunk(copy.deepcopy(trunk), seed, womb_sample=None if dreams else sample)

@@ -10,10 +10,17 @@ BIRTH = 38 нед — рождение. Ствол растёт по кален�
 УЗИ — срезы на неделях того же пути (gestate). Календарь не зависит от того,
 какие недели смотрят: ствол при рождении один и тот же у вех и у УЗИ.
 Сюда же потом лягут закладка голов на 4–5 нед и почкование (ZEP-17).
+
+Утроба плода (womb_of, ZEP-44): мир утробы с толчками извне, а в петле тела — спинной мозг
+этого плода (spine.reflex.fetal_arc). Он вырастает на своём лепете до опыта утробы
+(рефлекс отдёргивания у плода — с ~8 нед, раньше первой дозы ствола; гипотеза Г7 питча
+почкования), поэтому весь опыт утробы прожит уже с рефлексом: копия команды — после
+рефлекса, а что дуга почувствовала, лежит рядом с кадрами (clip.felt).
 """
 
 import copy
 
+from spine.reflex import fetal_arc
 from trunk.seeking import Seeking
 from trunk.trunk import Trunk
 from worlds.prenatal import womb
@@ -29,15 +36,21 @@ def dose(week):
     return round(FULL_SPACE * f), round(FULL_TIME * f)
 
 
+def womb_of(seed, world=None, **kw):
+    """Опыт утробы плода seed: мир world (по умолчанию seed) прожит с его спинным мозгом
+    в петле тела. kw — как у womb.womb_clips (размеры, каналы, пропуск канала)."""
+    return womb.womb_clips(seed if world is None else world, loop=fetal_arc(seed), **kw)
+
+
 def gestate(seed, clips=None, weeks=CALENDAR):
     """Растить ствол сида по календарю; отдаёт (неделя, копия ствола) для каждой недели из weeks.
 
-    clips — опыт утробы (по умолчанию womb.womb_clips(seed)). weeks — только какие срезы
+    clips — опыт утробы (по умолчанию womb_of(seed)). weeks — только какие срезы
     отдать; рост от них не зависит."""
     unknown = set(weeks) - set(CALENDAR)
     if unknown:
         raise ValueError(f"недель {sorted(unknown)} нет в календаре {CALENDAR}")
-    clips = womb.womb_clips(seed) if clips is None else clips
+    clips = womb_of(seed) if clips is None else clips
     t = Trunk(seed)
     done_s = done_t = 0
     for i, w in enumerate(CALENDAR):
@@ -52,8 +65,9 @@ def gestate(seed, clips=None, weeks=CALENDAR):
 
 
 def heldout_womb(seed):
-    """Отложенная утроба сида: (клипы для настройки, клипы для проверки). Ствол их не видел."""
-    return womb.womb_clips(seed + 100), womb.womb_clips(seed + 200)
+    """Отложенная утроба сида: (клипы для настройки, клипы для проверки). Ствол их не видел;
+    мир другой, а спинной мозг тот же (тот же плод)."""
+    return womb_of(seed, seed + 100), womb_of(seed, seed + 200)
 
 
 def born(seed, clips=None):
