@@ -1,15 +1,27 @@
 from pathlib import Path
 
-from milestones.mental_age import LADDER, main, mental_age
+from milestones.mental_age import BIRTH_WEEKS, GESTATION, LADDER, gestation, main, mental_age
 
 ROOT = Path(__file__).parent.parent
 
 
-def test_ladder_monotonic_and_unique():
-    months = [s.months for s in LADDER]
-    assert months == sorted(months) and len(set(months)) == len(months)
-    ids = [m for s in LADDER for m in s.milestones]
-    assert len(ids) == len(set(ids))
+def test_ladders_monotonic_and_unique():
+    for ladder in (LADDER, GESTATION):
+        months = [s.months for s in ladder]
+        assert months == sorted(months) and len(set(months)) == len(months)
+        ids = [m for s in ladder for m in s.milestones]
+        assert len(ids) == len(set(ids))
+
+
+def test_same_milestones_on_both_axes():
+    ids = lambda lad: {m for s in lad for m in s.milestones}
+    assert ids(LADDER) == ids(GESTATION)
+
+
+def test_conception_and_budding_before_birth():
+    assert gestation({})["months"] == 0          # зачатие засчитано всегда
+    assert GESTATION[-1].milestones == ("1.5",)   # почкование последним
+    assert GESTATION[-1].months < BIRTH_WEEKS     # и до рождения
 
 
 def test_nothing_passed():
@@ -42,6 +54,6 @@ def test_cyrillic_sleep_ids_and_dict_results():
 
 def test_current_results_file():
     # Сейчас пройдены 1.1–1.4 и С1–С4, 1.5 ждёт почкования (1.G).
-    age = main([str(ROOT / "results" / "trunk_stage1.json")])
-    assert age["months"] == 20
-    assert age["next"]["missing"] == ["1.5"]
+    out = main([str(ROOT / "results" / "trunk_stage1.json")])
+    assert out["gestation_weeks"] == 34 and out["mental_months"] == 20
+    assert out["mental"]["next"]["missing"] == ["1.5"]

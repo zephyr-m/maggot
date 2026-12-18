@@ -1,4 +1,8 @@
-"""Ментальный возраст Опарыша: вехи → эквивалент возраста ребёнка.
+"""Возраст Опарыша по двум осям, отсчёт от зачатия.
+
+  📅 срок: недели от зачатия до рождения (GESTATION, опора на развитие мозга плода);
+  🧠 ментальный возраст: навыки → возраст ребёнка (LADDER, месяцы).
+Зачатие = неделя 0: инициализация ствола. Рождение = 38 нед, стадия 3, три головы.
 
 Правило как базальный уровень в шкалах Бейли: возраст = верхняя ступень
 лестницы, для которой пройдены все вехи этой ступени и всех ниже.
@@ -17,7 +21,7 @@ from pathlib import Path
 
 @dataclass(frozen=True)
 class Step:
-    months: float          # эквивалент возраста ребёнка, мес.
+    months: float          # LADDER: возраст ребёнка, мес; GESTATION: недели от зачатия
     milestones: tuple      # id вех, все должны пройти
     label: str
     source: str            # опора в психологии развития
@@ -37,6 +41,24 @@ LADDER = (
          "Piaget, sensorimotor 6; Bayley-4 24 mo"),
 )
 
+BIRTH_WEEKS = 38
+
+# Срок в утробе: вынашивание цифровое, растим мозг, а не тело. Поэтому опоры
+# в развитии мозга плода. Неделя 0 (зачатие) засчитана всегда.
+# План: на 4 нед закладка трёх голов (веха 1.0, три мозговых пузыря). Войдёт
+# сюда, когда у неё будет тест; пока не блокирует счёт.
+GESTATION = (
+    Step(0, (), "зачатие: инициализация ствола", "—"),
+    Step(24, ("1.1",), "кора получает вход, привыкание плода",
+         "Kostović & Judaš 2010; Hepper & Leader 1996"),
+    Step(27, ("1.2",), "кора различает стимулы", "Kostović & Judaš 2010"),
+    Step(30, ("1.3",), "реакция коры на рассогласование (MMN плода)",
+         "Draganova et al. 2005"),
+    Step(32, ("S1", "S2", "S3", "S4"), "циклы сна плода", "Nijhuis et al. 1982"),
+    Step(34, ("1.4",), "первая голова оценивает себя", "—, аналог"),
+    Step(36, ("1.5",), "почкование: заложенные головы специализируются", "spec §5"),
+)
+
 ALIASES = {"С1": "S1", "С2": "S2", "С3": "S3", "С4": "S4"}  # кириллица → латиница
 
 
@@ -46,6 +68,11 @@ def _passed(results):
         ok = v.get("passed") if isinstance(v, dict) else v
         out[ALIASES.get(k, k)] = bool(ok)
     return out
+
+
+def gestation(results):
+    """Срок от зачатия, недели. Шкала та же, что у mental_age."""
+    return mental_age(results, ladder=GESTATION)
 
 
 def mental_age(results, ladder=LADDER):
@@ -69,15 +96,14 @@ def mental_age(results, ladder=LADDER):
     }
 
 
-def fmt(age):
+def fmt(age, unit="мес", title="🧠 ментальный возраст"):
     if age["months"] is None:
-        head = "🥚 ментальный возраст: не оценено"
+        head = f"{title}: не оценено"
     else:
-        m = age["months"]
-        head = f"🧠 ментальный возраст: {m:g} мес ({age['label']})"
+        head = f"{title}: {age['months']:g} {unit} ({age['label']})"
     if age["next"]:
         n = age["next"]
-        head += f"\n➡️ следующая ступень {n['months']:g} мес: нужны {', '.join(n['missing'])}"
+        head += f"\n➡️ следующая ступень {n['months']:g} {unit}: нужны {', '.join(n['missing'])}"
     if age["above_basal"]:
         head += f"\n⚠️ пройдены выше пропуска (не засчитаны): {', '.join(age['above_basal'])}"
     return head
@@ -86,9 +112,12 @@ def fmt(age):
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv
     path = Path(argv[0]) if argv else Path(__file__).parent.parent / "results" / "trunk_stage1.json"
-    age = mental_age(json.loads(path.read_text()))
+    res = json.loads(path.read_text())
+    g, age = gestation(res), mental_age(res)
+    print(fmt(g, "нед", f"📅 срок от зачатия (рождение {BIRTH_WEEKS})"))
     print(fmt(age))
-    return age
+    return {"gestation_weeks": g["months"], "mental_months": age["months"],
+            "gestation": g, "mental": age}
 
 
 if __name__ == "__main__":
