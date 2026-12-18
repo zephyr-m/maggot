@@ -59,13 +59,13 @@ jobs:
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
       - run: pip install -r requirements-heavy.txt
       - run: python -m pytest -q -m slow
-      - run: python baselines/sb3_womb.py 20000
+      - run: python -m runs.run runs/sb3.json
       # стадия 1 при двух дозах сна (выход из стадии) и воспроизведение ночного v4
       - run: python -m runs.run runs/stage1.json
       - run: python -m runs.run runs/stage1_dose05.json
       - run: python -m runs.run runs/v4.json
-      - run: cat runs/out/journal.csv
       - run: python -m runs.run runs/ultrasound.json
+      - run: cat runs/out/journal.csv
       - uses: actions/upload-artifact@v4
         with:
           name: ultrasound

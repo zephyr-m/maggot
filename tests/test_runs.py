@@ -7,9 +7,11 @@ from pathlib import Path
 
 import pytest
 
-from runs import confirm, journal, run
+from milestones.thresholds import HELDOUT_SEEDS
+from runs import journal, run
 from runs.checkpoint import Checkpoint
 from runs.config import EXPERIMENTS, ConfigError, load
+from runs.experiments import confirm
 
 BASE = {"name": "t", "experiment": "stage1", "seed": 1001, "sleep_dose": 1.0, "stage": 1, "git_hash": "abc"}
 
@@ -36,7 +38,7 @@ def test_config_git_hash_auto_and_typos(monkeypatch):
 
 def test_repo_configs_valid():
     root = os.path.join(os.path.dirname(__file__), "..", "runs")
-    for f in ("stage1.json", "stage1_dose05.json", "v4.json", "ultrasound.json"):
+    for f in ("stage1.json", "stage1_dose05.json", "v4.json", "ultrasound.json", "sb3.json"):
         assert load(os.path.join(root, f)).git_hash
 
 
@@ -94,3 +96,10 @@ def test_results_rebuilt_by_runs(tmp_path, config, result):
     assert run.main([str(cfg_path), "--out", str(tmp_path / "out")]) == 0
     got = json.loads((tmp_path / f"{result}.json").read_text())
     assert got == json.loads((root / "results" / f"{result}.json").read_text())
+
+
+def test_repo_configs_use_heldout_seeds():
+    """Прогоны стадии 1 и бейзлайны — на тех же отложенных сидах, что и вехи."""
+    root = Path(__file__).resolve().parent.parent / "runs"
+    for f in ("stage1.json", "stage1_dose05.json", "ultrasound.json", "sb3.json"):
+        assert tuple(load(root / f).seed) == HELDOUT_SEEDS, f
