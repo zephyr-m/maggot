@@ -1,0 +1,6 @@
+use io
+
+program() {
+    io.show("maggot: saltic жив")
+    out none
+}

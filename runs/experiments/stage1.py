@@ -16,7 +16,7 @@ from milestones import m1_3_violation as m13
 from milestones import m1_4_calibration as m14
 from milestones import mental_age, sleep
 from milestones.seeds import aggregate
-from runs import journal
+from runs import journal, tracking
 from runs.config import ROOT, seeds_of
 from trunk import seeking
 from trunk.gestation import born, heldout_womb
@@ -97,6 +97,7 @@ def run(cfg, ck, log_path):
     if "results" in cfg.params:
         path = Path(ROOT) / cfg.params["results"]
         path.write_text(json.dumps(summary, ensure_ascii=False, indent=1))
+        tracking.artifact(path)
         print(f"→ {path}", flush=True)
     print(mental_age.fmt(mental_age.gestation(summary), "нед", "📅 срок от зачатия"), flush=True)
     print(mental_age.fmt(mental_age.mental_age(summary)), flush=True)
