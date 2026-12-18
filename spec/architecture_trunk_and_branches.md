@@ -233,3 +233,22 @@
 - **Что видно на стволе при рождении** (сид 2001): мир дня ствол видит иначе, чем утробу, поэтому правила утробы мир дня не трогает, а неверные правила дня уходят на пересмотр во сне.
 
 Дальше: номер игры из выбора игры (§14, `trunk/mind/salience.py`) встанет вместо имени, заданного снаружи; речь матери пойдёт автором «мать» (ZEP-33); правила с автором — материал почкования (ZEP-17).
+
+## 17. Карта модулей (ZEP-40, 18.12.2026)
+
+Каждый пакет («диск») и подпакет — строка этой таблицы. Слои идут сверху вниз (`.importlinter`): нижний слой не знает о верхнем. `tools/archcheck.py` (CI, job `lint`) сверяет таблицу с кодом: строка есть у каждого узла, слой и «зависит от» совпадают с импортами, тесты существуют, узел достижим из `runs.run`, а если нет — в колонке «В прогонах» задача, которая его подключит. Головы пока не отдельный диск: первая голова живёт в стволе (`trunk/head.py`), две другие появятся почкованием (ZEP-17).
+
+Правило цельности: новый модуль не принимается, пока он не вписан в карту, не подключён к прогонам (или нет задачи на это) и не проверен тестом.
+
+| Узел | Слой | Роль | Зависит от | Проверяют | В прогонах | Задачи |
+|---|---|---|---|---|---|---|
+| `runs/` | 1 | Единственная точка входа: `python -m runs.run CONFIG`; конфиг, чекпоинт, журнал CSV, сводки в `results/` | `baselines`, `milestones`, `prereg`, `trunk`, `ultrasound`, `worlds` | `tests/test_runs.py` | да | ZEP-2, ZEP-3, ZEP-4, ZEP-38, ZEP-43 |
+| `runs/experiments/` | 1 | Эксперименты: stage1 (вехи + SEEKING), ultrasound, v4, sb3, confirm (пререг, запечатанные сиды) | `baselines`, `milestones`, `prereg`, `runs`, `trunk`, `ultrasound`, `worlds` | `tests/test_runs.py`, `tests/test_sb3_baselines.py` | да | ZEP-38 |
+| `ultrasound/` | 2 | УЗИ: срезы ствола по неделям срока, зонды, ошибка ожидания, удивление; только читает ствол | `milestones`, `trunk`, `worlds` | `tests/test_ultrasound.py` | да | ZEP-26, ZEP-32, ZEP-45 |
+| `milestones/` | 3 | Вехи 1.1–1.5, С1–С4: замороженные пороги, отложенные сиды, вердикт по сидам, ментальный возраст | `baselines`, `worlds` | `tests/test_milestones.py`, `tests/test_milestone_tools.py`, `tests/test_mental_age.py` | да | ZEP-5, ZEP-7, ZEP-20, ZEP-42 |
+| `baselines/` | 4 | Соперники вех (пиксели, автокодировщик, копия прошлого кадра), игрушки, SB3 в утробе | `worlds` | `tests/test_milestones.py`, `tests/test_sb3_baselines.py` | да | ZEP-9 |
+| `trunk/` | 5 | Ствол: элемент различения, время, быстрая память, «где», первая голова, сон, SEEKING, вынашивание | `worlds` | `tests/test_trunk.py`, `tests/test_sleep_trunk.py`, `tests/test_seeking.py`, `tests/test_channels.py` | да | ZEP-8, ZEP-11, ZEP-13, ZEP-15, ZEP-23, ZEP-35, ZEP-36, ZEP-37, ZEP-17 |
+| `trunk/mind/` | 5 | Ум ствола: потенциал внимания и выбор игры, правила с автором и доверие, рабочая память | `trunk`, `worlds` | `tests/test_salience.py`, `tests/test_rules.py` | нет — ZEP-27 | ZEP-24, ZEP-27, ZEP-28 |
+| `spine/` | 6 | Спинной мозг: рефлекс отдёргивания, оценка «больно», гнездо диалога; линии задержки | `worlds` | `tests/test_reflex.py` | нет — ZEP-44 | ZEP-30, ZEP-44 |
+| `worlds/` | 7 | Единственный источник опыта: утроба Womb-v0, волны, лепет и тело, сердце, поток утробы, сцены, мир дня | — | `tests/test_womb_env.py`, `tests/test_physics2d.py`, `tests/test_babbling.py`, `tests/test_channels.py` | да | ZEP-6, ZEP-21, ZEP-25, ZEP-34, ZEP-22 |
+| `prereg/` | — | Пререгистрация H1–H5 и запечатанные сиды 2001–2010 (вне слоёв, читает только confirm) | — | `tests/test_prereg.py` | да | ZEP-31, ZEP-33 |

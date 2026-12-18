@@ -65,7 +65,6 @@ exclude = ["milestones/thresholds.py"]
 
 [tool.ruff.lint.per-file-ignores]
 # ZEP-41: старый код до включения стиля «один путь». Закрывая задачу, убери строки. Новые файлы — без исключений.
-"baselines/sb3_womb.py" = ["B023", "PLC0415", "PTH103", "PTH118", "PTH120", "PTH123"]
 "baselines/toys.py" = ["PLW2901"]
 "experiments/physics_demo.py" = ["PTH100", "PTH118", "PTH120"]
 "kaggle/run_kaggle.py" = ["PLW1510", "PTH110", "PTH112", "PTH118", "PTH119", "PTH207"]
@@ -79,7 +78,6 @@ exclude = ["milestones/thresholds.py"]
 "tests/test_physics2d.py" = ["PTH118", "PTH120"]
 "tests/test_prereg.py" = ["PLC0415", "PTH118", "PTH120", "PTH123", "PTH207", "SIM115"]
 "tests/test_runs.py" = ["PLC0415", "PTH118", "PTH120"]
-"tests/test_sb3_baselines.py" = ["PLC0415"]
 "tests/test_seeking.py" = ["E731"]
 "tests/test_sleep_trunk.py" = ["PLC0415"]
 "tests/test_trunk.py" = ["PLC0415"]
@@ -95,6 +93,11 @@ max_lines = 512          # модуль не длиннее
 max_children = 8         # у узла не больше детей
 packages = ["worlds", "spine", "trunk", "baselines", "milestones", "ultrasound", "runs", "prereg"]
 extra_nodes = ["tests"]  # узлы без паспорта: только длина и дети
+
+[tool.archcheck.map]     # карта модулей: строка на пакет и подпакет (правило 4)
+file = "spec/architecture_trunk_and_branches.md"
+heading = "## 17. Карта модулей"
+entry = "runs.run"           # точка входа прогонов
 
 [tool.archcheck.children_exceptions]
 milestones = "ZEP-42"    # 12 модулей

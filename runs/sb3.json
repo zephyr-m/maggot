@@ -1,0 +1,1 @@
+{"name": "sb3", "experiment": "sb3", "seed": [1001, 1002, 1003], "sleep_dose": 0.0, "stage": 0, "git_hash": "auto", "params": {"timesteps": 20000, "results": "results/sb3_womb.json"}}

@@ -23,7 +23,3 @@ layers =
     trunk
     spine
     worlds
-ignored_imports =
-    # ZEP-40: SB3-бейзлайн берёт сиды и IQM из вех; вынести общие сиды/статистику ниже слоёв
-    baselines.sb3_womb -> milestones.seeds
-    baselines.sb3_womb -> milestones.thresholds
