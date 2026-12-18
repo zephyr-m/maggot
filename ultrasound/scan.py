@@ -15,6 +15,7 @@ import hashlib
 
 import numpy as np
 
+from trunk import seeking
 from ultrasound.probes import features, probe_sets, ridge_probe, rollout
 from worlds import scenes, womb
 
@@ -49,6 +50,8 @@ def scan(trunk, sets):
         pos.append(trunk.errors(a)[ev : ev + 2].mean())
         imp.append(trunk.errors(b)[ev : ev + 2].mean())
     out["surprise"] = float(np.mean(imp) / (np.mean(pos) + 1e-12))
+    # влечение SEEKING на отложенной утробе, свежее, с τ этой недели (ZEP-36)
+    out["seeking"] = seeking.look(trunk, sets["heldout"], tau=trunk.tau(sets["heldout"]))
     return out
 
 

@@ -16,8 +16,10 @@
   * влечение (drive): скука. Растёт к 1, когда ценность долго около нуля
     (всё привычно), и падает, когда интересное нашлось.
 
-Регион — ситуация, в которой меряется прогресс. Пока его задаёт вызывающий
-(клип, источник); его может дать выбор игры (GameChoice, trunk/salience.py, ZEP-28).
+Ствол считает SEEKING сам на каждом кадре с полным контекстом (Trunk.step, ZEP-36):
+влечение заводится при рождении (trunk.gestation.born) с τ ствола, сигналы кадра копятся
+в trunk.values. Регион — источник утробы (worlds.womb.SOURCES, clip.source); его может дать
+выбор игры (GameChoice, trunk/salience.py, ZEP-28).
 
 Выбора действия до рождения нет (§5): здесь ценность только считается и отдаётся
 наверх. Метакогниция её видит, потенциал внимания (ZEP-28) и диалог после рождения
@@ -25,8 +27,13 @@
 """
 
 from collections import defaultdict, deque
+from functools import partial
 
 import numpy as np
+
+from worlds.womb import body_of, source_of
+
+SIGNALS = ("surprise", "progress", "value", "drive")  # что SEEKING отдаёт наверх на каждый кадр
 
 
 class Seeking:
@@ -38,7 +45,9 @@ class Seeking:
         self.reset()
 
     def reset(self):
-        self.errs = defaultdict(lambda: deque(maxlen=self.window))
+        self.errs = defaultdict(
+            partial(deque, maxlen=self.window)
+        )  # partial, не lambda: ствол сохраняется в чекпоинт
         self.visits = defaultdict(int)
         self.lp = defaultdict(float)
         self.mean_value = 0.0
@@ -72,3 +81,31 @@ class Seeking:
     def interest(self):
         """Регион с наибольшим прогрессом обучения (None, если регионов нет)."""
         return max(self.lp, key=self.lp.get) if self.lp else None
+
+
+def signals(values):
+    """Сигналы последнего кадра вектором (SIGNALS); нули, если ценности ещё нет."""
+    return np.array([values[-1][k] for k in SIGNALS]) if values else np.zeros(len(SIGNALS))
+
+
+def look(trunk, clips, tau=None):
+    """Пройти клипы глазами ствола; средние сигналы SEEKING по кадрам. Ствол не меняется:
+    влечение живёт через все клипы, а после взгляда возвращается каким было.
+
+    tau: если дана, смотреть свежим влечением с этой τ (срез УЗИ, до рождения влечения нет),
+    иначе — влечением самого ствола."""
+    own = trunk.seeking
+    if tau is not None:
+        trunk.seeking = Seeking(tau)
+    try:
+        vals = []
+        with trunk.frozen():
+            for c in clips:
+                trunk.reset()
+                trunk.region = source_of(c)
+                for f, b in zip(c, body_of(c), strict=True):
+                    trunk.step(f, b)
+                vals += trunk.values
+        return {k: float(np.mean([v[k] for v in vals])) if vals else 0.0 for k in SIGNALS}
+    finally:
+        trunk.seeking = own

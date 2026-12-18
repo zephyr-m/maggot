@@ -27,8 +27,8 @@ from milestones import (
     sleep,
     suite,
 )
-from trunk.gestation import born
-from trunk.head import ConfidenceHead, calibration_inputs, head_clips
+from trunk.gestation import born, heldout_womb
+from trunk.head import ConfidenceHead, calibration_inputs
 from trunk.sleep import make_sleeper
 
 _cache = {}
@@ -42,7 +42,7 @@ def trained(seed):
 
 def calibration(seed):
     t = trained(seed)
-    fit_clips, test_clips = head_clips(seed)
+    fit_clips, test_clips = heldout_womb(seed)
     head = ConfidenceHead().fit(t, fit_clips)
     p, logits, err = calibration_inputs(t, head, test_clips)
     return m14.check(p, logits, err, seed, tau=head.tau)

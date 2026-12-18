@@ -14,6 +14,7 @@ BIRTH = 38 нед — рождение. Ствол растёт по кален�
 
 import copy
 
+from trunk.seeking import Seeking
 from trunk.trunk import Trunk
 from worlds import womb
 
@@ -50,7 +51,15 @@ def gestate(seed, clips=None, weeks=CALENDAR):
             yield w, copy.deepcopy(t)
 
 
+def heldout_womb(seed):
+    """Отложенная утроба сида: (клипы для настройки, клипы для проверки). Ствол их не видел."""
+    return womb.womb_clips(seed + 100), womb.womb_clips(seed + 200)
+
+
 def born(seed, clips=None):
-    """Ствол сида при рождении (неделя BIRTH)."""
+    """Ствол сида при рождении (неделя BIRTH), с влечением SEEKING (ZEP-36).
+
+    τ влечения — τ ствола на отложенной утробе (та же, что у первой головы)."""
     ((_, t),) = gestate(seed, clips, weeks=(BIRTH,))
+    t.seeking = Seeking(t.tau(heldout_womb(seed)[0]))
     return t

@@ -28,6 +28,7 @@ from worlds.heartbeat import heartbeat
 from worlds.waves import wave_clips
 
 CHANNELS = ("waves", "efference", "rhythm")
+SOURCES = ("env", "events", "drift", "waves")  # источники зрительного потока утробы: регион SEEKING
 N_CMD = N_ACTIONS  # копия команды (one-hot)
 N_SENSE = 4  # dx, dy, опора, сердце
 BODY_DIM = N_CMD + N_SENSE
@@ -38,15 +39,18 @@ class BodyClip(np.ndarray):
     """Клип кадров (T, 16, 16) с телесным входом .body (T, BODY_DIM).
 
     Для старого кода это обычный массив кадров; ствол читает .body, если он есть.
-    Строка body[t] = [копия команды, выданной перед кадром t; dx, dy, опора; сердце]."""
+    Строка body[t] = [копия команды, выданной перед кадром t; dx, dy, опора; сердце].
+    .source — номер источника в SOURCES (регион, в котором SEEKING меряет прогресс)."""
 
-    def __new__(cls, frames, body):
+    def __new__(cls, frames, body, source=0):
         obj = np.asarray(frames, np.float32).view(cls)
         obj.body = np.asarray(body, np.float32)
+        obj.source = source
         return obj
 
     def __array_finalize__(self, obj):
         self.body = getattr(obj, "body", None)
+        self.source = getattr(obj, "source", 0)
 
 
 def body_of(clip):
@@ -55,6 +59,11 @@ def body_of(clip):
     if b is None or len(b) != len(clip):
         return np.zeros((len(clip), BODY_DIM), np.float32)
     return b
+
+
+def source_of(clip):
+    """Источник клипа (индекс в SOURCES); 0, если клип не из утробы."""
+    return getattr(clip, "source", 0)
 
 
 def womb_env_clips(rng, n, length=16, skip=3, n_objects=3):
@@ -73,14 +82,14 @@ def drift_clips(rng, n, length=16):
     return [scenes.habituation_clip(rng, n_frames=length) for _ in range(n)]
 
 
-def _with_body(frames, cmd, prop, heart, keep):
+def _with_body(frames, cmd, prop, heart, keep, source=0):
     body = np.zeros((len(frames), BODY_DIM), np.float32)
     if keep:
         if cmd is not None:
             body[:, :N_CMD], body[:, N_CMD : N_CMD + 3] = cmd, prop
         if heart is not None:
             body[:, -1] = heart
-    return BodyClip(frames, body)
+    return BodyClip(frames, body, source)
 
 
 def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150, channels=CHANNELS, body_dropout=0.5):
@@ -92,6 +101,7 @@ def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150, channels
     rng = np.random.default_rng(10_000 + seed)
     env = womb_env_clips(rng, n_env)
     visual = scenes.voe_possible_clips(rng, n_events) + drift_clips(rng, n_drift) + wave_clips(rng, n_waves)
+    sources = [1] * n_events + [2] * n_drift + [3] * n_waves
     brng = np.random.default_rng([seed, 21])  # телесный поток: свой генератор
     eff, rhy = "efference" in channels, "rhythm" in channels
     out = []
@@ -103,7 +113,7 @@ def womb_clips(seed, n_env=150, n_events=300, n_drift=150, n_waves=150, channels
                 np.asarray(c), cmd if eff else None, prop, heartbeat(brng, len(c)) if rhy else None, keep
             )
         )
-    for f in visual:
+    for f, src in zip(visual, sources, strict=True):
         keep = brng.random() >= body_dropout
-        out.append(_with_body(f, None, None, heartbeat(brng, len(f)) if rhy else None, keep))
+        out.append(_with_body(f, None, None, heartbeat(brng, len(f)) if rhy else None, keep, src))
     return out

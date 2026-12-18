@@ -26,9 +26,9 @@ from milestones import (
 )
 from milestones.metrics import auc
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk import DiffElement, Trunk
-from trunk.gestation import born
-from trunk.head import ConfidenceHead, calibration_inputs, head_clips
+from trunk import DiffElement, Trunk, seeking
+from trunk.gestation import born, heldout_womb
+from trunk.head import ConfidenceHead, calibration_inputs
 from trunk.where import where_code
 from worlds import womb
 
@@ -116,7 +116,7 @@ def calibration(seed, small=False):
         kw = {"n_env": 40, "n_events": 80, "n_drift": 40, "n_waves": 40}
         fit_clips, test_clips = womb.womb_clips(seed + 100, **kw), womb.womb_clips(seed + 200, **kw)
     else:
-        fit_clips, test_clips = head_clips(seed)
+        fit_clips, test_clips = heldout_womb(seed)
     head = ConfidenceHead().fit(t, fit_clips)
     p, logits, err = calibration_inputs(t, head, test_clips)
     return m14.check(p, logits, err, seed, tau=head.tau), p, logits, err < head.tau
@@ -172,3 +172,20 @@ def test_frozen_is_the_only_way_to_look():
     from trunk.head import collect
 
     assert head.tau == float(np.median(collect(t, clips)[1])) == t.tau(clips)
+
+
+def test_head_sees_value_and_is_not_worse():
+    """ZEP-36: ствол при рождении несёт SEEKING, голова видит ценность в признаках
+    и различает кадры не хуже головы без неё (AUC на отложенной утробе)."""
+    t = trained(SEED)
+    assert t.seeking is not None
+    kw = {"n_env": 40, "n_events": 80, "n_drift": 40, "n_waves": 40}
+    fit_clips, test_clips = womb.womb_clips(SEED + 100, **kw), womb.womb_clips(SEED + 200, **kw)
+    aucs = {}
+    for value in (True, False):
+        head = ConfidenceHead(value=value).fit(t, fit_clips)
+        p, _, err = calibration_inputs(t, head, test_clips)
+        aucs[value] = auc(p, err < head.tau)
+    assert aucs[True] >= aucs[False] - 0.005, aucs
+    sig = seeking.look(t, test_clips[:20])
+    assert set(sig) == set(seeking.SIGNALS) and 0 < sig["drive"] <= 1

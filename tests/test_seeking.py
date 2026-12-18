@@ -1,6 +1,7 @@
 """Базовая ценность SEEKING (ZEP-23): любопытство из ошибки ствола, без внешней награды."""
 
 import copy
+import pickle
 
 import numpy as np
 
@@ -76,3 +77,12 @@ def test_trunk_habituates_and_wonders():
     seen = [sk.observe(t.step(f), "vanish") for f in impossible][ev:]
     assert max(o["surprise"] for o in seen) > 1.0
     assert sk.drive < out[-1]["drive"]
+
+
+def test_seeking_survives_checkpoint():
+    """Ствол с влечением сохраняется в чекпоинт прогона (pickle) и продолжает с того же места."""
+    sk = Seeking(tau=1.0)
+    for e in (2.0, 1.5, 1.0, 0.8, 0.6):
+        sk.observe(e, "a")
+    back = pickle.loads(pickle.dumps(sk))
+    assert back.observe(0.5, "a") == sk.observe(0.5, "a")

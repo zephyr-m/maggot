@@ -7,8 +7,8 @@ import numpy as np
 import pytest
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk.gestation import born
-from trunk.head import ConfidenceHead, head_clips, rollout
+from trunk.gestation import born, heldout_womb
+from trunk.head import ConfidenceHead, rollout
 from trunk.salience import GameChoice, Salience, arbitrate, situation, uncertainty
 from trunk.seeking import Seeking
 from trunk.trunk import CONTEXT
@@ -92,7 +92,7 @@ def test_head_doubt_marks_impossible_event():
     """Первая голова + удивление: пик потенциала на невозможном событии выше, чем на
     возможном, в каждой из 10 пар (отложенные сцены)."""
     t, tau = trained()
-    head = ConfidenceHead().fit(t, head_clips(SEED)[0][:80])
+    head = ConfidenceHead().fit(t, heldout_womb(SEED)[0][:80])
     sal = Salience(tau)
     wins = []
     for i in range(10):
