@@ -27,7 +27,7 @@ import copy
 
 import numpy as np
 
-from trunk import Trunk
+from trunk.gestation import born
 from trunk.trunk import CONTEXT
 from worlds import scenes, womb
 
@@ -124,6 +124,6 @@ def make_sleeper(seed, dreams=True):
     dreams=False: вместо сновидений повторяется четверть настоящих клипов утробы."""
     if seed not in _CACHE:
         clips = womb.womb_clips(seed)
-        _CACHE[seed] = (Trunk(seed).fit(clips), clips[::4])
+        _CACHE[seed] = (born(seed, clips), clips[::4])
     trunk, sample = _CACHE[seed]
     return SleepingTrunk(copy.deepcopy(trunk), seed, womb_sample=None if dreams else sample)

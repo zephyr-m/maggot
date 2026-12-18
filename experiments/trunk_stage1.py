@@ -27,17 +27,16 @@ from milestones import (
     sleep,
     suite,
 )
-from trunk import Trunk
+from trunk.gestation import born
 from trunk.head import ConfidenceHead, calibration_inputs, head_clips
 from trunk.sleep import make_sleeper
-from worlds import womb
 
 _cache = {}
 
 
 def trained(seed):
     if seed not in _cache:
-        _cache[seed] = Trunk(seed).fit(womb.womb_clips(seed))
+        _cache[seed] = born(seed)
     return copy.deepcopy(_cache[seed])
 
 

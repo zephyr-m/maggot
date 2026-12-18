@@ -5,7 +5,7 @@ import copy
 import numpy as np
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk import Trunk
+from trunk.gestation import born
 from trunk.seeking import Seeking
 from worlds import scenes, womb
 
@@ -15,7 +15,7 @@ _CACHE = {}
 
 def trained(seed):
     if seed not in _CACHE:
-        t = Trunk(seed).fit(womb.womb_clips(seed))
+        t = born(seed)
         _CACHE[seed] = (t, t.tau(womb.womb_clips(seed + 100)[:60]))
     t, tau = _CACHE[seed]
     return copy.deepcopy(t), tau

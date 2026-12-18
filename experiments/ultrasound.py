@@ -1,6 +1,6 @@
 """УЗИ утробы (ZEP-26): как ствол растёт от зачатия (нед 0) до рождения (нед 38).
 
-Три отложенных сида 1001–1003, срезы на неделях ultrasound.WEEKS.
+Три отложенных сида 1001–1003, срезы на неделях trunk.gestation.CALENDAR.
     python experiments/ultrasound.py           # ~2 мин на CPU
 → results/ultrasound.json, results/ultrasound.png
 """
@@ -13,7 +13,8 @@ import numpy as np
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from milestones.mental_age import GESTATION
-from ultrasound.scan import BIRTH, WEEKS, grow, picture, scan, scan_sets
+from trunk.gestation import BIRTH, CALENDAR, gestate
+from ultrasound.scan import picture, scan, scan_sets
 from worlds import womb
 
 SEEDS = (1001, 1002, 1003)
@@ -25,11 +26,11 @@ SERIES = ("#338ced", "#e76624", "#00a888", "#d28e05")  # тёмная тема, 
 SOURCES = ("среда Womb-v0", "события", "дрейф", "волны")
 
 
-def run(seeds=SEEDS, weeks=WEEKS, n_per_class=60):
+def run(seeds=SEEDS, weeks=CALENDAR, n_per_class=60):
     res, pics = {}, {}
     for seed in seeds:
         sets = scan_sets(seed, n_per_class)
-        for w, t in grow(seed, womb.womb_clips(seed), weeks):
+        for w, t in gestate(seed, womb.womb_clips(seed), weeks):
             r = scan(t, sets)
             print(f"seed {seed} нед {w:2d}: {r}")
             res.setdefault(w, []).append(r)

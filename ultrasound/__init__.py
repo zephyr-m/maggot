@@ -1,5 +1,7 @@
-"""УЗИ утробы (ZEP-26): снимки развития ствола по неделям срока, без вмешательства."""
+"""УЗИ утробы (ZEP-26): снимки развития ствола по неделям срока, без вмешательства.
 
-from ultrasound.scan import WEEKS, grow, scan
+Ствол растёт в trunk.gestation (ZEP-37); здесь только срезы."""
 
-__all__ = ["WEEKS", "grow", "scan"]
+from ultrasound.scan import scan
+
+__all__ = ["scan"]

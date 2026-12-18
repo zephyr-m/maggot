@@ -1,9 +1,7 @@
-"""УЗИ: растим ствол в утробе по неделям срока и на каждой неделе снимаем срез.
+"""УЗИ: срезы ствола на неделях срока.
 
-Срок (spec/mental_age.md, GESTATION): неделя 0 = зачатие (инициализация ствола),
-38 нед = рождение. Доза утробы растёт со сроком линейно: к неделе w ствол прожил
-w/38 полной жизни в утробе (эпох обучения Trunk.fit). Пространственный и временной
-элементы растут вместе, кусками, а не по очереди.
+Ствол растёт одним путём — trunk.gestation.gestate (ZEP-37), тем же, что и для вех;
+УЗИ только смотрит на неделях календаря.
 
 Срез только читает ствол (learning=False), веса не меняются; это проверяет тест.
 На срезе:
@@ -13,36 +11,12 @@ w/38 полной жизни в утробе (эпох обучения Trunk.fi
   * «картинка УЗИ»: словарь элемента различения W и проекция состояний.
 """
 
-import copy
 import hashlib
 
 import numpy as np
 
-from trunk import Trunk
 from ultrasound.probes import features, probe_sets, ridge_probe, rollout
 from worlds import scenes, womb
-
-BIRTH = 38
-WEEKS = (0, 4, 8, 12, 16, 20, 24, 27, 30, 32, 34, 36, 38)
-FULL_SPACE, FULL_TIME = 30, 60  # полная доза утробы, как в Trunk.fit
-
-
-def dose(week, birth=BIRTH):
-    """(эпохи пространства, эпохи времени), прожитые к неделе week."""
-    f = min(max(week, 0), birth) / birth
-    return round(FULL_SPACE * f), round(FULL_TIME * f)
-
-
-def grow(seed, clips, weeks=WEEKS, birth=BIRTH):
-    """Растить ствол по неделям; отдаёт (неделя, копия ствола) на каждой неделе из weeks."""
-    t = Trunk(seed)
-    done_s = done_t = 0
-    for i, w in enumerate(sorted(weeks)):
-        s, tm = dose(w, birth)
-        if s > done_s or tm > done_t:
-            t.fit(clips, space_epochs=s - done_s, time_epochs=tm - done_t, seed=seed * 100 + i)
-            done_s, done_t = s, tm
-        yield w, copy.deepcopy(t)
 
 
 def fingerprint(trunk):

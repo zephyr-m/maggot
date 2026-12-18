@@ -27,6 +27,7 @@ from milestones import (
 from milestones.metrics import auc
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk import DiffElement, Trunk
+from trunk.gestation import born
 from trunk.head import ConfidenceHead, calibration_inputs, head_clips
 from trunk.where import where_code
 from worlds import womb
@@ -38,7 +39,7 @@ _CACHE = {}
 def trained(seed):
     """Ствол, проживший утробу своего сида (кешируется; наружу — копия)."""
     if seed not in _CACHE:
-        _CACHE[seed] = Trunk(seed).fit(womb.womb_clips(seed))
+        _CACHE[seed] = born(seed)
     return copy.deepcopy(_CACHE[seed])
 
 

@@ -12,9 +12,10 @@ import pytest
 
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk import Trunk
-from ultrasound import WEEKS, grow, scan
+from trunk.gestation import BIRTH, CALENDAR, born, dose, gestate
+from ultrasound import scan
 from ultrasound.probes import ridge_probe
-from ultrasound.scan import BIRTH, dose, fingerprint, scan_sets
+from ultrasound.scan import fingerprint, scan_sets
 from worlds import womb
 
 SEED = HELDOUT_SEEDS[0]
@@ -25,14 +26,14 @@ def small_womb(seed):
 
 
 def test_dose_grows_with_weeks_to_full_womb():
-    d = [dose(w) for w in WEEKS]
-    assert d[0] == (0, 0) and WEEKS[0] == 0 and WEEKS[-1] == BIRTH
+    d = [dose(w) for w in CALENDAR]
+    assert d[0] == (0, 0) and CALENDAR[0] == 0 and CALENDAR[-1] == BIRTH
     assert d[-1] == (30, 60)
     assert all(a <= b for a, b in itertools.pairwise(d))
 
 
 def test_week0_is_conception_untrained_trunk():
-    ((w, t),) = grow(SEED, small_womb(SEED), weeks=(0,))
+    ((w, t),) = gestate(SEED, small_womb(SEED), weeks=(0,))
     assert w == 0 and fingerprint(t) == fingerprint(Trunk(SEED))
 
 
@@ -48,7 +49,7 @@ def test_ridge_probe_reads_linear_signal_and_not_noise():
 def test_scan_is_read_only_and_sees_growth():
     sets = scan_sets(SEED, n_per_class=12, n_heldout=10, n_voe=9)
     scans = {}
-    for w, t in grow(SEED, small_womb(SEED), weeks=(0, BIRTH)):
+    for w, t in gestate(SEED, small_womb(SEED), weeks=(0, BIRTH)):
         before = copy.deepcopy(t)
         fp = fingerprint(t)
         scans[w] = scan(t, sets)
@@ -67,9 +68,20 @@ def test_ultrasound_three_seeds_full_womb():
     gain = []
     for seed in HELDOUT_SEEDS:
         sets = scan_sets(seed)
-        s = {w: scan(t, sets) for w, t in grow(seed, womb.womb_clips(seed), weeks=(0, BIRTH))}
+        s = {w: scan(t, sets) for w, t in gestate(seed, womb.womb_clips(seed), weeks=(0, BIRTH))}
         assert s[BIRTH]["pred_err"] < 0.3 * s[0]["pred_err"]
         assert s[BIRTH]["surprise"] > 5 * s[0]["surprise"]
         gain.append(s[BIRTH]["probes"]["предвидение"] - s[0]["probes"]["предвидение"])
         assert gain[-1] > 0
     assert np.mean(gain) > 0.1
+
+
+def test_one_life_cycle_milestones_see_the_same_trunk_as_ultrasound():
+    """ZEP-37: ствол при рождении один — что для вех (born), что на последнем срезе УЗИ.
+    Рост не зависит от того, какие недели смотрят."""
+    clips = small_womb(SEED)
+    *_, (w, scanned) = gestate(SEED, clips, weeks=(0, 12, BIRTH))
+    assert w == BIRTH
+    assert fingerprint(born(SEED, clips)) == fingerprint(scanned)
+    with pytest.raises(ValueError):
+        next(gestate(SEED, clips, weeks=(5,)))

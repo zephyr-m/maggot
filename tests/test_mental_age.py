@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from milestones.mental_age import BIRTH_WEEKS, GESTATION, LADDER, gestation, main, mental_age
+from trunk.gestation import BIRTH
 
 ROOT = Path(__file__).parent.parent
 
@@ -72,3 +73,8 @@ def test_current_results_file():
     out = main([str(ROOT / "results" / "trunk_stage1.json")])
     assert out["gestation_weeks"] == 34 and out["mental_months"] == 20
     assert out["mental"]["next"]["missing"] == ["1.5"]
+
+
+def test_birth_week_is_the_same_as_gestation():
+    """Срок рождения один: в ментальном возрасте и в вынашивании ствола (ZEP-37)."""
+    assert BIRTH == BIRTH_WEEKS
