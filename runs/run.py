@@ -42,12 +42,13 @@ def run_stage1(cfg, ck, log_path):
         sleep,
     )
     from milestones.seeds import aggregate
-    from trunk import Trunk, womb
-    from trunk.head import ConfidenceHead, calibration_inputs, scenes
+    from trunk import Trunk
+    from trunk.head import ConfidenceHead, calibration_inputs, head_clips
     from trunk.sleep import SleepingTrunk
+    from worlds import womb
 
     def calib(seed, t):
-        fit_clips, test_clips = scenes(seed)
+        fit_clips, test_clips = head_clips(seed)
         head = ConfidenceHead().fit(t, fit_clips)
         return m14.check(*calibration_inputs(t, head, test_clips), seed, tau=head.tau)
 

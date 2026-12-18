@@ -27,37 +27,12 @@ import copy
 
 import numpy as np
 
-from milestones import stimuli
-from trunk import Trunk, womb
+from trunk import Trunk
 from trunk.trunk import CONTEXT
+from worlds import scenes, womb
 
 BASE_EPOCHS = 20
 RESOLVE_TOL = 0.01  # флаг снимается, если за эпоху повтора удивление упало меньше чем на 1%
-
-
-def day_clips(seed, n, length=16, g=0.004, elasticity=0.8):
-    """Новый для ствола мир: брошенный мяч падает по параболе и отскакивает от пола.
-
-    В утробе предметы плыли по прямой или стояли; ускорения ствол ещё не видел.
-    """
-    rng = np.random.default_rng(seed)
-    out = []
-    for _ in range(n):
-        x, y = rng.uniform(0.1, 0.9), rng.uniform(0.5, 0.9)
-        vx, vy = rng.uniform(-0.04, 0.04), rng.uniform(-0.01, 0.03)
-        xs, ys = [], []
-        for _ in range(length):
-            xs.append(x)
-            ys.append(y)
-            vy -= g
-            x += vx
-            y += vy
-            if y < 0.08:
-                y, vy = 0.16 - y, -vy * elasticity
-            if not 0.05 <= x <= 0.95:
-                vx, x = -vx, float(np.clip(x, 0.05, 0.95))
-        out.append(stimuli._clip_from_tracks([(np.array(xs), np.array(ys), 0.06, 1.0)], rng, 0.02))
-    return out
 
 
 class SleepingTrunk:
@@ -67,8 +42,8 @@ class SleepingTrunk:
         """womb_sample: если дан, вместо сновидений повторяются настоящие клипы утробы."""
         self.t = trunk
         self.womb = trunk.transitions(womb_sample) if womb_sample is not None else None
-        self.day = day_clips(20_000 + seed, n_day)
-        self.heldout = day_clips(30_000 + seed, n_heldout)
+        self.day = scenes.day_clips(20_000 + seed, n_day)
+        self.heldout = scenes.day_clips(30_000 + seed, n_heldout)
         self.rng = np.random.default_rng(seed)
         # τ фиксируется до дня: та же τ ствола, измеренная медленным ожиданием на мире дня
         self.tau = trunk.tau(self.day, slow=True)

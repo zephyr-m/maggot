@@ -10,10 +10,10 @@
 import numpy as np
 
 from baselines.rivals import PCAAutoencoder, PixelEmbed
-from milestones import stimuli
 from milestones import thresholds as T
 from milestones.metrics import auc
 from milestones.seeds import Criterion, check_single
+from worlds import scenes
 
 NAME = "1.2 bateson"
 CRITERIA = [
@@ -34,9 +34,9 @@ def pair_auc(encoder, pairs):
 def check(make_encoder, seed, n_pairs=T.BATESON_PAIRS):
     """make_encoder(seed) -> объект с embed(clip)."""
     rng = np.random.default_rng(seed)
-    pairs = stimuli.bateson_pairs(rng, n_pairs)
+    pairs = scenes.bateson_pairs(rng, n_pairs)
     # автоэнкодер учится на отдельных сценах того же мира, не на тестовых парах
-    train = [c for p in stimuli.bateson_pairs(np.random.default_rng(seed + 7919), 40) for c in p[:2]]
+    train = [c for p in scenes.bateson_pairs(np.random.default_rng(seed + 7919), 40) for c in p[:2]]
     a_model = pair_auc(make_encoder(seed), pairs)
     a_pix = pair_auc(PixelEmbed(), pairs)
     a_ae = pair_auc(PCAAutoencoder().fit(train), pairs)

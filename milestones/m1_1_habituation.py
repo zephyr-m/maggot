@@ -10,9 +10,9 @@
 import numpy as np
 
 from baselines.rivals import Frozen, OnlineAutoencoder
-from milestones import stimuli
 from milestones import thresholds as T
 from milestones.seeds import Criterion, check_single
+from worlds import scenes
 
 NAME = "1.1 habituation"
 CRITERIA = [
@@ -35,7 +35,7 @@ def measure(model, a, b):
 def check(make_model, seed, with_rivals=True):
     """make_model(seed) -> предсказатель по протоколу baselines.rivals."""
     rng = np.random.default_rng(seed)
-    a, b = stimuli.habituation_clip(rng), stimuli.habituation_clip(rng)
+    a, b = scenes.habituation_clip(rng), scenes.habituation_clip(rng)
     model = make_model(seed)
     details = {}
     if with_rivals:

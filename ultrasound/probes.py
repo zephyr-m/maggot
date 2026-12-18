@@ -8,20 +8,11 @@ https://arxiv.org/abs/1610.01644) для УЗИ.
 
 import numpy as np
 
-from milestones import stimuli
-from trunk.womb import drift_clips, womb_env_clips
+from worlds import scenes
 from worlds.waves import wave_clips
+from worlds.womb import drift_clips, womb_env_clips
 
 K_OBS, K_IMAG = 3, 5  # видит 3 кадра, дальше «додумывает» 5
-
-
-def future_clip(rng, n_frames=K_OBS + K_IMAG, noise=0.02):
-    """Пятно плывёт влево или вправо с разной скоростью; возвращает (клип, x в последнем кадре)."""
-    d = rng.choice([-1, 1])
-    sp = rng.uniform(0.02, 0.06)
-    x0, y = rng.uniform(0.25, 0.75), rng.uniform(0.2, 0.8)
-    xs = x0 + d * sp * np.arange(n_frames)
-    return stimuli._clip_from_tracks([(xs, np.full(n_frames, y), 0.07, 1.0)], rng, noise), xs[-1]
 
 
 def probe_sets(seed, n_per_class=60):
@@ -37,7 +28,7 @@ def probe_sets(seed, n_per_class=60):
     n = n_per_class
     src = [
         womb_env_clips(rng, n, length=8),
-        stimuli.voe_possible_clips(rng, n),
+        scenes.voe_possible_clips(rng, n),
         drift_clips(rng, n, length=8),
         wave_clips(rng, n, n_frames=8),
     ]
@@ -45,9 +36,9 @@ def probe_sets(seed, n_per_class=60):
     rules, rule_y = [], []
     for i in range(2 * n):
         look = ((0.45, 0.03), (1.0, 0.09))[rng.integers(2)]
-        rules.append(stimuli.bateson_clip(*stimuli.BATESON_RULES[i % 4], *look, rng, n_frames=30)[::3])
+        rules.append(scenes.bateson_clip(*scenes.BATESON_RULES[i % 4], *look, rng, n_frames=30)[::3])
         rule_y.append(i % 4)
-    fut = [future_clip(rng) for _ in range(4 * n)]
+    fut = [scenes.future_clip(rng, K_OBS + K_IMAG) for _ in range(4 * n)]
     xf = np.array([f[1] for f in fut])
     return {
         "что": (src_clips, np.repeat(np.arange(4), n), 4, "states"),

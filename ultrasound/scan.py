@@ -18,9 +18,9 @@ import hashlib
 
 import numpy as np
 
-from milestones import stimuli
-from trunk import Trunk, womb
+from trunk import Trunk
 from ultrasound.probes import features, probe_sets, ridge_probe, rollout
+from worlds import scenes, womb
 
 BIRTH = 38
 WEEKS = (0, 4, 8, 12, 16, 20, 24, 27, 30, 32, 34, 36, 38)
@@ -56,9 +56,9 @@ def fingerprint(trunk):
 def scan_sets(seed, n_per_class=60, n_heldout=40, n_voe=30):
     """Все стимулы одного обследования (одни и те же для всех недель)."""
     rng = np.random.default_rng(80_000 + seed)
-    held = womb.womb_env_clips(rng, n_heldout // 2) + stimuli.voe_possible_clips(rng, n_heldout // 2)
+    held = womb.womb_env_clips(rng, n_heldout // 2) + scenes.voe_possible_clips(rng, n_heldout // 2)
     kinds = ("through_wall", "vanish", "teleport")
-    voe = [stimuli.voe_pair(kinds[i % 3], rng) for i in range(n_voe)]
+    voe = [scenes.voe_pair(kinds[i % 3], rng) for i in range(n_voe)]
     return {"probes": probe_sets(seed, n_per_class), "heldout": held, "voe": voe}
 
 

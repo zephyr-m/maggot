@@ -12,9 +12,9 @@
 import numpy as np
 
 from baselines.rivals import CopyLast
-from milestones import stimuli
 from milestones import thresholds as T
 from milestones.seeds import Criterion, check_single
+from worlds import scenes
 
 NAME = "1.3 violation of expectation"
 CRITERIA = [
@@ -45,7 +45,7 @@ def score(model, pairs):
 
 def make_pairs(seed, per_kind=30):
     rng = np.random.default_rng(seed)
-    return [(*stimuli.voe_pair(k, rng), k) for k in T.VOE_KINDS for _ in range(per_kind)]
+    return [(*scenes.voe_pair(k, rng), k) for k in T.VOE_KINDS for _ in range(per_kind)]
 
 
 def check(make_model, seed, per_kind=30):

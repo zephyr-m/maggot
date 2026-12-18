@@ -27,10 +27,10 @@ from milestones import (
 )
 from milestones import (
     sleep,
-    stimuli,
     suite,
 )
 from milestones.thresholds import HELDOUT_SEEDS
+from worlds import scenes
 
 SEED = HELDOUT_SEEDS[0]
 
@@ -56,7 +56,7 @@ def test_1_2_reference_passes_pixels_fail():
 
 # ---------- 1.3 ----------
 def _womb_trained(seed, n=300):
-    return MemoryPredictor().fit(stimuli.voe_possible_clips(np.random.default_rng(seed + 1), n))
+    return MemoryPredictor().fit(scenes.voe_possible_clips(np.random.default_rng(seed + 1), n))
 
 
 def test_1_3_reference_passes_copylast_fails():
