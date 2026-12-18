@@ -2,11 +2,14 @@
 
 Правило для всех вех: проходит среднее по сидам, а худший сид хуже порога
 не больше чем на допуск. Сводка добавляет IQM и 95% bootstrap-интервал.
+run() — веха на отложенных сидах HELDOUT_SEEDS одним вызовом.
 """
 
 from dataclasses import dataclass, field
 
 import numpy as np
+
+from milestones.thresholds import HELDOUT_SEEDS
 
 
 @dataclass(frozen=True)
@@ -78,9 +81,9 @@ def aggregate(results, require_mean_minus_std_positive=()):
     )
 
 
-def run_over_seeds(check, seeds, **kw):
-    """check(seed=..., **kw) -> MilestoneResult для одного сида."""
-    return [check(seed=s, **kw) for s in seeds]
+def run(check, seeds=HELDOUT_SEEDS, **kw):
+    """Веха на отложенных сидах с общим вердиктом: run(m11.check, make_model=my_factory)."""
+    return aggregate([check(seed=s, **kw) for s in seeds])
 
 
 def summarize(per_seed, reps=2000):

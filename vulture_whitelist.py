@@ -20,6 +20,3 @@ source  # поле dataclass Step: ссылка на источник ступе
 _.__new__  # конструктор подкласса ndarray: зовёт Python (worlds/womb.py, клип с телом)
 
 # ---------- Известные долги ----------
-run_over_seeds  # ZEP-39: дубль milestones/suite.run, удалить (milestones/seeds.py)
-rep  # ZEP-39: лишняя переменная в тесте (tests/test_seeking.py)
-possible  # ZEP-39: лишняя переменная в тесте (tests/test_seeking.py)

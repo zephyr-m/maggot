@@ -86,7 +86,7 @@ WorldCoder, Hypotheses-to-Theories (HtT), ∂ILP, Popper · Markov Logic Network
 
 Пороги утверждены 18.12.2026 (ZEP-5) и лежат в `milestones/thresholds.py`. Тест `test_thresholds_frozen` сверяет хеш файла: порог меняется только отдельным коммитом с причиной.
 
-Каждая веха — функция `check(..., seed)` → `MilestoneResult` (вердикт + цифры). `milestones/suite.run(check, ...)` гоняет её на отложенных сидах 1001–1003: проходит среднее, а худший сид хуже порога не больше чем на 1 п. п. (0,01 для AUC/ECE/CKA, 0,02 для отношения 2×). В сводке есть IQM и 95% CI из [rliable](https://github.com/google-research/rliable).
+Каждая веха — функция `check(..., seed)` → `MilestoneResult` (вердикт + цифры). `milestones.seeds.run(check, ...)` гоняет её на отложенных сидах 1001–1003: проходит среднее, а худший сид хуже порога не больше чем на 1 п. п. (0,01 для AUC/ECE/CKA, 0,02 для отношения 2×). В сводке есть IQM и 95% CI из [rliable](https://github.com/google-research/rliable).
 
 Тесты стенда: игрушечный эталон (`baselines/toys.py`) проходит каждую веху, соперник из плана — нет. Ствол из задачи 1.C подставляется в те же `check` (`tests/test_trunk.py`, раздел ниже).
 

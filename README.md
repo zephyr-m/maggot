@@ -38,7 +38,7 @@ python -m milestones.mental_age
 | `worlds/mother/` | речь матери (ZEP-33): сцены → голос Zephyr → Whisper → слова у сцены → журнал 61 ч; `python -m worlds.mother`, [§20](spec/architecture_trunk_and_branches.md#20-речь-матери-zep-33-18122026) |
 | `prereg/` | пререгистрация и запечатанные сиды 2001–2010 |
 
-Вне слоёв: `tools/` (archcheck), `tests/`, `kaggle/` (запуск на Kaggle), `experiments/` (архив v0–v4, заморожен, ZEP-39), `results/`, `docs/`.
+Вне слоёв: `tools/` (archcheck), `tests/`, `kaggle/` (запуск на Kaggle), `archive/` (архив v0–v4, заморожен, ZEP-39), `results/`, `docs/`.
 
 ## Как запустить
 

@@ -39,7 +39,14 @@ def test_config_git_hash_auto_and_typos(monkeypatch):
 
 def test_repo_configs_valid():
     root = os.path.join(os.path.dirname(__file__), "..", "runs")
-    for f in ("stage1.json", "stage1_dose05.json", "v4.json", "ultrasound.json", "sb3.json"):
+    for f in (
+        "stage1.json",
+        "stage1_dose05.json",
+        "v4.json",
+        "ultrasound.json",
+        "sb3.json",
+        "womb_demo.json",
+    ):
         assert load(os.path.join(root, f)).git_hash
 
 

@@ -25,7 +25,7 @@ jobs:
       - name: Модуль ≤512 строк, узел ≤8 детей, паспорта пакетов (Saltic)
         run: python tools/archcheck.py
       - name: Копии (pylint duplicate-code)
-        run: pylint worlds spine trunk baselines milestones ultrasound runs kaggle experiments/physics_demo.py
+        run: pylint worlds spine trunk baselines milestones ultrasound runs kaggle
       - name: Мёртвый код (vulture)
         run: python -m vulture
 
@@ -39,7 +39,7 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m pytest -q -m "not slow"
-      - run: python experiments/physics_demo.py
+      - run: python -m runs.run runs/womb_demo.json
       - uses: actions/upload-artifact@v4
         with:
           name: physics2d_demo

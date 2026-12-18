@@ -22,7 +22,7 @@ from milestones import (
     m1_4_calibration as m14,
 )
 from milestones import (
-    suite,
+    seeds,
 )
 from milestones.metrics import auc
 from milestones.thresholds import HELDOUT_SEEDS
@@ -132,7 +132,7 @@ def test_1_4_head_calibrated_and_sharp():
 
 @pytest.mark.slow
 def test_1_4_on_heldout_seeds():
-    r = suite.run(lambda seed: calibration(seed)[0])
+    r = seeds.run(lambda seed: calibration(seed)[0])
     assert r.passed, (str(r), r.details["per_criterion"])
 
 
@@ -146,7 +146,7 @@ def test_1_4_on_heldout_seeds():
     ],
 )
 def test_trunk_passes_on_heldout_seeds(check, kw):
-    r = suite.run(check, **kw)
+    r = seeds.run(check, **kw)
     assert r.passed, (str(r), r.details["per_criterion"])
 
 
