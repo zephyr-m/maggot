@@ -42,13 +42,14 @@ def run_stage1(cfg, ck, log_path):
         sleep,
     )
     from milestones.seeds import aggregate
-    from trunk.gestation import born
-    from trunk.head import ConfidenceHead, calibration_inputs, head_clips
+    from trunk import seeking
+    from trunk.gestation import born, heldout_womb
+    from trunk.head import ConfidenceHead, calibration_inputs
     from trunk.sleep import SleepingTrunk
     from worlds import womb
 
     def calib(seed, t):
-        fit_clips, test_clips = head_clips(seed)
+        fit_clips, test_clips = heldout_womb(seed)
         head = ConfidenceHead().fit(t, fit_clips)
         return m14.check(*calibration_inputs(t, head, test_clips), seed, tau=head.tau)
 
@@ -75,6 +76,11 @@ def run_stage1(cfg, ck, log_path):
             for r in res.values() if isinstance(res, dict) else [res]:
                 per.setdefault(r.name, []).append(r)
             print(f"seed {seed} {name}: done", flush=True)
+        unit = f"{seed}/seeking"  # влечение SEEKING на отложенной утробе: сведение, без порога
+        if not ck.done(unit):
+            sig = seeking.look(mk(seed), heldout_womb(seed)[1])
+            journal.append(log_path, cfg, seed, "SEEKING", sig, None)
+            ck.finish(unit, sig)
     verdicts = {}
     for name, rs in per.items():
         extra = ("gain_pp",) if name.startswith("S1") else ()

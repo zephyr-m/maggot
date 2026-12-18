@@ -45,6 +45,8 @@ def summary(res):
         row = {k: [r["probes"][k] for r in rs] for k in rs[0]["probes"]}
         row["pred_err"] = [r["pred_err"] for r in rs]
         row["surprise"] = [r["surprise"] for r in rs]
+        row["drive"] = [r["seeking"]["drive"] for r in rs]  # влечение SEEKING (ZEP-36)
+        row["value"] = [r["seeking"]["value"] for r in rs]
         out[str(w)] = row
     return out
 
@@ -136,7 +138,7 @@ def plot(summ, pics, path):
         ax.set_xlim(-1, BIRTH + (7 if len(keys) > 1 else 1))
         ax.grid(axis="y", color="#333333", lw=0.5)
 
-    probes = [k for k in summ["0"] if k not in ("pred_err", "surprise")]
+    probes = [k for k in summ["0"] if k not in ("pred_err", "surprise", "drive", "value")]
     line_panel(
         fig.add_subplot(gs[2, :2]),
         probes,
