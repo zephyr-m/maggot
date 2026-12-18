@@ -4,7 +4,7 @@
 # Живой код + тесты; архив experiments/ v0–v4 не проверяется (ZEP-39).
 paths = ["worlds", "trunk", "baselines", "milestones", "ultrasound", "runs", "prereg", "tests", "kaggle",
          "experiments/trunk_stage1.py", "experiments/ultrasound.py", "experiments/physics_demo.py",
-         "vulture_whitelist.py"]
+         "tools", "vulture_whitelist.py"]
 min_confidence = 60
 
 [tool.pylint.main]
@@ -91,3 +91,16 @@ exclude = ["milestones/thresholds.py"]
 "trunk/trunk.py" = ["B007"]
 "worlds/physics2d.py" = ["PLC0415"]
 "worlds/womb_env.py" = ["RET503", "RUF012"]
+
+# ---------- Архитектура Saltic: tools/archcheck.py ----------
+[tool.archcheck]
+max_lines = 512          # модуль не длиннее
+max_children = 8         # у узла не больше детей
+packages = ["worlds", "trunk", "baselines", "milestones", "ultrasound", "runs", "prereg"]
+extra_nodes = ["tests"]  # узлы без паспорта: только длина и дети
+
+[tool.archcheck.children_exceptions]
+milestones = "ZEP-42"    # 12 модулей
+tests = "ZEP-42"         # 14 модулей
+
+[tool.archcheck.lines_exceptions]

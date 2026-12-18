@@ -15,6 +15,7 @@ experiments/
   report.py              графики и сводка для v4
   physics_demo.py        демо 2D-утробы на Pymunk
 ultrasound/              УЗИ утробы: срезы ствола по неделям срока, линейные зонды (ZEP-26)
+tools/archcheck.py       архитектурные правила: длина модуля, дети узла, паспорта пакетов
 trunk/                   ствол стадии 1: элемент различения, ствол, голова, сон, поток утробы
 runs/                    прогоны: конфиг (сид, доза сна, стадия, git hash), чекпоинты, журнал CSV
 kaggle/                  запуск на Kaggle одной командой (kaggle kernels push -p kaggle/)
@@ -141,9 +142,10 @@ WorldCoder, Hypotheses-to-Theories (HtT), ∂ILP, Popper · Markov Logic Network
 - **Слои** ([import-linter](https://github.com/seddonym/import-linter), `.importlinter`): worlds ← trunk ← baselines ← milestones ← ultrasound ← runs. Нижний слой не импортирует верхний.
 - **Копии** (pylint `duplicate-code`, `pyproject.toml`): 5+ одинаковых строк в двух местах живого кода.
 - **Мёртвый код** ([vulture](https://github.com/jendrikseipp/vulture), `vulture_whitelist.py`).
+- **Архитектура Saltic** (`tools/archcheck.py`, `[tool.archcheck]` в `pyproject.toml`): модуль не длиннее 512 строк, у узла не больше 8 детей, у каждого пакета паспорт `PASSPORT.toml` (роль, `depends_on`, `[debt]` с задачей). Паспорт сверяется с импортами в коде и со слоями `.importlinter`: зависимость вверх по слоям допустима только как долг с задачей. Исключение, которое больше не нужно, тоже ошибка.
 - **Стиль «один путь»** ([Ruff](https://docs.astral.sh/ruff/), `pyproject.toml`): на каждое действие одна конструкция (Дзен Python). Строгий набор правил (pathlib вместо os.path, один порядок импортов, одна форма синтаксиса, без закомментированного кода) и один форматтер `ruff format`. Black не ставим. Старый код в исключениях с пометкой ZEP-41; `milestones/thresholds.py` форматтер не трогает (хеш порогов).
 
-Известные дыры из аудита 18.12 записаны исключениями со ссылкой на задачу (ZEP-34, ZEP-38, ZEP-39, ZEP-40, ZEP-41). Новое исключение — только вместе с задачей; закрывая задачу, убери её строки. Локально: `pip install -r requirements-lint.txt`, затем `ruff format . && ruff check .`, `PYTHONPATH=. lint-imports`, `python -m vulture`, `pylint worlds trunk baselines milestones ultrasound runs`.
+Известные дыры из аудита 18.12 записаны исключениями со ссылкой на задачу (ZEP-34, ZEP-38, ZEP-39, ZEP-40, ZEP-41, ZEP-42). Новое исключение — только вместе с задачей; закрывая задачу, убери её строки. Локально: `pip install -r requirements-lint.txt`, затем `ruff format . && ruff check .`, `PYTHONPATH=. lint-imports`, `python tools/archcheck.py`, `python -m vulture`, `pylint worlds trunk baselines milestones ultrasound runs`.
 
 ## Тесты вех (стадия 1)
 
