@@ -29,13 +29,14 @@
 Протокол кодировщика (веха 1.2): embed(clip) -> вектор.
 """
 
+import copy
 from contextlib import contextmanager
 
 import numpy as np
 
 from trunk.element import DiffElement
 from trunk.where import where_code
-from worlds.womb import BODY_DIM, N_CMD, N_SENSE, body_of
+from worlds.womb import BODY_DIM, N_CMD, N_SENSE, body_of, source_of
 
 N_PIX = 256
 CONTEXT = 2  # кадров контекста, после которых ожидание ствола полноценно (r_t и r_{t−1})
@@ -119,6 +120,8 @@ class Trunk:
         self.online_lr = online_lr
         self.r_mean = np.zeros(n_lat)
         self.learning = True
+        self.seeking = None  # влечение SEEKING (trunk/seeking.py), заводится при рождении
+        self.region = 0  # где ствол сейчас: регион, в котором SEEKING меряет прогресс
         self.reset()
 
     # ---------- предсказание ----------
@@ -156,7 +159,7 @@ class Trunk:
 
     # ---------- протокол предсказателя ----------
     def reset(self):
-        self.hist, self.rs, self.ss, self.body_errs = [], [], [], []
+        self.hist, self.rs, self.ss, self.body_errs, self.values = [], [], [], [], []
 
     # ---------- взгляд без обучения ----------
     @contextmanager
@@ -165,6 +168,7 @@ class Trunk:
         slow=True — без быстрой памяти, только медленное ожидание (то, что закреплено).
         Это единственный путь пройти клип, не меняя ствол."""
         was, saved = self.learning, (self.fast.K, self.fast.V)
+        seeking, region = copy.deepcopy(self.seeking), self.region
         self.learning = False
         if slow:
             self.fast.clear()
@@ -173,12 +177,14 @@ class Trunk:
             yield self
         finally:
             self.fast.K, self.fast.V = saved
+            self.seeking, self.region = seeking, region
             self.learning = was
             self.reset()
 
     def errors(self, clip, slow=False):
         """Ошибка ожидания на каждом кадре клипа (телесный вход берётся из clip.body)."""
         with self.frozen(slow):
+            self.region = source_of(clip)
             return np.array([self.step(f, b) for f, b in zip(clip, body_of(clip), strict=True)])
 
     def tau(self, clips, slow=False):
@@ -205,6 +211,8 @@ class Trunk:
                 pr, ps, z, h = self._expect(self.rs[-1], r0, self.ss[-1], c)
                 g = np.concatenate([pr - r_true, ps - s])
                 self.time.sgd(z[None], g[None], h[None], self.online_lr)
+        if self.seeking is not None and len(self.rs) >= CONTEXT:  # ценность кадра (§13)
+            self.values.append(self.seeking.observe(err, self.region))
         r, _ = self.space.infer(x, prior=r_hat)
         self.hist.append(x)
         self.rs.append(r)

@@ -13,23 +13,26 @@ p = P(ошибка предсказания следующего кадра < τ
 import numpy as np
 from scipy.optimize import minimize
 
+from trunk import seeking
 from trunk.trunk import CONTEXT
 from worlds import womb
 
 
-def rollout(trunk, clip):
-    """Пройти клип без обучения. Для каждого t ≥ CONTEXT вернуть (признаки до кадра t, ошибка на t, e_{t−1})."""
+def rollout(trunk, clip, value=True):
+    """Пройти клип без обучения. Для каждого t ≥ CONTEXT вернуть (признаки до кадра t, ошибка на t, e_{t−1}).
+
+    value=True: в признаках и сигналы SEEKING прошлого кадра (метакогниция видит ценность, §13)."""
     feats, errs, prev, e_hist = [], [], [], []
     body = womb.body_of(clip)
     with trunk.frozen():
+        trunk.region = womb.source_of(clip)
         for t, f in enumerate(clip):
             if t >= CONTEXT:
                 r1, r0 = trunk.rs[-1], trunk.rs[-2]
                 _, h = trunk.expectation(body[t, : womb.N_CMD])
                 le = np.log(np.array(e_hist[-2:]) + 1e-6)
-                feats.append(
-                    np.concatenate([h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)]])
-                )
+                f_t = [h, r1, r1 - r0, le, [np.linalg.norm(r1 - r0), np.linalg.norm(r1)]]
+                feats.append(np.concatenate([*f_t, seeking.signals(trunk.values)] if value else f_t))
                 prev.append(e_hist[-1])
             e = trunk.step(f, body[t])
             e_hist.append(e)
@@ -38,17 +41,18 @@ def rollout(trunk, clip):
     return np.array(feats), np.array(errs), np.array(prev)
 
 
-def collect(trunk, clips):
-    F, E, P = zip(*(rollout(trunk, c) for c in clips), strict=False)
+def collect(trunk, clips, value=True):
+    F, E, P = zip(*(rollout(trunk, c, value) for c in clips), strict=False)
     return np.concatenate(F), np.concatenate(E), np.concatenate(P)
 
 
 class ConfidenceHead:
-    def __init__(self, l2=1e-3):
-        self.l2 = l2
+    def __init__(self, l2=1e-3, value=True):
+        """value: видеть ли сигналы SEEKING (ценность) рядом с состоянием ствола."""
+        self.l2, self.value = l2, value
 
     def fit(self, trunk, clips):
-        X, E, _ = collect(trunk, clips)
+        X, E, _ = collect(trunk, clips, self.value)
         self.tau = trunk.tau(clips)  # то же, что медиана E: одно определение τ на весь ствол
         y = (self.tau > E).astype(float)
         self.mu, self.sd = X.mean(0), X.std(0) + 1e-8
@@ -76,10 +80,5 @@ class ConfidenceHead:
 
 def calibration_inputs(trunk, head, clips):
     """Входы вехи 1.4 на отложенных клипах: (p головы, сырые логиты, реальные ошибки)."""
-    X, E, P = collect(trunk, clips)
+    X, E, P = collect(trunk, clips, head.value)
     return head.prob(X), head.raw_logits(P), E
-
-
-def head_clips(seed):
-    """Отложенные сцены сида: (клипы для головы, клипы для проверки). Ствол их не видел."""
-    return womb.womb_clips(seed + 100), womb.womb_clips(seed + 200)
