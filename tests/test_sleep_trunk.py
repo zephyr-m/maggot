@@ -7,6 +7,7 @@ import pytest
 from milestones import m1_3_violation as m13
 from milestones import sleep
 from milestones.thresholds import HELDOUT_SEEDS
+from trunk import womb
 from trunk.sleep import make_sleeper
 
 SEED = HELDOUT_SEEDS[0]
@@ -51,7 +52,7 @@ def test_dreams_reduce_forgetting():
         m = make_sleeper(SEED)
         if not dreams:
             k = len(m.t.z_mean)
-            m.t.dream = lambda *a, **kw: (np.zeros((0, k)), np.zeros((0, k // 2)))
+            m.t.dream = lambda *a, **kw: (np.zeros((0, k)), np.zeros((0, len(m.t.r_mean) + womb.N_SENSE)))
         m.train_day()
         m.sleep(1.0)
         m.t.fast.clear()

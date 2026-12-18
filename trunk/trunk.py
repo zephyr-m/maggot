@@ -15,10 +15,17 @@
     Его состояния — это пространство ствола для сравнения клипов по последствиям
     (веха 1.2): куда что сдвинулось, а не как выглядит.
 
+  * телесный вход (каналы ZEP-21, trunk/womb.py): копия команды c_t (эфферентная копия)
+    и ощущения s_t (проприоцепция dx, dy, опора; сердце матери). Временной элемент
+    получает [r_t, r_{t−1}, s_t, c_{t+1}] и ожидает [r_{t+1}, s_{t+1}]: копия команды
+    говорит, куда сдвинется картинка и тело, а ритм учит ждать следующий удар.
+    Ошибка ожидания ощущений (body_errs) — сверка команды с ощущением: малая значит
+    «это сделал я», большая — внешнее событие. Нет телесного входа — нули.
+
 Медленные веса в step по умолчанию не учатся (online_lr=0): днём учится только быстрая
 память, медленное — в утробе и во сне (Complementary Learning Systems, McClelland 1995).
 
-Протокол предсказателя (baselines.rivals): reset(), step(frame) -> MSE, learning.
+Протокол предсказателя (baselines.rivals): reset(), step(frame, body=None) -> MSE, learning.
 Протокол кодировщика (веха 1.2): embed(clip) -> вектор.
 """
 
@@ -26,6 +33,7 @@ import numpy as np
 
 from trunk.element import DiffElement
 from trunk.where import where_code
+from trunk.womb import BODY_DIM, N_CMD, N_SENSE, body_of
 
 N_PIX = 256
 
@@ -102,7 +110,7 @@ class Trunk:
     ):
         rng = np.random.default_rng(seed)
         self.space = DiffElement(N_PIX, n_lat, rng, lam=prior_lam, eta=space_eta)
-        self.time = _MLP(2 * n_lat, n_hid, n_lat, rng)
+        self.time = _MLP(2 * n_lat + BODY_DIM, n_hid, n_lat + N_SENSE, rng)
         self.where = DiffElement(N_PIX, n_lat, rng, lam=prior_lam, eta=space_eta)
         self.fast = FastMemory(eta=fast_eta)
         self.online_lr = online_lr
@@ -111,41 +119,62 @@ class Trunk:
         self.reset()
 
     # ---------- предсказание ----------
-    def _expect_r(self, r1, r0):
-        z = np.concatenate([r1, r0], -1)
+    def _expect(self, r1, r0, s=None, c=None):
+        """[r_t, r_{t−1}, s_t, c_{t+1}] → (r̂_{t+1}, ŝ_{t+1}, z, h)."""
+        lead = np.shape(r1)[:-1]
+        s = np.zeros((*lead, N_SENSE)) if s is None else s
+        c = np.zeros((*lead, N_CMD)) if c is None else c
+        z = np.concatenate([r1, r0, s, c], -1)
         d, h = self.time(z)
-        return r1 + d, z, h
+        n = np.shape(r1)[-1]
+        return r1 + d[..., :n], d[..., n:], z, h
+
+    def _expect_r(self, r1, r0, c=None):
+        """(r̂_{t+1}, z, h); ощущение s_t — последнее прожитое, копия команды c — если дана."""
+        s = self.ss[-1] if self.ss else None
+        r_hat, _, z, h = self._expect(r1, r0, s, c)
+        return r_hat, z, h
 
     def _key(self):
         k = np.concatenate([self.hist[-1], self.hist[-2] if len(self.hist) > 1 else self.hist[-1]])
         return k / (np.linalg.norm(k) + 1e-8)
 
-    def predict(self):
-        """(ожидаемый следующий кадр, ожидаемое состояние r̂)."""
+    def predict(self, command=None):
+        """(ожидаемый следующий кадр, ожидаемое состояние r̂). command — копия команды."""
+        return self._predict(command)[:2]
+
+    def _predict(self, command=None):
         if not self.rs:  # контекста нет: ожидаем «средний» кадр утробы
-            return self.space.expect(self.r_mean), self.r_mean
+            return self.space.expect(self.r_mean), self.r_mean, None
         r0 = self.rs[-2] if len(self.rs) > 1 else self.rs[-1]
-        r_hat, _, _ = self._expect_r(self.rs[-1], r0)
-        return self.space.expect(r_hat) + self.fast(self._key()), r_hat
+        r_hat, s_hat, _, _ = self._expect(self.rs[-1], r0, self.ss[-1], command)
+        return self.space.expect(r_hat) + self.fast(self._key()), r_hat, s_hat
 
     # ---------- протокол предсказателя ----------
     def reset(self):
-        self.hist, self.rs = [], []
+        self.hist, self.rs, self.ss, self.body_errs = [], [], [], []
 
-    def step(self, frame):
+    def step(self, frame, body=None):
+        """Кадр x_t и телесный вход body_t = [c_t, s_t] (или None: канала нет)."""
         x = np.asarray(frame, float).ravel()
-        x_hat, r_hat = self.predict()
+        b = np.zeros(BODY_DIM) if body is None else np.asarray(body, float)
+        c, s = b[:N_CMD], b[N_CMD:]
+        x_hat, r_hat, s_hat = self._predict(c)
         err = float(np.mean((x - x_hat) ** 2))
+        if s_hat is not None:
+            self.body_errs.append(float(np.mean((s - s_hat) ** 2)))
         if self.learning and self.rs:
             self.fast.learn(self._key(), x - x_hat)
             r_true, _ = self.space.infer(x)
             if self.online_lr > 0:
                 r0 = self.rs[-2] if len(self.rs) > 1 else self.rs[-1]
-                pred, z, h = self._expect_r(self.rs[-1], r0)
-                self.time.sgd(z[None], (pred - r_true)[None], h[None], self.online_lr)
+                pr, ps, z, h = self._expect(self.rs[-1], r0, self.ss[-1], c)
+                g = np.concatenate([pr - r_true, ps - s])
+                self.time.sgd(z[None], g[None], h[None], self.online_lr)
         r, _ = self.space.infer(x, prior=r_hat)
         self.hist.append(x)
         self.rs.append(r)
+        self.ss.append(s)
         return err
 
     # ---------- утроба ----------
@@ -175,15 +204,18 @@ class Trunk:
         return self
 
     def transitions(self, clips):
-        """Пары (r_t, r_{t−1}) → r_{t+1} из клипов: материал временного элемента."""
+        """[r_t, r_{t−1}, s_t, c_{t+1}] → [r_{t+1}, s_{t+1}] из клипов: материал
+        временного элемента. Телесный вход берётся из clip.body (нет — нули)."""
         Z, Y = [], []
         for c in clips:
+            B = body_of(c).astype(float)
+            C, S = B[:, :N_CMD], B[:, N_CMD:]
             R, _ = self.space.infer(np.asarray(c, float).reshape(len(c), -1))
             for t in range(1, len(R) - 1):
-                Z.append(np.concatenate([R[t], R[t - 1]]))
-                Y.append(R[t + 1])
-            Z.append(np.concatenate([R[0], R[0]]))
-            Y.append(R[1])
+                Z.append(np.concatenate([R[t], R[t - 1], S[t], C[t + 1]]))
+                Y.append(np.concatenate([R[t + 1], S[t + 1]]))
+            Z.append(np.concatenate([R[0], R[0], S[0], C[1]]))
+            Y.append(np.concatenate([R[1], S[1]]))
         return np.array(Z), np.array(Y)
 
     def dream(self, n, steps=4, rng=None):
@@ -196,22 +228,23 @@ class Trunk:
         Zs, Ys = [], []
         for _ in range(steps):
             d, _ = self.time(z)
-            y = z[:, :n_lat] + d
+            y = np.concatenate([z[:, :n_lat] + d[:, :n_lat], d[:, n_lat:]], 1)
             Zs.append(z)
             Ys.append(y)
-            z = np.concatenate([y, z[:, :n_lat]], 1)
+            # следующий шаг: команда та же (лепет идёт вспышками)
+            z = np.concatenate([y[:, :n_lat], z[:, :n_lat], y[:, n_lat:], z[:, -N_CMD:]], 1)
         return np.concatenate(Zs), np.concatenate(Ys)
 
     def train_time(self, Z, Y, epochs, lr=2e-3, batch=256, rng=None, log=None):
         """Учить временной элемент ожидать r_{t+1}; возвращает MSE последней эпохи."""
         rng = np.random.default_rng(0) if rng is None else rng
-        n = Z.shape[1] // 2
+        n = (Z.shape[1] - BODY_DIM) // 2
         mse = float("nan")
         for ep in range(epochs):
             tot = 0.0
             for i in np.array_split(rng.permutation(len(Z)), max(1, len(Z) // batch)):
                 d, h = self.time(Z[i])
-                err = Z[i, :n] + d - Y[i]
+                err = np.concatenate([Z[i, :n], np.zeros((len(i), N_SENSE))], 1) + d - Y[i]
                 tot += float((err**2).sum())
                 self.time.sgd(Z[i], err, h, lr)
             mse = tot / Y.size

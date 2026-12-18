@@ -53,7 +53,8 @@ def run_stage1(cfg, ck, log_path):
 
     per = {}
     for seed in _seeds(cfg):
-        trunk = ck.blob(f"trunk/{seed}", lambda: Trunk(seed).fit(womb.womb_clips(seed)))
+        kw = {"channels": tuple(cfg.params["channels"])} if "channels" in cfg.params else {}
+        trunk = ck.blob(f"trunk/{seed}", lambda: Trunk(seed).fit(womb.womb_clips(seed, **kw)))
         mk = lambda s: copy.deepcopy(trunk)  # noqa: E731
         units = {
             "1.1": lambda: m11.check(mk, seed),

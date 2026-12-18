@@ -101,6 +101,6 @@ extra_nodes = ["tests"]  # узлы без паспорта: только дли
 
 [tool.archcheck.children_exceptions]
 milestones = "ZEP-42"    # 12 модулей
-tests = "ZEP-42"         # 14 модулей
+tests = "ZEP-42"         # 16 модулей
 
 [tool.archcheck.lines_exceptions]

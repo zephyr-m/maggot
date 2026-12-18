@@ -17,6 +17,8 @@ options  # gymnasium.Env.reset(seed, options) (worlds/womb_env.py)
 _.render  # gymnasium.Env.render (worlds/womb_env.py)
 source  # поле dataclass Step: ссылка на источник ступени (milestones/mental_age.py)
 
+_.__new__  # конструктор подкласса ndarray: зовёт Python (trunk/womb.py, клип с телом)
+
 # ---------- Известные долги ----------
 run_over_seeds  # ZEP-39: дубль milestones/suite.run, удалить (milestones/seeds.py)
 rep  # ZEP-39: лишняя переменная в тесте (tests/test_seeking.py)
