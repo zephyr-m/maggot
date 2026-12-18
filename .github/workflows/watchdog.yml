@@ -1,0 +1,32 @@
+name: watchdog
+# ZEP-61: ни один PR не висит молча. Сторож (tools/watchdog.py) обходит открытые PR: сам перезапускает
+# не стартовавший или зависший CI, обновляет отставшую ветку, отменяет устаревшие прогоны; конфликт,
+# красный CI и несмёрженный зелёный PR — метка stuck и комментарий (агент, подписанный на PR, просыпается).
+# Заменил conflicts.yml (ZEP-58): тот на pull_request_target падал с startup_failure и сам молчал.
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  push:
+    branches: [main]  # после мержа соседи могли получить конфликт
+  workflow_dispatch:
+concurrency:
+  group: watchdog
+  cancel-in-progress: false
+permissions:
+  actions: write        # workflow_dispatch tests, отмена прогонов
+  checks: read
+  contents: write       # обновить отставшую ветку PR
+  issues: write         # метки и комментарии
+  pull-requests: write
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python tools/watchdog.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
