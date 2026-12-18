@@ -5,9 +5,9 @@ import copy
 import numpy as np
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk import rules
 from trunk.gestation import born
-from trunk.rules import PHYSICS, SELF, RuleBook, Trust
+from trunk.mind import rules
+from trunk.mind.rules import PHYSICS, SELF, RuleBook, Trust
 from worlds import scenes, womb
 
 SEED = HELDOUT_SEEDS[0]
