@@ -206,14 +206,28 @@ def walk(trunk, clip):
     with trunk.frozen():
         for t, f in enumerate(clip):
             if t >= CONTEXT:
-                cmd = body[t, :N_CMD]
-                r_hat, _ = trunk.expectation(cmd)
-                r_t = trunk.rs[-1]
-                pending = (situation_of(trunk), action_of(cmd), r_hat - r_t)
+                r_t, pending = trunk.rs[-1], glance(trunk, body[t, :N_CMD])
             trunk.step(f, body[t])
             if t >= CONTEXT:
                 out.append((*pending, trunk.rs[-1] - r_t))
     return out
+
+
+def glance(trunk, command):
+    """До кадра (нужен полный контекст): (ситуация, действие, ожидаемый стволом сдвиг r̂_{t+1} − r_t).
+    Один путь для walk и для такта (trunk/mind/cycle.py)."""
+    r_hat, _ = trunk.expectation(command)
+    return situation_of(trunk), action_of(command), r_hat - trunk.rs[-1]
+
+
+def meet(book, situation, action, r_hat, outcome, game, t):
+    """Один шаг опыта: правила сверяются с миром, ожидание ствола — мнение «сам»,
+    новый исход мира пишется правилом автора «физика». Отдаёт число сбывшихся правил."""
+    hits = book.check(situation, action, outcome, game)
+    book.claim(SELF, r_hat, outcome, game)
+    if not book.find(situation, action, PHYSICS):
+        book.write(situation, action, outcome, PHYSICS, game, t, where="мир")
+    return hits
 
 
 def calibrate(trunk, clips, priors=None, cap=2000):
@@ -231,9 +245,6 @@ def calibrate(trunk, clips, priors=None, cap=2000):
 def experience(book, trunk, clip, game, t0=0):
     """Прожить клип: правила сверяются с миром, ожидание ствола — мнение «сам»,
     новый исход мира пишется правилом автора «физика». Отдаёт следующий t."""
-    for k, (s, a, r_hat, r) in enumerate(walk(trunk, clip)):
-        book.check(s, a, r, game)
-        book.claim(SELF, r_hat, r, game)
-        if not book.find(s, a, PHYSICS):
-            book.write(s, a, r, PHYSICS, game, t0 + k, where="мир")
+    for k, step in enumerate(walk(trunk, clip)):
+        meet(book, *step, game, t0 + k)
     return t0 + len(clip)

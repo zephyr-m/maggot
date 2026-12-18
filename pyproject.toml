@@ -96,7 +96,7 @@ extra_nodes = ["tests"]  # узлы без паспорта: только дли
 
 [tool.archcheck.map]     # карта модулей: строка на пакет и подпакет (правило 4)
 file = "spec/architecture_trunk_and_branches.md"
-heading = "## 17. Карта модулей"
+heading = "## 18. Карта модулей"
 entry = "runs.run"           # точка входа прогонов
 
 [tool.archcheck.children_exceptions]
