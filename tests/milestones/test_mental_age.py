@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from milestones.mental_age import BIRTH_WEEKS, GESTATION, LADDER, gestation, main, mental_age
-from trunk.gestation import BIRTH
+from parent.gestation import BIRTH
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -72,11 +72,11 @@ def test_cyrillic_sleep_ids_and_dict_results():
 
 def test_current_results_file():
     # Сейчас пройдены 1.1–1.4 и С1–С4, 1.5 ждёт почкования (1.G).
-    out = main([str(ROOT / "results" / "trunk_stage1.json")])
+    out = main([str(ROOT / "results" / "parent_stage1.json")])
     assert out["gestation_weeks"] == 34 and out["mental_months"] == 20
     assert out["mental"]["next"]["missing"] == ["1.5"]
 
 
 def test_birth_week_is_the_same_as_gestation():
-    """Срок рождения один: в ментальном возрасте и в вынашивании ствола (ZEP-37)."""
+    """Срок рождения один: в ментальном возрасте и в вынашивании родительской метакогниции (ZEP-37)."""
     assert BIRTH == BIRTH_WEEKS

@@ -51,11 +51,11 @@ def test_checkpoint_resume(tmp_path):
     p = str(tmp_path / "x.ckpt")
     calls = []
     ck = Checkpoint(p, every=0)
-    ck.blob("trunk", lambda: calls.append("fit") or 42)
+    ck.blob("parent", lambda: calls.append("fit") or 42)
     ck.finish("1001/1.1", {"ok": 1})
     ck2 = Checkpoint(p)  # «новая сессия»
     assert ck2.done("1001/1.1") and not ck2.done("1001/1.2")
-    assert ck2.blob("trunk", lambda: calls.append("fit again") or 0) == 42
+    assert ck2.blob("parent", lambda: calls.append("fit again") or 0) == 42
     assert calls == ["fit"]
 
 
@@ -88,7 +88,7 @@ def test_confirm_stays_sealed():
 
 
 @pytest.mark.slow
-@pytest.mark.parametrize(("config", "result"), [("stage1", "trunk_stage1"), ("ultrasound", "ultrasound")])
+@pytest.mark.parametrize(("config", "result"), [("stage1", "parent_stage1"), ("ultrasound", "ultrasound")])
 def test_results_rebuilt_by_runs(tmp_path, config, result):
     """results/*.json — ровно то, что сейчас считает код через runs.run (ZEP-38)."""
     root = Path(__file__).resolve().parents[2]

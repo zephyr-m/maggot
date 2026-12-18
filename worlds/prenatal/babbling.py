@@ -26,7 +26,7 @@ von Holst & Mittelstaedt 1950; Sperry 1950) и сверяет её с ощуще
   motor(command)        — команда сверху → команда в тело (может её подавить);
   sense(command, sensed) → вектор «что почувствовал» на этом шаге (уходит наверх как есть).
 Её выдаёт спинной мозг плода (spine.reflex.fetal_arc), встраивает путь вынашивания
-(trunk.gestation.womb_of).
+(parent.gestation.womb_of).
 """
 
 import gymnasium as gym
@@ -81,7 +81,7 @@ class Body:
 def babble(rng, n_steps, n_objects=3, noise=0.02, skip=1, pushes=None, loop=None):
     """Один эпизод лепета в Womb-v0. Возвращает dict(actions, command, sensed, frames, felt).
 
-    skip: шагов среды на кадр; в утробе ствола skip=3, как у клипов Womb-v0.
+    skip: шагов среды на кадр; в утробе родительской метакогниции skip=3, как у клипов Womb-v0.
     pushes — {шаг: импульс (ix, iy)}: толчки извне перед этим шагом (стимул рефлекса).
     loop — петля тела (см. выше) или None: тело слушает лепет напрямую.
     actions — что заказал лепет; command — копия команды, ушедшей в тело (после петли);

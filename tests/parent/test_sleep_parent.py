@@ -1,4 +1,4 @@
-"""Сон ствола (1.F, ZEP-15) на вехах сна С1–С4 (ZEP-16)."""
+"""Сон родительской метакогниции (1.F, ZEP-15) на вехах сна С1–С4 (ZEP-16)."""
 
 import copy
 
@@ -8,7 +8,7 @@ import pytest
 from milestones.stage1 import m1_3_violation as m13
 from milestones.stage1 import sleep
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk.sleep import make_sleeper
+from parent.sleep import make_sleeper
 from worlds.prenatal import womb
 
 SEED = HELDOUT_SEEDS[0]

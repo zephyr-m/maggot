@@ -1,6 +1,6 @@
 """Тесты вех стадии 1 и вех сна.
 
-Здесь проверяется сам стенд (ствол из 1.C — в test_trunk.py):
+Здесь проверяется сам стенд (родительская метакогниция из 1.C — в test_parent.py):
 игрушечный эталон проходит каждую веху (порог достижим), а соперник
 не проходит (тест не пустой).
 """
@@ -53,8 +53,8 @@ def test_1_3_reference_passes_copylast_fails():
     assert not m13.check(lambda s: CopyLast(), SEED, per_kind=10).passed
 
 
-def test_1_3_random_trunk_fails():
-    # «случайно инициализированный ствол»: память из шума, а не из утробы
+def test_1_3_random_parent_fails():
+    # «случайно инициализированная родительская метакогниция»: память из шума, а не из утробы
     def rand(seed):
         rng = np.random.default_rng(seed)
         return MemoryPredictor().fit([rng.random((16, 16, 16)).astype(np.float32) for _ in range(50)])

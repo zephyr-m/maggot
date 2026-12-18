@@ -4,10 +4,10 @@
 Laird, Lebiere & Rosenbloom 2017: цикл ~50 мс, модули говорят только через буферы):
   0. до кадра — голова оценивает уверенность p в следующем кадре (head.features),
      правила называют ожидаемый исход и вес его автора (RuleBook.predict, ZEP-24);
-  1. восприятие — ствол получает кадр, телесный вход и что почувствовал спинной мозг
-     (FELT, ZEP-44); сам же считает ошибку ожидания и сигналы ценности в своём регионе:
-     SEEKING и валентность «больно» (Trunk.step, ZEP-36);
-  2. оценка — правила сверяются с исходом, ожидание ствола идёт мнением автора «сам»,
+  1. восприятие — родительская метакогниция получает кадр, телесный вход и что почувствовал спинной мозг
+     (FELT, ZEP-44); сама же считает ошибку ожидания и сигналы ценности в своём регионе:
+     SEEKING и валентность «больно» (Parent.step, ZEP-36);
+  2. оценка — правила сверяются с исходом, ожидание родительской метакогниции идёт мнением автора «сам»,
      новый исход мира пишется правилом «физика» (rules.meet); потенциал внимания из
      удивления, неуверенности головы и ценности решает, достоин ли кадр фокуса
      (Salience, ZEP-28);
@@ -17,10 +17,10 @@ Laird, Lebiere & Rosenbloom 2017: цикл ~50 мс, модули говорят
 
 Спинной мозг в такт не входит, он ниже (§15): рефлекс уже сработал в теле, такт видит
 журнал дуги с задержкой. Порядок на толчок: такт t0 — рефлекс, t0+1 — «больно» (валентность
-в ценности), t0+2 — событие гнезда диалога (будущего сознания); запустить рефлекс такт не может.
+в ценности), t0+2 — событие гнезда сознания (будущей головы); запустить рефлекс такт не может.
 
 Чего в такте нет: выбора действия (только после рождения, §5) и обучения медленных
-весов (ствол учится так, как его включили: днём только быстрая память, см. Trunk.step).
+весов (родительская метакогниция учится так, как её включили: днём только быстрая память, см. Parent.step).
 Кадры без полного контекста (t < CONTEXT) воспринимаются, но не оцениваются:
 τ, голова и SEEKING определены только на кадрах с полным контекстом.
 
@@ -33,37 +33,39 @@ import math
 
 import numpy as np
 
+from parent.head import features
+from parent.mind.rules import glance, meet
+from parent.mind.salience import Salience, situation
+from parent.mind.workspace import Workspace
+from parent.parent import CONTEXT
 from spine.reflex import FELT
-from trunk.head import features
-from trunk.mind.rules import glance, meet
-from trunk.mind.salience import Salience, situation
-from trunk.mind.workspace import Workspace
-from trunk.trunk import CONTEXT
 from worlds.prenatal.womb import BODY_DIM, N_CMD, body_of, felt_of, source_of
 
 
 class Cycle:
-    def __init__(self, trunk, head=None, games=None, book=None, workspace=None):
-        """trunk — ствол с влечением (gestation.born); head — первая голова (ConfidenceHead)
+    def __init__(self, parent, head=None, games=None, book=None, workspace=None):
+        """parent — родительская метакогниция с влечением (gestation.born); head — первая голова (ConfidenceHead)
         или None, пока её нет; games — выбор игры (GameChoice) или None: регион = источник;
         book — правила (rules.calibrate) или None, пока их нет."""
-        if trunk.seeking is None:
-            raise ValueError("у ствола нет влечения SEEKING: ствол берётся при рождении (born)")
-        self.trunk, self.head, self.games, self.book = trunk, head, games, book
-        self.salience = Salience(trunk.seeking.tau)
+        if parent.seeking is None:
+            raise ValueError(
+                "у родительской метакогниции нет влечения SEEKING: родительская метакогниция берётся при рождении (born)"
+            )
+        self.parent, self.head, self.games, self.book = parent, head, games, book
+        self.salience = Salience(parent.seeking.tau)
         self.workspace = Workspace() if workspace is None else workspace
         self.errs, self.n = [], 0  # n — тактов прожито: время рождения правил
 
     def reset(self):
-        """Новый клип: контекст ствола и ошибки сброшены; рабочая память и статистика
+        """Новый клип: контекст родительской метакогниции и ошибки сброшены; рабочая память и статистика
         внимания живут дальше (цель и фокус переживают смену сцены)."""
-        self.trunk.reset()
+        self.parent.reset()
         self.errs = []
 
     def tick(self, frame, body=None, region=None, felt=None):
-        """Один такт; region=None — регион ствола остаётся прежним; felt — FELT спинного мозга.
+        """Один такт; region=None — регион родительской метакогниции остаётся прежним; felt — FELT спинного мозга.
         Возвращает (что в слотах после записи, сигналы такта или None без контекста)."""
-        t, ws = self.trunk, self.workspace
+        t, ws = self.parent, self.workspace
         if region is not None:
             t.region = region
         body = np.zeros(BODY_DIM) if body is None else np.asarray(body, float)
@@ -75,7 +77,7 @@ class Cycle:
             if self.book is not None:
                 r_t, pending = t.rs[-1], glance(t, body[:N_CMD])
                 rule = self.book.predict(*pending[:2], t.region)
-        err = t.step(frame, body, felt)  # 1. восприятие (+ ценность в стволе)
+        err = t.step(frame, body, felt)  # 1. восприятие (+ ценность в родительской метакогниции)
         self.errs.append(err)
         self.n += 1
         signals = None
@@ -88,7 +90,7 @@ class Cycle:
         seen = {"r": t.rs[-1].copy(), "region": t.region, "surprise": surprise, "confidence": p}
         seen["rule"] = None if rule is None else {"index": rule[2], "weight": rule[1]}
         seen["felt"] = dict(zip(FELT, t.felts[-1].tolist(), strict=True))
-        ws.offer("situation", seen, math.inf, "trunk")  # 3. запись: восприятие всегда новое
+        ws.offer("situation", seen, math.inf, "parent")  # 3. запись: восприятие всегда новое
         if signals is not None:
             if signals["admit"]:
                 ws.offer("focus", t.region, signals["potential"], "salience")
@@ -100,8 +102,8 @@ class Cycle:
         return out, signals
 
     def region_of(self, clip):
-        """Игра клипа: выбор игры по ситуации клипа (ствол только смотрит), иначе источник."""
-        return source_of(clip) if self.games is None else self.games.choose(situation(self.trunk, clip))
+        """Игра клипа: выбор игры по ситуации клипа (родительская метакогниция только смотрит), иначе источник."""
+        return source_of(clip) if self.games is None else self.games.choose(situation(self.parent, clip))
 
     def live(self, clip, region=None):
         """Прожить клип такт за тактом с начала; телесный вход из clip.body.

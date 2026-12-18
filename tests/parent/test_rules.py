@@ -1,11 +1,11 @@
-"""Правила с автором (ZEP-24): запись, доверие автор → игра → правило, два темпа, мост ствол → запись."""
+"""Правила с автором (ZEP-24): запись, доверие автор → игра → правило, два темпа, мост родительская метакогниция → запись."""
 
 import numpy as np
 from newborn import newborn
 
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk.mind import rules
-from trunk.mind.rules import PHYSICS, SELF, RuleBook, Trust
+from parent.mind import rules
+from parent.mind.rules import PHYSICS, SELF, RuleBook, Trust
 from worlds import scenes
 from worlds.prenatal import womb
 
@@ -97,11 +97,11 @@ def trained(seed):
     return newborn(seed)
 
 
-def test_bridge_trunk_to_rules():
-    """Мост: ствол при рождении смотрит утробу и мир дня, правила пишутся с автором и
-    условиями рождения. Ситуации мира дня ствол видит иначе, чем утробу, поэтому правила
+def test_bridge_parent_to_rules():
+    """Мост: родительская метакогниция при рождении смотрит утробу и мир дня, правила пишутся с автором и
+    условиями рождения. Ситуации мира дня родительская метакогниция видит иначе, чем утробу, поэтому правила
     утробы мир дня не трогает (не забываются), а неверные правила дня во сне уходят на
-    пересмотр с отметкой. Ствол при этом не меняется (опыт только через Trunk.frozen)."""
+    пересмотр с отметкой. Родительская метакогниция при этом не меняется (опыт только через Parent.frozen)."""
     t = trained(SEED)
     clips = womb.womb_clips(SEED + 100)
     probe = clips[0]

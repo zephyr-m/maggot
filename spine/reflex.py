@@ -1,4 +1,4 @@
-"""Слой рефлексов: спинной мозг Опарыша (ZEP-30, спека §15). Пакет ниже ствола: worlds ← spine ← trunk.
+"""Слой рефлексов: спинной мозг Опарыша (ZEP-30, спека §15). Пакет ниже родительской метакогниции: worlds ← spine ← parent.
 
 Нижний слой архитектуры поглощения (subsumption, Brooks 1986,
 https://doi.org/10.1109/JRA.1986.1087032): короткая связка «стимул → ответ» в петле
@@ -15,19 +15,19 @@ worlds/prenatal/babbling.py): ощущение не совпало с тем, ч
      молчит ниже порога θ, иначе своё движение копилось бы в боль) идёт вверх
      по линии задержки (восходящий путь, ≥1 такт) и копится в утечном интеграторе;
      «больно», когда накопленное ≥ 1. Валентность (−накопленное) — вход ценности (§13);
-  3. реакция диалоговой головы (dialog): слышит только событие «больно», через свою
+  3. реакция сознания (consciousness): слышит только событие «больно», через свою
      линию задержки (≥1 такт). Самой головы до рождения нет (§5): здесь её гнездо.
 
 Каждый слой выше видит нижний только через линию задержки ≥ 1 такта, и ни один слой
-ниже не читает верхний. Поэтому t(рефлекс) < t(больно) < t(диалог) — свойство
+ниже не читает верхний. Поэтому t(рефлекс) < t(больно) < t(сознание) — свойство
 архитектуры, а не настройки. Содержание минимально (§10): один рефлекс и порог θ,
 выученный на своём лепете (что тело делает само, то не стимул): рефлекс
 ловит только сильное чужое (толчок, удар), лёгкое касание до него не доходит.
 
 Подключение (ZEP-44). Дуга — петля тела мира (порт в worlds/prenatal/babbling.py):
-спинной мозг плода (fetal_arc) встаёт в тело в пути вынашивания (trunk.gestation.womb_of),
+спинной мозг плода (fetal_arc) встаёт в тело в пути вынашивания (parent.gestation.womb_of),
 и на каждом кадре отдаёт наверх вектор FELT — что почувствовал: сработал ли рефлекс,
-«больно», событие гнезда диалога и валентность. Ствол кладёт валентность в ценность
+«больно», событие гнезда сознания и валентность. Родительская метакогниция кладёт валентность в ценность
 рядом с SEEKING, метакогниция видит журнал (рефлекс, «больно») прошлого кадра, такт —
 всё вместе; УЗИ режет то же на неделях срока.
 """
@@ -40,7 +40,7 @@ from worlds.prenatal.babbling import N_ACTIONS, Body, EfferenceComparator, babbl
 from worlds.prenatal.womb import SKIP
 
 STAY, LEFT, RIGHT = 0, 1, 2
-FELT = ("reflex", "hurt", "dialog", "valence")  # что дуга отдаёт наверх на каждом такте
+FELT = ("reflex", "hurt", "consciousness", "valence")  # что дуга отдаёт наверх на каждом такте
 
 
 class DelayLine:
@@ -107,11 +107,11 @@ class Appraisal:
         return -self.acc if self.acc else 0.0
 
 
-class Dialog:
-    """Гнездо диалоговой головы: слышит только событие «больно», через свою задержку."""
+class Consciousness:
+    """Гнездо сознания: слышит только событие «больно», через свою задержку."""
 
     def __init__(self, delay=1):
-        assert delay >= 1, "диалог видит оценку только с задержкой"
+        assert delay >= 1, "сознание видит оценку только с задержкой"
         self.delay = delay
         self.reset()
 
@@ -126,30 +126,30 @@ class ReflexArc:
     """Три слоя на одном стимуле. events — журнал тактов срабатывания по слоям:
     головы его читают (метакогниция видит рефлекс), но запустить рефлекс не могут."""
 
-    LAYERS = ("reflex", "appraisal", "dialog")
+    LAYERS = ("reflex", "appraisal", "consciousness")
 
-    def __init__(self, spinal, appraisal=None, dialog=None):
+    def __init__(self, spinal, appraisal=None, consciousness=None):
         self.spinal = spinal
         self.appraisal = Appraisal() if appraisal is None else appraisal
-        self.dialog = Dialog() if dialog is None else dialog
+        self.consciousness = Consciousness() if consciousness is None else consciousness
         self.reset()
 
     def reset(self):
         self.t = 0
         self.events = {k: [] for k in self.LAYERS}
-        for layer in (self.spinal, self.appraisal, self.dialog):
+        for layer in (self.spinal, self.appraisal, self.consciousness):
             layer.reset()
 
     def motor(self, command):
         return self.spinal.motor(command)
 
     def sense(self, command, sensed):
-        """Один такт снизу вверх: рефлекс, затем оценка, затем диалог.
-        Возвращает FELT такта: (рефлекс, «больно», диалог — 0/1; валентность ≤ 0)."""
+        """Один такт снизу вверх: рефлекс, затем оценка, затем сознание.
+        Возвращает FELT такта: (рефлекс, «больно», сознание — 0/1; валентность ≤ 0)."""
         m, reflex = self.spinal.sense(command, sensed)
         pain = m / self.spinal.theta if m > self.spinal.theta else 0.0  # ноцицептор молчит ниже порога
         hurt = self.appraisal(pain)
-        said = self.dialog(hurt)
+        said = self.consciousness(hurt)
         for k, fired in zip(self.LAYERS, (reflex, hurt, said), strict=True):
             if fired:
                 self.events[k].append(self.t)
@@ -160,7 +160,7 @@ class ReflexArc:
 def grow_spinal(seed, n=40, length=32, margin=2.0, hold=3, skip=1):
     """Спинной мозг сида: сверка, выученная на своём лепете без предметов, и порог
     θ = margin · наибольшая своя ошибка сверки (своё движение рефлекс не запускает).
-    skip — шагов среды на шаг тела (в утробе ствола SKIP)."""
+    skip — шагов среды на шаг тела (в утробе родительской метакогниции SKIP)."""
     rng = np.random.default_rng(seed)
     eps = [babble(rng, length, n_objects=0, skip=skip) for _ in range(n)]
     c = np.concatenate([e["command"] for e in eps])
@@ -172,7 +172,7 @@ def grow_spinal(seed, n=40, length=32, margin=2.0, hold=3, skip=1):
 
 def fetal_arc(seed):
     """Рефлекторная дуга плода сида: спинной мозг, выросший на своём лепете в теле утробы
-    (шаг тела = кадр Womb-v0, SKIP). Петля тела для trunk.gestation.womb_of."""
+    (шаг тела = кадр Womb-v0, SKIP). Петля тела для parent.gestation.womb_of."""
     return ReflexArc(grow_spinal(seed, skip=SKIP))
 
 

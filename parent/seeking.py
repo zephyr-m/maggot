@@ -3,9 +3,9 @@
 Закладывается только базовое влечение искать (SEEKING, Panksepp 1998), без «высших
 ценностей»: те растут вместе с личностью и сюда не зашиваются (§10, механизм, а не
 содержание). Внешней награды в утробе нет (`task="none"`), поэтому ценность внутренняя
-и считается только из ошибки ожидания ствола.
+и считается только из ошибки ожидания родительской метакогниции.
 
-Сигналы на каждый кадр (ошибка нормирована на τ — медиану ошибки ствола в утробе):
+Сигналы на каждый кадр (ошибка нормирована на τ — медиану ошибки родительской метакогниции в утробе):
   * удивление: e/τ, ошибка предсказания как в ICM (Pathak et al. 2017,
     https://arxiv.org/abs/1705.05363). Новизна ценна, пока ситуация новая:
     вклад удивления гаснет как 1/n с числом встреч региона (count-based bonus);
@@ -20,13 +20,13 @@
     боль — отрицательный аффект). Влечение и прогресс считаются только из SEEKING: боль
     не делает регион скучнее или интереснее.
 
-Ствол считает SEEKING сам на каждом кадре с полным контекстом (Trunk.step, ZEP-36):
-влечение заводится при рождении (trunk.gestation.born) с τ ствола, сигналы кадра копятся
-в trunk.values. Регион — источник утробы (worlds.prenatal.womb.SOURCES, clip.source); его может дать
-выбор игры (GameChoice, trunk/mind/salience.py, ZEP-28).
+Родительская метакогниция считает SEEKING сам на каждом кадре с полным контекстом (Parent.step, ZEP-36):
+влечение заводится при рождении (parent.gestation.born) с τ родительской метакогниции, сигналы кадра копятся
+в parent.values. Регион — источник утробы (worlds.prenatal.womb.SOURCES, clip.source); его может дать
+выбор игры (GameChoice, parent/mind/salience.py, ZEP-28).
 
 Выбора действия до рождения нет (§5): здесь ценность только считается и отдаётся
-наверх. Метакогниция её видит, потенциал внимания (ZEP-28) и диалог после рождения
+наверх. Метакогниция её видит, потенциал внимания (ZEP-28) и сознание после рождения
 будут ею пользоваться: interest() называет самый интересный регион.
 """
 
@@ -42,7 +42,7 @@ SIGNALS = ("surprise", "progress", "value", "drive", "valence")  # что SEEKIN
 
 class Seeking:
     def __init__(self, tau, window=16, boredom=0.9, scale=0.1):
-        """tau — τ ствола (Trunk.tau) на отложенной утробе; window — окно прогресса (кадров);
+        """tau — τ родительской метакогниции (Parent.tau) на отложенной утробе; window — окно прогресса (кадров);
         boredom — затухание средней ценности для влечения; scale — ценность, при которой
         влечение падает в e раз."""
         self.tau, self.window, self.boredom, self.scale = float(tau), window, boredom, scale
@@ -51,7 +51,7 @@ class Seeking:
     def reset(self):
         self.errs = defaultdict(
             partial(deque, maxlen=self.window)
-        )  # partial, не lambda: ствол сохраняется в чекпоинт
+        )  # partial, не lambda: родительская метакогниция сохраняется в чекпоинт
         self.visits = defaultdict(int)
         self.lp = defaultdict(float)
         self.mean_value = 0.0
@@ -70,7 +70,7 @@ class Seeking:
         return max(0.0, float(old.mean() - new.mean() - 2 * se))
 
     def observe(self, err, region=0, valence=0.0):
-        """Учесть ошибку ствола на кадре и валентность «больно». Возвращает сигналы кадра."""
+        """Учесть ошибку родительской метакогниции на кадре и валентность «больно». Возвращает сигналы кадра."""
         s = float(err) / self.tau
         self.visits[region] += 1
         self.errs[region].append(s)
@@ -95,24 +95,24 @@ def signals(values):
     return np.array([values[-1][k] for k in SIGNALS]) if values else np.zeros(len(SIGNALS))
 
 
-def look(trunk, clips, tau=None):
-    """Пройти клипы глазами ствола; средние сигналы SEEKING по кадрам. Ствол не меняется:
+def look(parent, clips, tau=None):
+    """Пройти клипы глазами родительской метакогниции; средние сигналы SEEKING по кадрам. Родительская метакогниция не меняется:
     влечение живёт через все клипы, а после взгляда возвращается каким было.
 
     tau: если дана, смотреть свежим влечением с этой τ (срез УЗИ, до рождения влечения нет),
-    иначе — влечением самого ствола."""
-    own = trunk.seeking
+    иначе — влечением самой родительской метакогниции."""
+    own = parent.seeking
     if tau is not None:
-        trunk.seeking = Seeking(tau)
+        parent.seeking = Seeking(tau)
     try:
         vals = []
-        with trunk.frozen():
+        with parent.frozen():
             for c in clips:
-                trunk.reset()
-                trunk.region = source_of(c)
+                parent.reset()
+                parent.region = source_of(c)
                 for x in zip(c, body_of(c), felt_of(c), strict=True):
-                    trunk.step(*x)
-                vals += trunk.values
+                    parent.step(*x)
+                vals += parent.values
         return {k: float(np.mean([v[k] for v in vals])) if vals else 0.0 for k in SIGNALS}
     finally:
-        trunk.seeking = own
+        parent.seeking = own

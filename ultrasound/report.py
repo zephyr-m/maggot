@@ -10,7 +10,7 @@ matplotlib.use("Agg")  # картинка в файл, без экрана
 import matplotlib.pyplot as plt
 
 from milestones.mental_age import GESTATION
-from trunk.gestation import BIRTH
+from parent.gestation import BIRTH
 
 SHOW = (0, 12, 24, 38)  # недели на картинке
 BG, INK, INK2 = "#191919", "#efefef", "#9c9c9c"
@@ -19,7 +19,7 @@ LABELS = ("среда Womb-v0", "события", "дрейф", "волны")  #
 
 
 MIND = ("habituation", "dishabituation", "span", "hold", "hold_possible", "heart_skill")  # ZEP-45
-REFLEX = ("foreign", "reflex_order", "reflex", "hurt", "lat_hurt", "lat_dialog_nest")  # ZEP-44, ZEP-56
+REFLEX = ("foreign", "reflex_order", "reflex", "hurt", "lat_hurt", "lat_consciousness_nest")  # ZEP-44, ZEP-56
 
 
 def signals(r):
@@ -39,7 +39,7 @@ def signals(r):
         "reflex": r["reflex"]["reflex"],
         "hurt": r["reflex"]["hurt"],
         "lat_hurt": r["reflex"]["lat_hurt"],  # тактов рефлекс → «больно» (ZEP-56)
-        "lat_dialog_nest": r["reflex"]["lat_dialog_nest"],  # рефлекс → гнездо диалога в spine/
+        "lat_consciousness_nest": r["reflex"]["lat_consciousness_nest"],  # рефлекс → гнездо сознания в spine/
     }
 
 
@@ -104,7 +104,7 @@ def plot(summ, pics, path):
         ax2.set_yticks([])
         if i == 0:
             ax2.set_ylabel("состояния «что», PCA")
-            ax.set_ylabel("словарь ствола W", color=INK2)
+            ax.set_ylabel("словарь родительской метакогниции W", color=INK2)
     fig.axes[1].legend(loc="lower left", fontsize=7, frameon=False, bbox_to_anchor=(0, -0.02))
     weeks = np.array([int(w) for w in summ])
     marks = [(s.months, "/".join(s.milestones)) for s in GESTATION if s.milestones]
@@ -137,7 +137,7 @@ def plot(summ, pics, path):
     line_panel(
         fig.add_subplot(gs[2, :2]),
         probes,
-        "Зонды: что читается из ствола (шанс 0,25)",
+        "Зонды: что читается из родительской метакогниции (шанс 0,25)",
         "точность",
         SERIES[:3],
     )
@@ -180,22 +180,22 @@ def plot(summ, pics, path):
     line_panel(
         fig.add_subplot(gs[4, :2]),
         ["foreign"],
-        "Спинной мозг: толчок для ствола «не я» ↑",
+        "Спинной мозг: толчок для родительской метакогниции «не я» ↑",
         "log10 ошибки ощущений: толчок / своё",
         [SERIES[0]],
     )
     line_panel(
         fig.add_subplot(gs[4, 2]),
         ["reflex_order"],
-        "Рефлекс < «больно» < диалог",
+        "Рефлекс < «больно» < сознание",
         "доля толчков",
         [SERIES[2]],
     )
     fig.axes[-1].set_ylim(-0.05, 1.05)
     line_panel(
         fig.add_subplot(gs[4, 3]),
-        ["lat_hurt", "lat_dialog_nest"],
-        "Рефлекс → «больно» → диалог",
+        ["lat_hurt", "lat_consciousness_nest"],
+        "Рефлекс → «больно» → сознание",
         "тактов после рефлекса",
         SERIES[1:3],
     )
@@ -203,7 +203,7 @@ def plot(summ, pics, path):
     fig.text(
         0.01,
         0.985,
-        "УЗИ Опарыша: ствол от зачатия до рождения · сиды 1001–1003 · "
+        "УЗИ Опарыша: родительская метакогниция от зачатия до рождения · сиды 1001–1003 · "
         "пунктир = вехи срока (24 1.1, 27 1.2, 30 1.3, 32 сон, 34 1.4, 36 1.5)",
         color=INK2,
         fontsize=9,

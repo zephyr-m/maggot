@@ -6,19 +6,19 @@ from functools import cache
 import numpy as np
 import pytest
 
+from parent.gestation import womb_of
 from spine.reflex import (
     FELT,
     LEFT,
     RIGHT,
     Appraisal,
+    Consciousness,
     DelayLine,
-    Dialog,
     ReflexArc,
     fetal_arc,
     grow_spinal,
     live,
 )
-from trunk.gestation import womb_of
 from worlds.prenatal import womb
 from worlds.prenatal.babbling import Body, babble_actions
 
@@ -44,7 +44,7 @@ def _episode(seed, arc, push=None, n_steps=40):
 
 @pytest.mark.parametrize("seed", SEEDS)
 def test_latency_order(seed):
-    """На толчок извне: t(рефлекс) < t(больно) < t(диалог), рефлекс — на такте толчка."""
+    """На толчок извне: t(рефлекс) < t(больно) < t(сознание), рефлекс — на такте толчка."""
     arc = ReflexArc(spinal(seed))
     t0, *_ = _episode(seed, arc, BURN)
     (tr,), (ta,), (td,) = (arc.events[k][:1] for k in ReflexArc.LAYERS)
@@ -53,18 +53,18 @@ def test_latency_order(seed):
 
 @pytest.mark.parametrize("seed", SEEDS)
 def test_lower_layer_does_not_wait(seed):
-    """Рефлекс не ждёт оценки, оценка не ждёт диалога: замедление верхнего слоя
+    """Рефлекс не ждёт оценки, оценка не ждёт сознания: замедление верхнего слоя
     не сдвигает нижний и не меняет команды в тело."""
     base = ReflexArc(spinal(seed))
     _, _, _, out = _episode(seed, base, BURN)
-    slow = ReflexArc(spinal(seed), Appraisal(delay=8), Dialog(delay=8))
+    slow = ReflexArc(spinal(seed), Appraisal(delay=8), Consciousness(delay=8))
     _, _, _, out_slow = _episode(seed, slow, BURN)
     assert slow.events["reflex"] == base.events["reflex"]
     assert np.array_equal(out, out_slow)
-    slow_dialog = ReflexArc(spinal(seed), dialog=Dialog(delay=8))
-    _episode(seed, slow_dialog, BURN)
-    assert slow_dialog.events["appraisal"] == base.events["appraisal"]
-    assert slow_dialog.events["dialog"][0] > base.events["dialog"][0]
+    slow_consciousness = ReflexArc(spinal(seed), consciousness=Consciousness(delay=8))
+    _episode(seed, slow_consciousness, BURN)
+    assert slow_consciousness.events["appraisal"] == base.events["appraisal"]
+    assert slow_consciousness.events["consciousness"][0] > base.events["consciousness"][0]
 
 
 @pytest.mark.parametrize("seed", SEEDS)
@@ -96,7 +96,7 @@ def test_delay_line():
     with pytest.raises(AssertionError):
         Appraisal(delay=0)
     with pytest.raises(AssertionError):
-        Dialog(delay=0)
+        Consciousness(delay=0)
 
 
 def test_appraisal_valence():
@@ -121,7 +121,7 @@ def test_push_moves_body():
 
 @pytest.mark.parametrize("seed", (1001, 2001))
 def test_arc_lives_in_womb_of(seed):
-    """Утроба плода (trunk.gestation.womb_of): толчок извне → в клипе рефлекс < «больно» < диалог,
+    """Утроба плода (parent.gestation.womb_of): толчок извне → в клипе рефлекс < «больно» < сознание,
     копия команды после толчка — «прочь» (рефлекс подавил лепет), валентность < 0.
     Без толчка дуга молчит, и клип тот же, что в мире без петли тела."""
     kw = {"n_env": 30, "n_events": 0, "n_drift": 0, "n_waves": 0, "body_dropout": 0.0}

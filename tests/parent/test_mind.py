@@ -7,13 +7,13 @@ import pytest
 from newborn import newborn
 
 from milestones.thresholds import HELDOUT_SEEDS
+from parent.gestation import heldout_womb
+from parent.head import JOURNAL, ConfidenceHead, features, rollout
+from parent.mind import SLOTS, Cycle, Workspace, rules
+from parent.mind.salience import GameChoice
+from parent.parent import CONTEXT, Parent
+from parent.seeking import SIGNALS, Seeking
 from spine.reflex import FELT, fetal_arc
-from trunk.gestation import heldout_womb
-from trunk.head import JOURNAL, ConfidenceHead, features, rollout
-from trunk.mind import SLOTS, Cycle, Workspace, rules
-from trunk.mind.salience import GameChoice
-from trunk.seeking import SIGNALS, Seeking
-from trunk.trunk import CONTEXT, Trunk
 from worlds import scenes
 from worlds.prenatal import womb
 
@@ -43,16 +43,16 @@ def test_slot_holds_until_stronger_or_faded():
     assert ws.broadcast()["focus"] is None
 
 
-def test_cycle_needs_born_trunk():
-    """Такт идёт только у рождённого ствола: без влечения SEEKING оценивать нечем."""
+def test_cycle_needs_born_parent():
+    """Такт идёт только у рождённой родительской метакогниции: без влечения SEEKING оценивать нечем."""
     with pytest.raises(ValueError):
-        Cycle(Trunk(0))
+        Cycle(Parent(0))
 
 
-def test_tick_is_head_and_trunk_in_one_pass():
+def test_tick_is_head_and_parent_in_one_pass():
     """Такт на отложенной утробе: p головы до кадра — то же, что в её обучении (rollout),
-    ситуация = r_t ствола, сигналы SEEKING — из самого ствола, без контекста оценки нет.
-    Действия в такте нет. Под frozen() ствол и его влечение после жизни те же."""
+    ситуация = r_t родительской метакогниции, сигналы SEEKING — из самой родительской метакогниции, без контекста оценки нет.
+    Действия в такте нет. Под frozen() родительская метакогниция и её влечение после жизни те же."""
     t = trained()
     head = ConfidenceHead().fit(t, heldout_womb(SEED)[0][:40])
     clip = heldout_womb(SEED)[1][0]
@@ -125,8 +125,8 @@ def test_rules_in_tick_are_the_same_experience():
     assert all(s["rule_hits"] >= 0 for _, s in out if s is not None)
 
 
-class ScriptTrunk:
-    """Ствол-сценарий: «кадр» — готовая ошибка ожидания. Проверяет проводку такта."""
+class ScriptParent:
+    """Родительская метакогниция-сценарий: «кадр» — готовая ошибка ожидания. Проверяет проводку такта."""
 
     def __init__(self):
         self.seeking, self.region = Seeking(tau=1.0), 0
@@ -147,7 +147,7 @@ def test_goal_is_learning_not_noise_and_fades():
     """Цель — регион, где ошибка падает, а не шумный телевизор. Пока регион не выучен,
     цель держится; когда в нём учить нечего, цель угасает и слот пустеет."""
     rng = np.random.default_rng(0)
-    cyc = Cycle(ScriptTrunk())
+    cyc = Cycle(ScriptParent())
     for k in range(4):
         cyc.live(3.0 * np.exp(-(np.arange(16) + 16 * k) / 40), region="learn")
         cyc.live(3.0 + 0.3 * rng.normal(size=16), region="tv")
@@ -155,14 +155,14 @@ def test_goal_is_learning_not_noise_and_fades():
         assert goal is not None and goal.content == "learn" and goal.source == "seeking"
     for _ in range(4):
         out = cyc.live(np.full(16, 0.01), region="learn")  # выучено: прогресса больше нет
-    assert cyc.trunk.seeking.lp["learn"] == 0
+    assert cyc.parent.seeking.lp["learn"] == 0
     assert out[-1][0]["goal"] is None
 
 
-def test_reflex_pain_dialog_in_tick_on_born_trunk():
-    """Спинной мозг в такте (ZEP-44) на стволе из вынашивания: толчок извне в теле с дугой
+def test_reflex_pain_consciousness_in_tick_on_born_parent():
+    """Спинной мозг в такте (ZEP-44) на родительской метакогниции из вынашивания: толчок извне в теле с дугой
     этого же плода → такт t0 видит рефлекс, t0+1 — «больно» и валентность < 0 в ценности
-    ствола, t0+2 — событие гнезда диалога. Метакогниция видит журнал прошлого кадра и после
+    родительской метакогниции, t0+2 — событие гнезда сознания. Метакогниция видит журнал прошлого кадра и после
     рефлекса менее уверена. Запустить рефлекс такт не может: дуга уже прожита в теле."""
     t = trained()
     head = ConfidenceHead().fit(t, heldout_womb(SEED)[0][:60])
@@ -182,7 +182,7 @@ def test_reflex_pain_dialog_in_tick_on_born_trunk():
             journal = features(t, c.body[t0 + 1, : womb.N_CMD], [1.0, 1.0])[-len(SIGNALS) - len(JOURNAL) :]
         assert [f["reflex"] for f in felt].index(1.0) == t0
         assert [f["hurt"] for f in felt].index(1.0) == t0 + 1
-        assert [f["dialog"] for f in felt].index(1.0) == t0 + 2
+        assert [f["consciousness"] for f in felt].index(1.0) == t0 + 2
         assert out[t0 + 1][1]["valence"] < 0 == out[t0 - 1][1]["valence"]
         assert journal[: len(JOURNAL)].tolist() == [1.0, 0.0]  # рефлекс был, «больно» ещё нет
         after.append(out[t0 + 1][1]["confidence"])

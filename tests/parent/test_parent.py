@@ -1,4 +1,4 @@
-"""Ствол (задача 1.C, ZEP-8) и первая голова (1.E, ZEP-13) на вехах стадии 1.
+"""Родительская метакогниция (задача 1.C, ZEP-8) и первая голова (1.E, ZEP-13) на вехах стадии 1.
 
 Быстрые тесты: элемент различения, поток «где», протокол, вехи 1.1–1.4 на одном отложенном сиде.
 Медленные: полный вердикт вех 1.1–1.4 по 3 отложенным сидам.
@@ -17,10 +17,10 @@ from milestones.stage1 import m1_2_bateson as m12
 from milestones.stage1 import m1_3_violation as m13
 from milestones.stage1 import m1_4_calibration as m14
 from milestones.thresholds import HELDOUT_SEEDS
-from trunk import DiffElement, Trunk, seeking
-from trunk.gestation import heldout_womb
-from trunk.head import ConfidenceHead, calibration_inputs, collect
-from trunk.where import where_code
+from parent import DiffElement, Parent, seeking
+from parent.gestation import heldout_womb
+from parent.head import ConfidenceHead, calibration_inputs, collect
+from parent.where import where_code
 from worlds import render16
 from worlds.prenatal import womb
 
@@ -28,7 +28,7 @@ SEED = HELDOUT_SEEDS[0]
 
 
 def trained(seed):
-    """Ствол, проживший утробу своего сида (один на прогон; наружу — копия)."""
+    """Родительская метакогниция, прожившая утробу своего сида (один на прогон; наружу — копия)."""
     return newborn(seed)
 
 
@@ -65,7 +65,7 @@ def test_protocol():
     assert t.embed(clip).shape == (len(clip) * t.space.W.shape[1],)
 
 
-def test_trunk_predicts_better_than_copylast():
+def test_parent_predicts_better_than_copylast():
     t = trained(SEED)
     clips = womb.womb_clips(SEED + 500, n_env=20, n_events=40, n_drift=20, n_waves=20)
     ours, last = [], []
@@ -75,17 +75,17 @@ def test_trunk_predicts_better_than_copylast():
     assert np.mean(ours) < 0.9 * np.mean(last)
 
 
-def test_1_1_trunk_passes():
+def test_1_1_parent_passes():
     assert m11.check(trained, SEED).passed
 
 
-def test_1_3_trunk_passes_untrained_fails():
+def test_1_3_parent_passes_untrained_fails():
     r = m13.check(trained, SEED, per_kind=10)
     assert r.passed, r
-    assert not m13.check(Trunk, SEED, per_kind=10).passed  # случайный ствол
+    assert not m13.check(Parent, SEED, per_kind=10).passed  # случайная родительская метакогниция
 
 
-def test_1_2_trunk_passes_what_stream_fails():
+def test_1_2_parent_passes_what_stream_fails():
     assert m12.check(trained, SEED, n_pairs=80).passed
 
     class What:  # поток «что»: по внешности
@@ -133,15 +133,15 @@ def test_1_4_on_heldout_seeds():
         (m13.check, {"make_model": trained}),
     ],
 )
-def test_trunk_passes_on_heldout_seeds(check, kw):
+def test_parent_passes_on_heldout_seeds(check, kw):
     r = seeds.run(check, **kw)
     assert r.passed, (str(r), r.details["per_criterion"])
 
 
 def test_frozen_is_the_only_way_to_look():
     """ZEP-35: frozen() не меняет ни медленные веса, ни быструю память, возвращает learning;
-    slow=True смотрит без быстрой памяти; τ — одна и та же у головы и ствола."""
-    t = Trunk(3)
+    slow=True смотрит без быстрой памяти; τ — одна и та же у головы и родительской метакогниции."""
+    t = Parent(3)
     t.fit(womb.womb_clips(3, n_env=10, n_events=20, n_drift=10, n_waves=10), space_epochs=2, time_epochs=2)
     clip = womb.womb_clips(4, n_env=0, n_events=1, n_drift=0, n_waves=0)[0]
     for f in clip:  # день: учится только быстрая память
@@ -161,7 +161,7 @@ def test_frozen_is_the_only_way_to_look():
 
 
 def test_head_sees_value_and_is_not_worse():
-    """ZEP-36: ствол при рождении несёт SEEKING, голова видит ценность в признаках
+    """ZEP-36: родительская метакогниция при рождении несёт SEEKING, голова видит ценность в признаках
     и различает кадры не хуже головы без неё (AUC на отложенной утробе)."""
     t = trained(SEED)
     assert t.seeking is not None

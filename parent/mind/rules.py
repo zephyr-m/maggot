@@ -1,4 +1,4 @@
-"""Правила с автором (ZEP-24, спека §3, §4, §9.1, §9.7): мост ствол → запись.
+"""Правила с автором (ZEP-24, спека §3, §4, §9.1, §9.7): мост родительская метакогниция → запись.
 
 Главный принцип организма: всё — правило с автором и условиями рождения, которое
 проверяется опытом. Здесь это явный, читаемый и правимый объект, а не часть весов.
@@ -17,10 +17,10 @@
 sleep — медленный, пачкой: устаревшие правила на пересмотр, доверие авторам
 пересчитывается, с проверкой «автор изменился».
 
-Мост (experience): ствол только смотрит клип (Trunk.frozen, опыт — из worlds/).
+Мост (experience): родительская метакогниция только смотрит клип (Parent.frozen, опыт — из worlds/).
 Ситуация — нормированное [r_t, r_{t−1}], действие — копия команды лепета (None —
 покой), исход — сдвиг r_{t+1} − r_t. Мир — автор «физика»: его исход пишется правилом, если
-такого правила ещё нет. Ожидание самого ствола — мнение автора «сам»: так модель
+такого правила ещё нет. Ожидание самой родительской метакогниции — мнение автора «сам»: так модель
 знает, где по каждой игре она уверена, а где гадает (§4, калибровка).
 """
 
@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from trunk.trunk import CONTEXT
+from parent.parent import CONTEXT
 from worlds.prenatal.womb import N_CMD, body_of
 
 PHYSICS, SELF = "физика", "сам"  # прочие авторы (мать, ZEP-33) — по имени
@@ -123,7 +123,7 @@ class RuleBook:
         r = self.rules[i]
         return self.trust.value(r.author, game, i)
 
-    # ---------- диалог: в моменте ----------
+    # ---------- сознание: в моменте ----------
     def predict(self, situation, action, game):
         """Конфликт правил решает вес автора: (исход, вес, номер) или None."""
         found = self.find(situation, action)
@@ -145,7 +145,7 @@ class RuleBook:
         return hits
 
     def claim(self, author, predicted, actual, game):
-        """Мнение автора без записи правила (например, ожидание ствола): только доверие."""
+        """Мнение автора без записи правила (например, ожидание родительской метакогниции): только доверие."""
         ok = self._ok(predicted, actual)
         self.log.append((author, game, None, ok))
         return ok
@@ -184,44 +184,44 @@ class RuleBook:
         return {"stale": stale, "changed": changed}
 
 
-# ---------- мост: ствол → запись ----------
+# ---------- мост: родительская метакогниция → запись ----------
 def action_of(command):
     """Копия команды лепета → номер действия; None — покой (команды нет)."""
     c = np.asarray(command, float)
     return int(c.argmax()) if c.any() else None
 
 
-def situation_of(trunk):
-    """Ситуация глазами ствола: нормированное [r_t, r_{t−1}]."""
-    return unit(np.concatenate([trunk.rs[-1], trunk.rs[-2]]))
+def situation_of(parent):
+    """Ситуация глазами родительской метакогниции: нормированное [r_t, r_{t−1}]."""
+    return unit(np.concatenate([parent.rs[-1], parent.rs[-2]]))
 
 
-def walk(trunk, clip):
-    """Пройти клип без обучения: (ситуация, действие, ожидание ствола, исход).
+def walk(parent, clip):
+    """Пройти клип без обучения: (ситуация, действие, ожидание родительской метакогниции, исход).
 
     Исход — сдвиг состояния r_{t+1} − r_t (так правило переносится на соседние
-    ситуации), ожидание ствола — тот же сдвиг по его r̂_{t+1}."""
+    ситуации), ожидание родительской метакогниции — тот же сдвиг по её r̂_{t+1}."""
     body = body_of(clip)
     out = []
-    with trunk.frozen():
+    with parent.frozen():
         for t, f in enumerate(clip):
             if t >= CONTEXT:
-                r_t, pending = trunk.rs[-1], glance(trunk, body[t, :N_CMD])
-            trunk.step(f, body[t])
+                r_t, pending = parent.rs[-1], glance(parent, body[t, :N_CMD])
+            parent.step(f, body[t])
             if t >= CONTEXT:
-                out.append((*pending, trunk.rs[-1] - r_t))
+                out.append((*pending, parent.rs[-1] - r_t))
     return out
 
 
-def glance(trunk, command):
-    """До кадра (нужен полный контекст): (ситуация, действие, ожидаемый стволом сдвиг r̂_{t+1} − r_t).
-    Один путь для walk и для такта (trunk/mind/cycle.py)."""
-    r_hat, _ = trunk.expectation(command)
-    return situation_of(trunk), action_of(command), r_hat - trunk.rs[-1]
+def glance(parent, command):
+    """До кадра (нужен полный контекст): (ситуация, действие, ожидаемый родительской метакогницией сдвиг r̂_{t+1} − r_t).
+    Один путь для walk и для такта (parent/mind/cycle.py)."""
+    r_hat, _ = parent.expectation(command)
+    return situation_of(parent), action_of(command), r_hat - parent.rs[-1]
 
 
 def meet(book, situation, action, r_hat, outcome, game, t):
-    """Один шаг опыта: правила сверяются с миром, ожидание ствола — мнение «сам»,
+    """Один шаг опыта: правила сверяются с миром, ожидание родительской метакогниции — мнение «сам»,
     новый исход мира пишется правилом автора «физика». Отдаёт число сбывшихся правил."""
     hits = book.check(situation, action, outcome, game)
     book.claim(SELF, r_hat, outcome, game)
@@ -230,11 +230,11 @@ def meet(book, situation, action, r_hat, outcome, game, t):
     return hits
 
 
-def calibrate(trunk, clips, priors=None, cap=2000):
-    """Хранилище под ствол: tau — медиана ошибки ожидания ствола в пространстве r,
+def calibrate(parent, clips, priors=None, cap=2000):
+    """Хранилище под родительскую метакогницию: tau — медиана ошибки ожидания родительской метакогниции в пространстве r,
     radius — медиана расстояния до ближайшей другой ситуации: на таком расстоянии
     сдвиг соседа ошибается меньше τ (проверено на утробе, сид 2001)."""
-    steps = [s for c in clips for s in walk(trunk, c)]
+    steps = [s for c in clips for s in walk(parent, c)]
     tau = float(np.median([np.mean((r_hat - r) ** 2) for _, _, r_hat, r in steps]))
     S = np.array([s for s, *_ in steps])[:300]
     D = np.linalg.norm(S[:, None] - S[None], axis=2)
@@ -242,9 +242,9 @@ def calibrate(trunk, clips, priors=None, cap=2000):
     return RuleBook(tau, float(np.median(D.min(1))), priors, cap)
 
 
-def experience(book, trunk, clip, game, t0=0):
-    """Прожить клип: правила сверяются с миром, ожидание ствола — мнение «сам»,
+def experience(book, parent, clip, game, t0=0):
+    """Прожить клип: правила сверяются с миром, ожидание родительской метакогниции — мнение «сам»,
     новый исход мира пишется правилом автора «физика». Отдаёт следующий t."""
-    for k, step in enumerate(walk(trunk, clip)):
+    for k, step in enumerate(walk(parent, clip)):
         meet(book, *step, game, t0 + k)
     return t0 + len(clip)
