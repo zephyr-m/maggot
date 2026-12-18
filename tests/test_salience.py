@@ -9,7 +9,7 @@ import pytest
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk.gestation import born, heldout_womb
 from trunk.head import ConfidenceHead, rollout
-from trunk.salience import GameChoice, Salience, arbitrate, situation, uncertainty
+from trunk.mind.salience import GameChoice, Salience, arbitrate, situation, uncertainty
 from trunk.seeking import Seeking
 from trunk.trunk import CONTEXT
 from worlds import scenes, waves, womb
