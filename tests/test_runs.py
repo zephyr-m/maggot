@@ -96,7 +96,17 @@ def test_results_rebuilt_by_runs(tmp_path, config, result):
     cfg_path.write_text(json.dumps(raw))
     assert run.main([str(cfg_path), "--out", str(tmp_path / "out")]) == 0
     got = json.loads((tmp_path / f"{result}.json").read_text())
-    assert got == json.loads((root / "results" / f"{result}.json").read_text())
+    want = json.loads((root / "results" / f"{result}.json").read_text())
+    assert _flat(got) == pytest.approx(_flat(want), rel=1e-7, abs=1e-9)  # другая машина: шум в 15-м знаке
+
+
+def _flat(x, key=""):
+    """Вложенный json → {путь: число или строка} для сравнения с допуском."""
+    if isinstance(x, dict):
+        return {k: v for n, y in x.items() for k, v in _flat(y, f"{key}/{n}").items()}
+    if isinstance(x, list):
+        return {k: v for i, y in enumerate(x) for k, v in _flat(y, f"{key}/{i}").items()}
+    return {key: float(x) if isinstance(x, (bool, int, float)) else x}
 
 
 def test_repo_configs_use_heldout_seeds():
