@@ -1,4 +1,4 @@
-"""Речь матери из командной строки: python -m worlds.mother <шаг> ...
+"""Речь матери из командной строки: python -m worlds.postnatal.mother <шаг> ...
 
   record DIR --seed 1001 --minutes 20   показать сцены и записать голос (нужен микрофон)
   transcribe DIR [--model large-v3]     голос → слова с метками (faster-whisper)
@@ -13,11 +13,11 @@ import json
 import sys
 from pathlib import Path
 
-from worlds.mother import align, journal, record, schedule, transcribe
+from worlds.postnatal.mother import align, journal, record, schedule, transcribe
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="python -m worlds.mother")
+    ap = argparse.ArgumentParser(prog="python -m worlds.postnatal.mother")
     sub = ap.add_subparsers(dest="step", required=True)
     r = sub.add_parser("record")
     r.add_argument("dir")

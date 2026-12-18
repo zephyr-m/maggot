@@ -5,7 +5,7 @@ https://doi.org/10.1109/JRA.1986.1087032): короткая связка «ст�
 тела, без головы. Слои выше рефлекс видят, но не запускают; рефлекс их не ждёт.
 
 Стимул — толчок извне. Его выдаёт сверка эфферентной копии (EfferenceComparator,
-worlds/babbling.py): ощущение не совпало с тем, что тело само заказало.
+worlds/prenatal/babbling.py): ощущение не совпало с тем, что тело само заказало.
 
 Порядок ответов на один стимул фиксирован, как у человека при ожоге:
   1. рефлекс отдёргивания (spinal): тот же такт, ошибка сверки выше порога θ →
@@ -31,7 +31,7 @@ from collections import deque
 
 import numpy as np
 
-from worlds.babbling import N_ACTIONS, Body, EfferenceComparator, babble
+from worlds.prenatal.babbling import N_ACTIONS, Body, EfferenceComparator, babble
 
 STAY, LEFT, RIGHT = 0, 1, 2
 

@@ -2,14 +2,14 @@
 
 Кадры 16×16, размыты и с шумом, из трёх источников:
   * Womb-v0 (Gymnasium, obs_mode="pixels"): плод шевелится моторным лепетом
-    (worlds/babbling.py), видна приглушённая физика;
+    (worlds/prenatal/babbling.py), видна приглушённая физика;
   * возможные события (невозможного в утробе нет);
-  * спонтанная активность: волны сетчатки (worlds/waves.py) и медленно плывущие пятна.
+  * спонтанная активность: волны сетчатки (worlds/prenatal/waves.py) и медленно плывущие пятна.
 
 Каналы входа (CHANNELS):
   "waves"     — кадры выше (зрительный поток утробы); есть всегда;
   "efference" — эфферентная копия: копия команды лепета + проприоцепция (dx, dy, опора);
-  "rhythm"    — сердцебиение матери (worlds/heartbeat.py).
+  "rhythm"    — сердцебиение матери (worlds/prenatal/heartbeat.py).
 Телесные каналы идут рядом с кадрами: вектор BODY_DIM на кадр в атрибуте clip.body
 (см. BodyClip). Кадры от набора каналов не зависят (свой генератор), поэтому условия
 «1 канал» и «3 канала» видят одни и те же кадры при равном числе шагов (H3, пререгистрация).
@@ -21,11 +21,11 @@
 import gymnasium as gym  # noqa: F401
 import numpy as np
 
-import worlds.womb_env  # noqa: F401  регистрирует Womb-v0
+import worlds.prenatal.womb_env  # noqa: F401  регистрирует Womb-v0
 from worlds import scenes
-from worlds.babbling import N_ACTIONS, babble
-from worlds.heartbeat import heartbeat
-from worlds.waves import wave_clips
+from worlds.prenatal.babbling import N_ACTIONS, babble
+from worlds.prenatal.heartbeat import heartbeat
+from worlds.prenatal.waves import wave_clips
 
 CHANNELS = ("waves", "efference", "rhythm")
 SOURCES = ("env", "events", "drift", "waves")  # источники зрительного потока утробы: регион SEEKING

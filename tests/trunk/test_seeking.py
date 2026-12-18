@@ -8,7 +8,8 @@ import numpy as np
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk.gestation import born
 from trunk.seeking import Seeking
-from worlds import scenes, womb
+from worlds import scenes
+from worlds.prenatal import womb
 
 SEED = HELDOUT_SEEDS[0]
 _CACHE = {}

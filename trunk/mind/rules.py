@@ -30,7 +30,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from trunk.trunk import CONTEXT
-from worlds.womb import N_CMD, body_of
+from worlds.prenatal.womb import N_CMD, body_of
 
 PHYSICS, SELF = "физика", "сам"  # прочие авторы (мать, ZEP-33) — по имени
 PRIORS = {PHYSICS: (0.99, 1000.0)}  # автор → (стартовый вес, сила априорного)

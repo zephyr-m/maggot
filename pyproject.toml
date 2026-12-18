@@ -73,9 +73,4 @@ file = "spec/architecture_trunk_and_branches.md"
 heading = "## 18. Карта модулей"
 entry = "runs.run"           # точка входа прогонов
 
-[tool.archcheck.children_exceptions]
-milestones = "ZEP-42"    # 12 модулей
-tests = "ZEP-42"         # 16 модулей
-worlds = "ZEP-47"        # 9: worlds/mother (ZEP-33); разложить на до/после рождения
-
 [tool.archcheck.lines_exceptions]

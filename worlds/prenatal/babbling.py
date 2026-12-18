@@ -24,8 +24,8 @@ von Holst & Mittelstaedt 1950; Sperry 1950) и сверяет её с ощуще
 import gymnasium as gym
 import numpy as np
 
-import worlds.womb_env  # noqa: F401  регистрирует Womb-v0
-from worlds.physics2d import ACTIONS, H, W
+import worlds.prenatal.womb_env  # noqa: F401  регистрирует Womb-v0
+from worlds.prenatal.physics2d import ACTIONS, H, W
 
 N_ACTIONS = len(ACTIONS)
 

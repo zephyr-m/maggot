@@ -12,11 +12,11 @@ import numpy as np
 import pytest
 
 from prereg.sealed import CONFIRM_SEEDS
-from worlds.mother import align, journal, record, schedule, transcribe
-from worlds.mother.__main__ import main
-from worlds.mother.words import WORDS, concept, tokenize
+from worlds.postnatal.mother import align, journal, record, schedule, transcribe
+from worlds.postnatal.mother.__main__ import main
+from worlds.postnatal.mother.words import WORDS, concept, tokenize
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_words_are_prereg_list():

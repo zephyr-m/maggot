@@ -9,8 +9,8 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from worlds.mother import align, record, transcribe
-from worlds.mother.words import WORDS
+from worlds.postnatal.mother import align, record, transcribe
+from worlds.postnatal.mother.words import WORDS
 
 BUDGET_H = 61.0
 

@@ -16,7 +16,7 @@ import numpy as np
 from gymnasium import spaces
 
 from worlds import render16
-from worlds.physics2d import H, PhysicsWorld, W
+from worlds.prenatal.physics2d import H, PhysicsWorld, W
 
 
 class WombEnv(gym.Env):
@@ -77,4 +77,4 @@ class WombEnv(gym.Env):
         return self.world.render_rgb() if self.render_mode == "rgb_array" else None
 
 
-gym.register(id="Womb-v0", entry_point="worlds.womb_env:WombEnv")
+gym.register(id="Womb-v0", entry_point="worlds.prenatal.womb_env:WombEnv")

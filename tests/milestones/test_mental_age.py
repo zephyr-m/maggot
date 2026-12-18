@@ -3,7 +3,7 @@ from pathlib import Path
 from milestones.mental_age import BIRTH_WEEKS, GESTATION, LADDER, gestation, main, mental_age
 from trunk.gestation import BIRTH
 
-ROOT = Path(__file__).parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_ladders_monotonic_and_unique():

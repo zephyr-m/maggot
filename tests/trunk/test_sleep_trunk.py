@@ -5,11 +5,11 @@ import copy
 import numpy as np
 import pytest
 
-from milestones import m1_3_violation as m13
-from milestones import sleep
+from milestones.stage1 import m1_3_violation as m13
+from milestones.stage1 import sleep
 from milestones.thresholds import HELDOUT_SEEDS
 from trunk.sleep import make_sleeper
-from worlds import womb
+from worlds.prenatal import womb
 
 SEED = HELDOUT_SEEDS[0]
 

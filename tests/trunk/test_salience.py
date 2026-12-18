@@ -12,7 +12,8 @@ from trunk.head import ConfidenceHead, rollout
 from trunk.mind.salience import GameChoice, Salience, arbitrate, situation, uncertainty
 from trunk.seeking import Seeking
 from trunk.trunk import CONTEXT
-from worlds import scenes, waves, womb
+from worlds import scenes
+from worlds.prenatal import waves, womb
 
 SEED = HELDOUT_SEEDS[0]
 _CACHE = {}
