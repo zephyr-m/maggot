@@ -150,6 +150,12 @@ class Trunk:
         """(ожидаемый следующий кадр, ожидаемое состояние r̂). command — копия команды."""
         return self._predict(command)[:2]
 
+    def expect_body(self, command=None):
+        """Какой телесный вход s_{t+1} (dx, dy, опора, сердце) ствол ждёт на следующем кадре.
+        Нули, пока контекста нет."""
+        s_hat = self._predict(command)[2]
+        return np.zeros(N_SENSE) if s_hat is None else s_hat
+
     def _predict(self, command=None):
         if not self.rs:  # контекста нет: ожидаем «средний» кадр утробы
             return self.space.expect(self.r_mean), self.r_mean, None
