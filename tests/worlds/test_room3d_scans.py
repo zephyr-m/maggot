@@ -28,7 +28,7 @@ def test_list_names_only_concepts_and_refuses_missing_or_broken(tmp_path, fetche
 
 
 def test_all_scans_lie_still_and_silent(fetched):
-    room = Room(list(scans.SCANS), seed=1001)
+    room = Room(list(scans.SCANS), seed=1001, body=False)
     start = {n: room.where(n) for n in room.names}
     for _ in range(2 * FPS):
         room.step()
@@ -39,7 +39,7 @@ def test_all_scans_lie_still_and_silent(fetched):
 
 
 def test_scan_drop_hits_floor_and_sounds(fetched):
-    room = Room(["часы"], seed=1001)
+    room = Room(["часы"], seed=1001, body=False)
     room.drop("часы", 0.3)
     for _ in range(2 * FPS):
         room.step()
@@ -50,7 +50,7 @@ def test_scan_drop_hits_floor_and_sounds(fetched):
 
 
 def test_eyes_see_the_scan_and_real_false_gives_a_ball(fetched):
-    real, ball = Room(["чашка"], seed=1001), Room(["чашка"], seed=1001, real=False)
+    real, ball = Room(["чашка"], seed=1001, body=False), Room(["чашка"], seed=1001, real=False, body=False)
     assert real.model.nmesh > 0
     assert ball.model.nmesh == 0
     a, b = real.raw(), ball.raw()
