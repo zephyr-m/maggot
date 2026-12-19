@@ -65,6 +65,8 @@ def main(argv=None):
     while time.time() < end:
         time.sleep(POLL)
         status = _kaggle("kernels", "status", kid).lower()
+        log = subprocess.run(["kaggle", "kernels", "logs", kid], capture_output=True, text=True, check=False)
+        print("  …", " | ".join(log.stdout.strip().splitlines()[-3:]), flush=True)  # ход прогона
         if any(d in status for d in DONE):
             break
     _kaggle("kernels", "output", kid, "-p", str(out))
@@ -75,6 +77,11 @@ def main(argv=None):
         )
         sys.exit(1)
     code = (out / "returncode.txt").read_text().strip() if (out / "returncode.txt").exists() else "?"
+    gl = (out / "renderer.txt").read_text().strip() if (out / "renderer.txt").exists() else "?"
+    if code == "gpu":
+        print(f"::error::Kaggle без видеокарты: глаза рисует {gl}; прогон не запускался", flush=True)
+        sys.exit(1)
+    print(f"::notice::Kaggle: глаза рисует {gl}", flush=True)
     verdict = "пройдены" if code == "0" else "не пройдены или сбой (лог — в артефакте)"
     print(f"::notice::Kaggle {a.config} на {a.ref}: вехи {verdict}", flush=True)
 
