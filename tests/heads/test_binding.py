@@ -2,8 +2,9 @@
 
 import numpy as np
 
-from heads.binding import FACETS, Binding, agreement, motion, onset, sharpness
+from heads.binding import FACETS, Binding, What, agreement, motion, onset, sharpness
 from milestones.stage2 import m2_1_binding as m21
+from milestones.stage2 import m2_4_what as m24
 
 
 def _toy(rng, n=60, hit=30):
@@ -69,3 +70,17 @@ def test_decoupled_probe_random_at_chance_trained_above():
     assert m21.decoupled(head, test, "picture") > 0.9
     rand = np.mean([m21.decoupled(Binding(dims, seed=k), test, "picture") for k in range(20)])
     assert abs(rand - 0.5) < 0.2
+
+
+def test_what_binds_sound_to_its_own_picture():
+    """2.4 (ZEP-87): звук удара ждёт картинку своего предмета, а не другого; перемешанные пары — нет."""
+    rng = np.random.default_rng(0)
+    kinds = rng.integers(4, size=200)
+    proto_s, proto_p = rng.normal(size=(4, 8)), rng.normal(size=(4, 10))
+    sound = proto_s[kinds] + rng.normal(0, 0.3, (200, 8))
+    pic = proto_p[kinds] + rng.normal(0, 0.3, (200, 10))
+    w = What().learn(sound[:150], pic[:150])
+    m = w.match(sound[150:], pic[150:])
+    assert m24.own_vs_other(m, kinds[150:], rng) > 0.9
+    shuffled = What().learn(sound[:150], pic[:150][rng.permutation(150)])
+    assert abs(m24.own_vs_other(shuffled.match(sound[150:], pic[150:]), kinds[150:], rng) - 0.5) < 0.2

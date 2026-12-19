@@ -5,7 +5,7 @@ params.results в конфиге — куда положить сводку в r
 По умолчанию OUT = runs/out (в git не попадает); на Kaggle — /kaggle/working.
 
 Эксперименты (runs/experiments/): stage1 (вехи + SEEKING), ultrasound (УЗИ), v4 (ночной организм),
-sb3 (бейзлайны SB3 в утробе), womb_demo (кадры утробы), birth (веха 2.0 «рождение»), binding (веха 2.1 «связка граней»), nights (ночи после рождения), vision (веха 2.3 «зрение дозревает»), agency (веха 2.5 «это сделал я»),
+sb3 (бейзлайны SB3 в утробе), womb_demo (кадры утробы), birth (веха 2.0 «рождение»), binding (веха 2.1 «связка граней»), nights (ночи после рождения), vision (веха 2.3 «зрение дозревает»), agency (веха 2.5 «это сделал я»), what (веха 2.4 «связка что»),
 confirm (пререгистрация, запечатанные сиды, только с --unseal).
 """
 
@@ -29,6 +29,7 @@ from runs.experiments import (
     stage1,
     v4,
     vision,
+    what,
     womb_demo,
 )
 
@@ -44,6 +45,7 @@ EXPERIMENTS = {
     "nights": nights.run,
     "vision": vision.run,
     "agency": agency.run,
+    "what": what.run,
 }
 
 
