@@ -2,9 +2,10 @@
 
 import numpy as np
 
-from heads.binding import FACETS, Binding, What, agreement, motion, onset, sharpness
+from heads.binding import FACETS, Binding, Loudness, What, agreement, motion, onset, sharpness
 from milestones.stage2 import m2_1_binding as m21
 from milestones.stage2 import m2_4_what as m24
+from milestones.stage2 import m2_6_heavy as m26
 
 
 def _toy(rng, n=60, hit=30):
@@ -84,3 +85,15 @@ def test_what_binds_sound_to_its_own_picture():
     assert m24.own_vs_other(m, kinds[150:], rng) > 0.9
     shuffled = What().learn(sound[:150], pic[:150][rng.permutation(150)])
     assert abs(m24.own_vs_other(shuffled.match(sound[150:], pic[150:]), kinds[150:], rng) - 0.5) < 0.2
+
+
+def test_loudness_expects_heavy_louder():
+    """2.6 (ZEP-57): по виду ждёт громкость; подменённый звук другой тяжести удивляет сильнее."""
+    rng = np.random.default_rng(0)
+    weight = rng.uniform(0, 1, 300)
+    pic = np.c_[weight, rng.normal(size=(300, 3))] + rng.normal(0, 0.05, (300, 4))
+    loud = 2 * weight + rng.normal(0, 0.1, 300)
+    exp = Loudness().learn(pic[:200], loud[:200]).expect(pic[200:])
+    fake = m26.swapped(loud[200:], weight[200:] > 0.5, rng)
+    assert m26.pair_acc(exp, loud[200:], fake) > 80
+    assert abs(m26.pair_acc(np.full(100, loud.mean()), loud[200:], fake) - 50) < 20  # без вида — случай
