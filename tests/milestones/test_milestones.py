@@ -19,6 +19,7 @@ from milestones.stage1 import m1_4_calibration as m14
 from milestones.stage1 import m1_5_budding as m15
 from milestones.stage1 import sleep
 from milestones.stage2 import m2_0_birth as m20
+from milestones.stage2 import m2_1_binding as m21
 from milestones.thresholds import HELDOUT_SEEDS
 from worlds import scenes
 
@@ -155,3 +156,13 @@ def test_m2_0_birth_verdicts():
     assert not m20.check("a", "a", womb, {**world, "birth": 0.0060}, heart).passed  # обвал
     assert not m20.check("a", "a", {**womb, "end": 0.0045}, world, heart).passed  # забыл утробу
     assert not m20.check("a", "a", womb, world, (np.sin(t), np.cos(3 * t))).passed  # сердце не ждёт
+
+
+def test_m2_1_binding_verdicts():
+    """2.1: грани в такт отличает от сдвинутых, перенос картинка↔форма, лучше необученной."""
+    good = {"picture": 0.95, "shape": 0.96, "transfer": 0.98}
+    rand = {"picture": 0.55, "shape": 0.5, "transfer": 0.5}
+    assert m21.check(good, rand).passed
+    assert not m21.check({**good, "picture": 0.6}, rand).passed  # не связал звук с картинкой
+    assert not m21.check({**good, "transfer": 0.6}, rand).passed  # нет переноса
+    assert not m21.check(good, {**rand, "shape": 0.9}).passed  # необученная не хуже

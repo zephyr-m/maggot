@@ -1,0 +1,82 @@
+"""Связка граней (ZEP-22, питч рождения Г4, Г8): навык сознания после рождения, не четвёртая голова.
+
+Сознание ведёт фокус (consciousness.py); после рождения в фокус приходят три грани одного
+такта: картинка, звук, форма (worlds.postnatal.world.Scene). Связать грани в одно событие —
+дело того, кто держит фокус (Treisman & Gelade 1980). Первое, что связывает младенец, — не «что
+это», а «когда»: звук удара приходит в тот же миг, что резкая смена вида (амодальная
+синхронность, Bahrick 1988; Lewkowicz 2010).
+
+Как: для каждой грани своё ожидание «сейчас будет звук» по резкости смены грани (|Δ²| по
+кадрам: у картинки — латенты глаз эталона, у формы — поле SDF). Учится на ходу, без учителя:
+ответ приходит сам, по звуку того же такта (NLMS, как быстрый слой сознания). Совпадение граней
+сцены — корреляция ожидания с началом звука (или двух ожиданий между собой — перенос:
+картинку и форму вместе не учили, связывает их звук).
+"""
+
+import numpy as np
+
+FACETS = ("picture", "shape")
+LR = 0.05  # шаг NLMS: прототип на сценах сида 1001 (0,01–0,2 дают то же)
+
+
+def sharpness(x):
+    """Резкость смены грани по кадрам: |Δ²x|, первые два кадра — нули. x: (T, d)."""
+    x = np.asarray(x, float).reshape(len(x), -1)
+    d2 = np.abs(np.diff(x, 2, axis=0))
+    return np.vstack([np.zeros((2, x.shape[1])), d2])
+
+
+def onset(sound):
+    """Начало звука по кадрам: рост громкости (сумма полос), спад — ноль. sound: (T, BANDS)."""
+    loud = np.asarray(sound, float).sum(1)
+    return np.r_[loud[0], np.maximum(np.diff(loud), 0)]
+
+
+def facets(parent, scene):
+    """Грани сцены для связки: {грань: резкость (T, d)}; картинка — через глаза эталона."""
+    r, _ = parent.space.infer(scene.frames.reshape(len(scene.frames), -1).astype(float))
+    return {"picture": sharpness(r), "shape": sharpness(scene.shape)}
+
+
+def agreement(a, b):
+    """Насколько два ряда идут в такт: корреляция; у постоянного ряда — 0."""
+    if np.std(a) == 0 or np.std(b) == 0:
+        return 0.0
+    return float(np.corrcoef(a, b)[0, 1])
+
+
+class Binding:
+    """Ожидание звука по каждой грани; dims — {грань: размер признака}."""
+
+    def __init__(self, dims, lr=LR, seed=None):
+        rng = None if seed is None else np.random.default_rng(seed)
+        self.lr = lr
+        # необученная (контроль) — случайные веса того же масштаба; обучение начинается с нуля
+        self.w = {
+            f: np.zeros(d + 1) if rng is None else rng.standard_normal(d + 1) / np.sqrt(d + 1)
+            for f, d in dims.items()
+        }
+
+    def expect(self, facet, x):
+        """Ожидание «сейчас звук» по кадрам грани."""
+        x = np.asarray(x, float)
+        return np.c_[x, np.ones(len(x))] @ self.w[facet]
+
+    def learn(self, feats, sound):
+        """Такт за тактом: каждая грань учится ждать начало звука того же такта (NLMS)."""
+        y = onset(sound)
+        for f, x in feats.items():
+            w = self.w[f]
+            for z, t in zip(np.c_[x, np.ones(len(x))], y, strict=True):
+                w += self.lr * (t - z @ w) * z / (z @ z + 1e-6)
+
+    def sync(self, feats, sound, shift):
+        """(в такт, сдвинуто на shift кадров) для каждой грани и для переноса картинка↔форма."""
+        y = onset(sound)
+        e = {f: self.expect(f, x) for f, x in feats.items()}
+        out = {f: (agreement(e[f], y), agreement(e[f], np.roll(y, shift))) for f in FACETS}
+        out["transfer"] = (
+            agreement(e["picture"], e["shape"]),
+            agreement(e["picture"], np.roll(e["shape"], shift)),
+        )
+        return out

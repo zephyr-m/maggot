@@ -105,14 +105,15 @@ def test_confirm_resume_does_not_repeat_journal(tmp_path, monkeypatch):
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
-    ("config", "result"), [("stage1", "parent_stage1"), ("ultrasound", "ultrasound"), ("birth", "birth")]
+    ("config", "result"),
+    [("stage1", "parent_stage1"), ("ultrasound", "ultrasound"), ("birth", "birth"), ("binding", "binding")],
 )
 def test_results_rebuilt_by_runs(tmp_path, config, result):
     """results/*.json — ровно то, что сейчас считает код через runs.run (ZEP-38)."""
     root = Path(__file__).resolve().parents[2]
     raw = json.loads((root / "runs" / f"{config}.json").read_text())
     raw["params"]["results"] = str(tmp_path / result)
-    if config in ("stage1", "birth"):
+    if config in ("stage1", "birth", "binding"):
         raw["params"]["results"] += ".json"
     cfg_path = tmp_path / "cfg.json"
     cfg_path.write_text(json.dumps(raw))
@@ -135,7 +136,14 @@ def _flat(x, key=""):
 def test_repo_configs_use_heldout_seeds():
     """Прогоны стадии 1 и бейзлайны — на тех же отложенных сидах, что и вехи."""
     root = Path(__file__).resolve().parents[2] / "runs"
-    for f in ("stage1.json", "stage1_dose05.json", "ultrasound.json", "sb3.json", "birth.json"):
+    for f in (
+        "stage1.json",
+        "stage1_dose05.json",
+        "ultrasound.json",
+        "sb3.json",
+        "birth.json",
+        "binding.json",
+    ):
         assert tuple(load(root / f).seed) == HELDOUT_SEEDS, f
 
 
