@@ -10,6 +10,7 @@ matplotlib.use("Agg")  # картинка в файл, без экрана
 import matplotlib.pyplot as plt
 
 from milestones.mental_age import GESTATION
+from milestones.thresholds import VOICE_AWAKE_MAX
 from parent.gestation import BIRTH
 from ultrasound import heads
 
@@ -206,9 +207,12 @@ def plot(summ, pics, path, three=None):
         cka = [k for k in three if k.startswith("cka_")]
         heads.panel(ax, three, cka, "Три головы: сходство CKA по ночам ↓", "CKA", SERIES[:3])
         ax.axhline(0.7, color="#444444", lw=0.8, ls="--")  # порог вехи 1.5
-        ax = fig.add_subplot(gs[5, 2:], facecolor=BG)
+        ax = fig.add_subplot(gs[5, 2], facecolor=BG)
         aucs = ["auc_subconscious", "auc_consciousness"]
         heads.panel(ax, three, aucs, "Головы на своих задачах ↑", "AUC", SERIES[1:3])
+        ax = fig.add_subplot(gs[5, 3], facecolor=BG)  # голос подсознания (ZEP-90)
+        heads.panel(ax, three, ["voice_awake", "voice_asleep"], "Подсознание в фокусе", "вес", SERIES[1:3])
+        ax.axhline(VOICE_AWAKE_MAX, color="#444444", lw=0.8, ls="--")
     fig.text(
         0.01,
         0.985,
