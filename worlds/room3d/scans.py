@@ -150,40 +150,53 @@ def _rest(path, seconds=5.0):
     data = mujoco.MjData(model)
     while data.time < seconds:
         mujoco.mj_step(model, data)
+    x, y = data.qpos[:2] - data.subtree_com[1, :2]  # центр масс над началом: комната ставит по центру
     z, quat = data.qpos[2], data.qpos[3:7] / np.linalg.norm(data.qpos[3:7])
     text = path.read_text().replace(
         '<body name="model">',
-        f'<body name="model" pos="0 0 {z:.5f}" quat="{" ".join(f"{q:.6f}" for q in quat)}">',
+        f'<body name="model" pos="{x:.5f} {y:.5f} {z:.5f}" quat="{" ".join(f"{q:.6f}" for q in quat)}">',
         1,
     )
     path.write_text(text)
 
 
-def fetch(cache=CACHE):
-    """Скачать сканы всех понятий REAL: SCANS (только их папки) на закреплённом коммите, OBJAVERSE.
+def checkout(cache, repo, commit, paths, ready):
+    """Готовое по git: только папки paths репозитория repo на коммите commit в cache.
 
-    Уже скачанное и сверенное не качается; параллельные вызовы (pytest -n) ждут друг друга.
+    ready() сверяет скачанное (FileNotFoundError — нет или испорчено). Уже сверенное не качается;
+    параллельные вызовы (pytest -n) ждут друг друга.
     """
     cache.mkdir(parents=True, exist_ok=True)
-    with (cache.parent / "scans.lock").open("w") as lock:
+    with cache.with_suffix(".lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            return ready()
+        except FileNotFoundError:
+            pass
+        git = ["git", "-C", str(cache)]
+        if not (cache / ".git").exists():
+            subprocess.run([*git, "init", "-q"], check=True)
+            subprocess.run([*git, "remote", "add", "origin", repo], check=True)
+        subprocess.run([*git, "sparse-checkout", "set", *paths], check=True)
+        subprocess.run(
+            [*git, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", commit], check=True
+        )
+        subprocess.run([*git, "checkout", "-q", commit], check=True)
+        return ready()
+
+
+def fetch(cache=CACHE):
+    """Скачать все понятия REAL: сканы SCANS (только их папки) на закреплённом коммите и OBJAVERSE."""
+    obj = cache / "objaverse"
+    obj.mkdir(parents=True, exist_ok=True)
+    with obj.with_suffix(".lock").open("w") as lock:  # параллельные вызовы (pytest -n) ждут друг друга
         fcntl.flock(lock, fcntl.LOCK_EX)
         todo = [n for n in OBJAVERSE if not _ok(n, cache)]
         with ThreadPoolExecutor() as pool:  # CoACD ~20 с на модель: параллельно
             list(pool.map(lambda n: _convert(n, cache), todo))
-        if all(_ok(n, cache) for n in SCANS):
-            return [model(n, cache) for n in REAL]
-        git = ["git", "-C", str(cache)]
-        if not (cache / ".git").exists():
-            subprocess.run([*git, "init", "-q"], check=True)
-            subprocess.run([*git, "remote", "add", "origin", REPO], check=True)
-        subprocess.run(
-            [*git, "sparse-checkout", "set", *(f"models/{f}" for f, _ in SCANS.values())], check=True
-        )
-        subprocess.run(
-            [*git, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", COMMIT], check=True
-        )
-        subprocess.run([*git, "checkout", "-q", COMMIT], check=True)
-        return [model(n, cache) for n in REAL]
+    paths = [f"models/{f}" for f, _ in SCANS.values()]
+    checkout(cache, REPO, COMMIT, paths, lambda: [model(n, cache) for n in SCANS])
+    return [model(n, cache) for n in REAL]
 
 
 def _ok(name, cache):
