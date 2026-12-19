@@ -61,3 +61,11 @@ def test_room_without_glade_keeps_walls():
     names = {mujoco.mj_id2name(room.model, mujoco.mjtObj.mjOBJ_GEOM, g) for g in range(room.model.ngeom)}
     assert "стена0" in names
     assert "крона" not in names
+
+
+def test_grass_looks_green_to_the_eye_not_like_a_desert():
+    room = Room([], seed=1001, body=False)
+    room.look((0.0, 1.5, 0.0))
+    ground = room.raw()[0][40:].reshape(-1, 3).astype(float).mean(0)  # низ кадра — трава у ног
+    assert ground[1] > ground[0] + 15
+    assert ground[1] > ground[2] + 30
