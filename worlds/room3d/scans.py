@@ -53,30 +53,35 @@ def model(name, cache=CACHE):
     return path
 
 
-def fetch(cache=CACHE):
-    """Скачать сканы всех понятий SCANS (только их папки) на закреплённом коммите.
+def checkout(cache, repo, commit, paths, ready):
+    """Готовое по git: только папки paths репозитория repo на коммите commit в cache.
 
-    Уже скачанное и сверенное не качается; параллельные вызовы (pytest -n) ждут друг друга.
+    ready() сверяет скачанное (FileNotFoundError — нет или испорчено). Уже сверенное не качается;
+    параллельные вызовы (pytest -n) ждут друг друга.
     """
     cache.mkdir(parents=True, exist_ok=True)
-    with (cache.parent / "scans.lock").open("w") as lock:
+    with cache.with_suffix(".lock").open("w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         try:
-            return [model(n, cache) for n in SCANS]
+            return ready()
         except FileNotFoundError:
             pass
         git = ["git", "-C", str(cache)]
         if not (cache / ".git").exists():
             subprocess.run([*git, "init", "-q"], check=True)
-            subprocess.run([*git, "remote", "add", "origin", REPO], check=True)
+            subprocess.run([*git, "remote", "add", "origin", repo], check=True)
+        subprocess.run([*git, "sparse-checkout", "set", *paths], check=True)
         subprocess.run(
-            [*git, "sparse-checkout", "set", *(f"models/{f}" for f, _ in SCANS.values())], check=True
+            [*git, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", commit], check=True
         )
-        subprocess.run(
-            [*git, "fetch", "-q", "--depth", "1", "--filter=blob:none", "origin", COMMIT], check=True
-        )
-        subprocess.run([*git, "checkout", "-q", COMMIT], check=True)
-        return [model(n, cache) for n in SCANS]
+        subprocess.run([*git, "checkout", "-q", commit], check=True)
+        return ready()
+
+
+def fetch(cache=CACHE):
+    """Скачать сканы всех понятий SCANS (только их папки) на закреплённом коммите."""
+    paths = [f"models/{f}" for f, _ in SCANS.values()]
+    return checkout(cache, REPO, COMMIT, paths, lambda: [model(n, cache) for n in SCANS])
 
 
 if __name__ == "__main__":

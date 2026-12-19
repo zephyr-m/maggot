@@ -19,6 +19,7 @@ import numpy as np
 from prereg.sealed import SEALED
 from worlds.postnatal import picture
 from worlds.postnatal.concepts import CONCEPTS
+from worlds.room3d import body as toddler
 from worlds.room3d import fovea, scans
 
 FPS = 20
@@ -28,7 +29,7 @@ EYES = 0.04  # расстояние между глазами, м (новоро�
 HEAD = (0.0, 0.0, 0.35)  # голова сидящего малыша над полом, м
 HALF = 1.5  # полкомнаты, м
 RADIUS = 0.05  # радиус шара понятия size=1, м
-FAR = (0.35, 1.2)  # расстояние предметов от головы по полу, м
+FAR = (0.45, 1.2)  # расстояние предметов от головы по полу, м
 IMPULSE = 1000.0  # Н·с → единицы импульса 2D-мира (громкость в sound.py)
 SETTLE = 0.5  # с физики до первого кадра: сканы оседают на пол без звука
 QUIET = 1e-3  # импульс ниже — не удар (в единицах 2D, как sound.QUIET)
@@ -60,7 +61,7 @@ def _thing(i, concept, pos):
     )
 
 
-def xml(concepts, places):
+def xml(concepts, places, head=True):
     """MJCF комнаты: пол, стены, свет, голова с двумя глазами, шары понятий на местах (None — пропуск)."""
     walls = "".join(
         f'<geom name="стена{k}" type="box" pos="{x} {y} 0.5" size="{sx} {sy} 0.5" rgba="0.8 0.78 0.72 1"/>'
@@ -69,22 +70,27 @@ def xml(concepts, places):
         )
     )
     things = "".join(_thing(i, c, p) for i, (c, p) in enumerate(zip(concepts, places, strict=True)) if c)
-    hx, hy, hz = HEAD
     return f"""<mujoco model="room3d">
-  <option timestep="{1 / (FPS * SUB):.4f}"/>
+  <option timestep="{1 / (FPS * SUB):.4f}" integrator="implicitfast"/>
   <visual><global offwidth="{SIZE}" offheight="{SIZE}"/><quality shadowsize="0"/></visual>
   <worldbody>
     <light pos="0 0 2.5" dir="0 0 -1" diffuse="0.9 0.9 0.9"/>
     <geom name="пол" type="plane" size="{HALF} {HALF} 0.1" rgba="0.55 0.5 0.45 1"/>
     {walls}
     <body name="взгляд" mocap="true" pos="0 0.5 0"/>
-    <body name="голова" mocap="true" pos="{hx} {hy} {hz}">
-      <camera name="левый" pos="{-EYES / 2} 0 0" mode="targetbody" target="взгляд" fovy="60"/>
-      <camera name="правый" pos="{EYES / 2} 0 0" mode="targetbody" target="взгляд" fovy="60"/>
-    </body>
+    {_head() if head else ""}
     {things}
   </worldbody>
 </mujoco>"""
+
+
+def _head():
+    """Голова без тела: точка в воздухе с двумя глазами (для мира без ToddlerBot)."""
+    hx, hy, hz = HEAD
+    return f"""<body name="голова" mocap="true" pos="{hx} {hy} {hz}">
+      <camera name="левый" pos="{-EYES / 2} 0 0" mode="targetbody" target="взгляд" fovy="60"/>
+      <camera name="правый" pos="{EYES / 2} 0 0" mode="targetbody" target="взгляд" fovy="60"/>
+    </body>"""
 
 
 def _reach(concept, child):
@@ -130,9 +136,12 @@ def to_parent(eyes):
 
 
 class Room:
-    """Комната с понятиями names; голова смотрит на первое. День жизни — для сетчатки."""
+    """Комната с понятиями names; голова смотрит на первое. День жизни — для сетчатки.
 
-    def __init__(self, names, seed=0, day=0, real=True):
+    real — настоящие сканы (иначе шары); body — сидит ToddlerBot (иначе голова без тела).
+    """
+
+    def __init__(self, names, seed=0, day=0, real=True, body=True):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
         self.mj, self.names, self.day = mujoco, tuple(names), day
@@ -144,23 +153,29 @@ class Room:
         ]
         places = _place(rng, [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)])
         spheres = [c if ch is None else None for c, ch in zip(concepts, children, strict=True)]
-        spec = mujoco.MjSpec.from_string(xml(spheres, places))
+        spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body))
+        prefix = toddler.build(spec) if body else ""
+        self._cams = (f"{prefix}левый", f"{prefix}правый")
         for i, (c, ch, p) in enumerate(zip(concepts, children, places, strict=True)):
             if ch is not None:
                 _attach(spec, i, c, ch, p)
         self.model = spec.compile()
         self.data = mujoco.MjData(self.model)
-        body = mujoco.mjtObj.mjOBJ_BODY
+        kind = mujoco.mjtObj.mjOBJ_BODY
         self._bodies = [
             max(
-                mujoco.mj_name2id(self.model, body, f"t{i}"),
-                mujoco.mj_name2id(self.model, body, f"t{i}_model"),
+                mujoco.mj_name2id(self.model, kind, f"t{i}"),
+                mujoco.mj_name2id(self.model, kind, f"t{i}_model"),
             )
             for i in range(len(self.names))
         ]
         owner = dict(zip(self._bodies, self.names, strict=True))
         self._geoms = {g: owner[b] for g, b in enumerate(self.model.geom_bodyid) if b in owner}
         self.hits, self.frame = [], 0
+        self.prefix, self.motors = prefix, []
+        if body:
+            toddler.sit(self.model, self.data, prefix)
+            self.motors = toddler.motors(self.model, prefix)
         for _ in range(round(SETTLE * FPS * SUB)):  # предметы уже лежат, когда он открывает глаза
             mujoco.mj_step(self.model, self.data)
         self._touching = set(self._contacts())  # то, что лежит с начала, не звучит
@@ -186,6 +201,14 @@ class Room:
         _, v = self._joint(name)
         self.data.qvel[v : v + 3] = velocity
 
+    def act(self, targets):
+        """Команда мозга телу: цели приводов self.motors (позиции суставов, сжатие, пальцы)."""
+        self.data.ctrl[self.motors] = targets
+
+    def babble(self, rng, n):
+        """Моторный лепет на n кадров (body.babble): цели приводов (n, len(motors))."""
+        return toddler.babble(rng, self.model, self.data, self.prefix, n)
+
     def drop(self, name, height):
         """Поднять понятие на высоту (м) над полом и отпустить."""
         q, v = self._joint(name)
@@ -206,7 +229,11 @@ class Room:
         return red * abs(float(np.dot(vel[0] - vel[1], con.frame[:3])))
 
     def _label(self, geom):
-        return self._geoms.get(geom) or self.mj.mj_id2name(self.model, self.mj.mjtObj.mjOBJ_GEOM, geom)
+        """Чей кусок: понятие, иначе имя геометрии, иначе имя тела (часть ToddlerBot)."""
+        named = self._geoms.get(geom) or self.mj.mj_id2name(self.model, self.mj.mjtObj.mjOBJ_GEOM, geom)
+        return named or self.mj.mj_id2name(
+            self.model, self.mj.mjtObj.mjOBJ_BODY, self.model.geom_bodyid[geom]
+        )
 
     def _contacts(self):
         """Касания понятий сейчас: {пара тел: контакт}; удар — пара тел, а не пара кусков скана."""
@@ -233,7 +260,7 @@ class Room:
     def raw(self):
         """Сырые кадры двух глаз (2, 64, 64, 3) uint8, без сетчатки."""
         out = []
-        for cam in ("левый", "правый"):
+        for cam in self._cams:
             self._eye.update_scene(self.data, cam)
             out.append(self._eye.render().copy())
         return np.stack(out)
