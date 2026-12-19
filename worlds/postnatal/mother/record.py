@@ -6,6 +6,11 @@
 
 Файлы сессии: session.json (сид, эпизоды, частота, длительность) и voice.wav.
 Голос остаётся локально: data/ не в git.
+
+Живой режим (ZEP-79): та же запись, но фраза за фразой сразу идёт в Whisper (Listener): мать
+просто говорит, слова с метками сессии слышны сразу, а сессия сохраняется в том же виде, что у
+записи, поэтому привязка, журнал, бюджет 61 ч и проверка слов 2.2/H4 идут на ней же. Конец фразы —
+пауза по VAD Silero из faster-whisper (как в whisper_streaming, Macháček et al. 2023).
 """
 
 import json
@@ -16,7 +21,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 
-from worlds.postnatal.mother import schedule
+from worlds.postnatal.mother import schedule, transcribe
 
 try:
     import sounddevice
@@ -25,6 +30,9 @@ except ImportError:  # ставится только для записи: requir
 
 RATE = 16_000  # Whisper слушает 16 кГц
 BLOCK = 1_600  # 0,1 с
+PAUSE = 0.6  # с тишины после речи: фраза кончилась, в Whisper
+LONGEST = 15.0  # с: длиннее фраза уходит в Whisper и без паузы
+EVERY = 5  # блоков между проверками VAD (0,5 с)
 
 
 def microphone(rate=RATE, block=BLOCK):
@@ -61,8 +69,51 @@ def write_wav(path, samples, rate=RATE):
         w.writeframes(np.asarray(samples, np.int16).tobytes())
 
 
-def record(session_dir, seed, episodes, mic, screen, rate=RATE):
-    """Пишет голос, пока идут эпизоды; возвращает путь к session.json."""
+def silero(audio, rate=RATE):
+    """Где в audio (float32) речь: [(начало, конец)] в секундах; VAD Silero из faster-whisper."""
+    from faster_whisper.vad import get_speech_timestamps  # noqa: PLC0415 — только у того, кто говорит
+
+    return [(s["start"] / rate, s["end"] / rate) for s in get_speech_timestamps(audio, sampling_rate=rate)]
+
+
+class Listener:
+    """Живой режим: копит блоки, на паузе отдаёт фразу в Whisper; слова — в words и в hear."""
+
+    def __init__(self, model, hear=print, rate=RATE, speech=silero):
+        self.model, self.hear, self.rate, self.speech = model, hear, rate, speech
+        self.buf, self.t0, self.words = [], 0.0, []  # блоки фразы, её начало в сессии, слова сессии
+
+    def __call__(self, block):
+        self.buf.append(np.asarray(block, np.float32) / 32768)
+        if len(self.buf) % EVERY:
+            return
+        audio = np.concatenate(self.buf)
+        dur, said = len(audio) / self.rate, self.speech(audio, self.rate)
+        if not said and dur >= PAUSE:  # тишина: фразы нет, сдвигаем начало
+            self._next(dur)
+        elif said and (dur - said[-1][1] >= PAUSE or dur >= LONGEST):
+            self._phrase(audio)
+
+    def _phrase(self, audio):
+        words = transcribe.transcribe(audio, self.model, offset=self.t0)
+        self.words += words
+        for w in words:
+            self.hear(w)
+        self._next(len(audio) / self.rate)
+
+    def _next(self, dur):
+        self.buf, self.t0 = [], self.t0 + dur
+
+    def close(self):
+        """Конец сессии: недоговорённое — в Whisper."""
+        if self.buf:
+            audio = np.concatenate(self.buf)
+            if self.speech(audio, self.rate):
+                self._phrase(audio)
+
+
+def record(session_dir, seed, episodes, mic, screen, rate=RATE, listener=None):
+    """Пишет голос, пока идут эпизоды; listener — живой режим (слова сразу). Путь к session.json."""
     session_dir = Path(session_dir)
     session_dir.mkdir(parents=True, exist_ok=True)
     total = episodes[-1].t1
@@ -70,6 +121,8 @@ def record(session_dir, seed, episodes, mic, screen, rate=RATE):
     for block in mic:
         chunks.append(block)
         n += len(block)
+        if listener is not None:
+            listener(block)
         t = n / rate
         ep = schedule.at(episodes, t)
         if ep is None or ep.i != shown:
@@ -77,6 +130,8 @@ def record(session_dir, seed, episodes, mic, screen, rate=RATE):
             shown = ep.i if ep else -1
         if t >= total:
             break
+    if listener is not None:
+        listener.close()
     write_wav(session_dir / "voice.wav", np.concatenate(chunks), rate)
     meta = {
         "seed": seed,

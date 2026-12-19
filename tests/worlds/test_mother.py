@@ -150,3 +150,73 @@ def test_budget_refuses_session_past_61h(tmp_path):
     assert journal.check_budget(tmp_path, 30) == pytest.approx(0)
     with pytest.raises(ValueError, match="бюджет"):
         journal.check_budget(tmp_path, 31)
+
+
+class _Talk:
+    """Фальшивый микрофон живого режима: фразы (тон) и паузы (тишина) по расписанию, с."""
+
+    def __init__(self, plan):
+        self.plan = plan  # [(речь?, секунды)]
+
+    def __iter__(self):
+        for loud, sec in self.plan:
+            for _ in range(round(sec * record.RATE / record.BLOCK)):
+                yield (loud * 1000 * np.sin(np.arange(record.BLOCK) / 5)).astype(np.int16)
+        while True:
+            yield np.zeros(record.BLOCK, np.int16)
+
+
+def _energy(audio, rate):
+    """Фальшивый VAD: речь — блоки 0,1 с с громкостью выше порога."""
+    loud = [
+        i for i in range(0, len(audio), record.BLOCK) if np.abs(audio[i : i + record.BLOCK]).mean() > 0.01
+    ]
+    return [(loud[0] / rate, (loud[-1] + record.BLOCK) / rate)] if loud else []
+
+
+class _Phrases:
+    """Фальшивый Whisper живого режима: на фразу (массив) — одно слово по её длине."""
+
+    def __init__(self, texts):
+        self.texts, self.lengths = list(texts), []
+
+    def transcribe(self, audio, **kw):
+        assert audio.dtype == np.float32 and kw["language"] == "ru" and kw["word_timestamps"]
+        self.lengths.append(len(audio) / record.RATE)
+        w = SimpleNamespace(word=f" {self.texts.pop(0)}", start=0.0, end=0.5, probability=0.9)
+        return [SimpleNamespace(words=[w])], None
+
+
+def test_live_words_at_once_with_session_times(tmp_path):
+    """Живой режим: фраза за фразой сразу в Whisper, метки слов — на шкале сессии, без записи заранее."""
+    from worlds.postnatal.mother.__main__ import live  # noqa: PLC0415
+
+    eps = schedule.make(1001, 0.5)
+    target = eps[0].concepts[0]
+    heard = []
+    model = _Phrases([target, "ну"])
+    talk = _Talk([(0, 1.0), (1, 1.0), (0, 2.0), (1, 1.5)])  # речь 1–2 с и 4–5,5 с
+    listener = record.Listener(model, hear=heard.append, speech=_energy)
+    live(tmp_path / "s001", 1001, 0.5, talk, _Screen(), listener)
+    assert [w.text for w in heard] == [target, "ну"]
+    assert 1.0 <= heard[0].t0 < 2.0  # слово — в своей фразе, на шкале сессии
+    assert 4.0 <= heard[1].t0 < 5.5
+    assert max(model.lengths) < record.LONGEST
+    assert [w.text for w in transcribe.load(tmp_path / "s001")] == [target, "ну"]
+    assert align.scene_pairs(align.load(tmp_path / "s001")) == [(target, 0)]
+
+
+def test_live_session_counts_like_record(tmp_path):
+    """Живая сессия лежит в том же виде, что запись: журнал и бюджет 61 ч её считают."""
+    from worlds.postnatal.mother.__main__ import live  # noqa: PLC0415
+
+    _session(tmp_path, "s001", 1001, 0.25, [])
+    assert main(["align", str(tmp_path / "s001")]) == 0
+    listener = record.Listener(_Phrases(["мяч"]), hear=lambda w: None, speech=_energy)
+    live(tmp_path / "s002", 1002, 0.25, _Talk([(1, 1.0)]), _Screen(), listener)
+    keys = [set(json.loads((tmp_path / s / "session.json").read_text())) for s in ("s001", "s002")]
+    assert keys[0] == keys[1]
+    j = journal.journal(tmp_path)
+    assert [r["session"] for r in j["sessions"]] == ["s001", "s002"]
+    assert j["total"]["experience_h"] == pytest.approx(0.5 / 60, abs=1e-4)
+    assert journal.recorded_h(tmp_path) == pytest.approx(j["total"]["experience_h"])
