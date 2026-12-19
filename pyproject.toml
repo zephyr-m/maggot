@@ -5,6 +5,7 @@
 paths = ["worlds", "spine", "parent", "heads", "milestones", "ultrasound", "runs", "prereg", "tests", "kaggle",
          "tools", "vulture_whitelist.py"]
 min_confidence = 60
+exclude = ["runs/out"]  # прогоны и кэш мозгов (runs/brains.py), не код
 
 [tool.pylint.main]
 # Только поиск копий (duplicate-code); остальной pylint не включаем.

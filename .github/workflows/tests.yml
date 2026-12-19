@@ -126,6 +126,11 @@ jobs:
           cache-dependency-glob: requirements*.txt
       - run: uv pip install --system torch --index-url https://download.pytorch.org/whl/cpu
       - run: uv pip install --system -r requirements-heavy.txt
+      # мозги сидов при рождении (runs/brains.py, ZEP-80): кэш между прогонами, ключ — код, из которого они растут
+      - uses: actions/cache@v4
+        with:
+          path: runs/out/brains
+          key: brains-${{ hashFiles('parent/**/*.py', 'spine/**/*.py', 'worlds/**/*.py') }}
       - run: python -m pytest -q -m slow
       - run: python -m runs.run runs/sb3.json
       # стадия 1 при двух дозах сна (выход из стадии) и воспроизведение ночного v4

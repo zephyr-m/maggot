@@ -11,7 +11,6 @@
 
 import copy
 import json
-from functools import partial
 from pathlib import Path
 
 import numpy as np
@@ -19,9 +18,10 @@ import numpy as np
 from milestones import thresholds as T
 from milestones.seeds import aggregate
 from milestones.stage2 import m2_0_birth as m20
-from parent.gestation import born, heldout_womb, womb_of
+from parent.gestation import heldout_womb
 from parent.parent import CONTEXT
 from runs import journal, tracking
+from runs.brains import brain, per_seed
 from runs.config import ROOT, seeds_of
 from runs.experiments.stage1 import plain
 from worlds.postnatal import life
@@ -104,17 +104,19 @@ def birth(parent, seed):
     return m20.check(parent.fingerprint(), kid.fingerprint(), womb, world_m, heart(kid, arms), details)
 
 
+def _one(seed):
+    """2.0 на одном сиде с мозгом из кэша (runs.brains)."""
+    return birth(brain(seed), seed)
+
+
 def run(cfg, ck, log_path):
-    per = []
-    for seed in seeds_of(cfg):
-        parent = ck.blob(f"parent/{seed}", partial(born, seed, womb_of(seed)))
-        unit = f"{seed}/2.0"
-        if not ck.done(unit):
-            res = birth(parent, seed)
-            journal.append(log_path, cfg, seed, res.name, plain(res.metrics), res.passed)
-            ck.finish(unit, res)
-        per.append(ck.result(unit))
+    seeds = seeds_of(cfg)
+    todo = [s for s in seeds if not ck.done(f"{s}/2.0")]
+    for seed, res in zip(todo, per_seed(_one, todo), strict=True):  # сиды параллельно (ZEP-79)
+        journal.append(log_path, cfg, seed, res.name, plain(res.metrics), res.passed)
+        ck.finish(f"{seed}/2.0", res)
         print(f"seed {seed} 2.0: done", flush=True)
+    per = [ck.result(f"{s}/2.0") for s in seeds]
     agg = aggregate(per)
     print(agg, flush=True)
     summary = {

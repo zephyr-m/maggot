@@ -22,11 +22,12 @@ from milestones.stage1 import m1_3_violation as m13
 from milestones.stage1 import m1_4_calibration as m14
 from milestones.stage1 import sleep
 from parent import seeking
-from parent.gestation import born, gestate, heldout_womb, womb_of
+from parent.gestation import gestate, heldout_womb, womb_of
 from parent.mind import Cycle
 from parent.seeking import Seeking
 from parent.sleep import SleepingParent
 from runs import journal, tracking
+from runs.brains import brain, grow
 from runs.config import ROOT, seeds_of
 from runs.experiments.budding import budding
 
@@ -98,9 +99,10 @@ def _results(res):
 def run(cfg, ck, log_path):
     per = {}
     kw = {"channels": tuple(cfg.params["channels"])} if "channels" in cfg.params else {}
+    grow(seeds_of(cfg), kw.get("channels"))  # мозги сидов параллельно и в кэш (ZEP-79)
     for seed in seeds_of(cfg):
         clips = womb_of(seed, **kw)
-        parent = ck.blob(f"parent/{seed}", partial(born, seed, clips))
+        parent = ck.blob(f"parent/{seed}", partial(brain, seed, kw.get("channels")))
         for name, fn in units(parent, seed, cfg.sleep_dose, clips).items():
             unit = f"{seed}/{name}"
             if not ck.done(unit):
