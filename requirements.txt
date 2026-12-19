@@ -10,4 +10,5 @@ pytest-xdist>=3.6  # параллельный быстрый CI: pytest -n auto 
 pymorphy3>=2.0  # леммы русской речи матери (worlds/postnatal/mother, ZEP-33)
 mlflow>=3.10,<4  # трекинг прогонов (ZEP-43): локально, OUT/mlflow.db
 scikit-learn>=1.5  # зонды и PCA (heads/vision.py, milestones/stage2/m2_3_vision.py)
+statsmodels>=0.14  # биномиальный тест с поправкой Холма по словам (веха 2.2 = H4)
 sklearn-sfa>=0.1.6  # SFA, медленные признаки зрения (heads/vision.py, веха 2.3)
