@@ -62,6 +62,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: requirements*.txt
+      - run: sudo apt-get install -y -q libegl1 libegl-mesa0  # рендер MuJoCo без экрана (worlds/room3d)
       - run: uv pip install --system -r requirements.txt
       # Параллельно по ядрам раннера (pytest-xdist). BLAS в один поток на воркер — иначе
       # воркеры душат друг друга. Проверки и пороги те же; тяжёлое (slow) — в job heavy.
@@ -125,6 +126,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: requirements*.txt
       - run: uv pip install --system torch --index-url https://download.pytorch.org/whl/cpu
+      - run: sudo apt-get install -y -q libegl1 libegl-mesa0  # рендер MuJoCo без экрана (worlds/room3d)
       - run: uv pip install --system -r requirements-heavy.txt
       # мозги сидов при рождении (runs/brains.py, ZEP-80): кэш между прогонами, ключ — код, из которого они растут
       - uses: actions/cache@v4
