@@ -42,9 +42,12 @@ def attach(parent, replay):
     return parent
 
 
-def dream_keys(parent, n, rng):
-    """Контексты снов эталона об утробе: те же ключи, что у быстрой памяти (два кадра подряд)."""
+def dream_keys(parent, n, rng, shuffle=False):
+    """Контексты снов эталона об утробе: те же ключи, что у быстрой памяти (два кадра подряд).
+    shuffle — контроль УЗИ снов (ZEP-68): каждая ось образа перемешана между снами."""
     Z, _ = parent.dream(max(1, n // 4), rng=rng)  # dream: 4 шага на старт
+    if shuffle:
+        Z = np.column_stack([rng.permutation(col) for col in Z.T])
     m = len(parent.r_mean)
     k = np.c_[Z[:, :m] @ parent.space.W.T, Z[:, m : 2 * m] @ parent.space.W.T]
     return k / (np.linalg.norm(k, axis=1, keepdims=True) + 1e-8)
