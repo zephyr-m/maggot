@@ -16,7 +16,7 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import PolynomialFeatures
 from sksfa import SFA
 
-FLOOR_ROWS = 3  # нижние строки кадра — пол: за ним глаза не следят
+FLOOR = 3 / 16  # нижняя доля кадра — пол: за ним глаза не следят (3 строки из 16, 12 из 64)
 SEEN = 0.05  # яркость выше фона кроватки — предмет
 PCA_DIM = 24  # сжатие перед квадратичным расширением (иначе 256² признаков)
 SLOW = 48  # медленных признаков
@@ -25,13 +25,14 @@ SLOW = 48  # медленных признаков
 def _blob(frame):
     """Предмет на кадре: яркость выше фона, без пола."""
     a = np.clip(np.asarray(frame, float) - SEEN, 0, None)
-    a[-FLOOR_ROWS:] = 0
+    a[-round(FLOOR * a.shape[0]) :] = 0
     return a
 
 
 def visible(frame, min_mass=0.5):
     """Виден ли предмет (не за ширмой и не за краем)."""
-    return bool(_blob(frame).sum() > min_mass)
+    a = _blob(frame)
+    return bool(a.sum() * (16 / a.shape[0]) ** 2 > min_mass)  # масса в пикселях кадра 16×16
 
 
 def gaze(frame):
@@ -45,7 +46,7 @@ def gaze(frame):
 
 def follow(frames):
     """Глаза следят: кадр сдвинут так, что центр предмета в центре взгляда. frames: (T, S, S)."""
-    frames = np.asarray(frames, float)
+    frames = np.asarray(frames, np.float32)  # 64×64 после рождения (ZEP-96): float32 — вдвое меньше памяти
     s = frames.shape[-1]
     out = np.zeros_like(frames)
     for i, f in enumerate(frames):
@@ -53,7 +54,7 @@ def follow(frames):
         if g is None:
             continue  # смотреть не на что
         cy, cx = round(g[0]), round(g[1])
-        big = np.zeros((2 * s, 2 * s))
+        big = np.zeros((2 * s, 2 * s), np.float32)
         big[s // 2 : s // 2 + s, s // 2 : s // 2 + s] = f
         out[i] = big[cy : cy + s, cx : cx + s]
     return out

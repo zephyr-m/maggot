@@ -50,7 +50,7 @@ def probe_pool(seed, see):
     rng = np.random.default_rng(seed)
     return {
         c: np.array(
-            [see(world.scene((c,), str(rng.choice(EVENTS)), PROBE_SECONDS, seed * 1000 + j).frames).mean(0)
+            [see(world.scene((c,), str(rng.choice(EVENTS)), PROBE_SECONDS, seed * 1000 + j).sharp).mean(0)
              for j in range(POOL)]
         )
         for c in WORDS
@@ -60,7 +60,7 @@ def probe_pool(seed, see):
 def words(seed, dirs, see):
     """Веха 2.2 на одном сиде: dirs — сессии мамы, see — зрение (кадры → признаки)."""
     train = [(ep, w, k) for k, d in enumerate(dirs) for ep, w in pairs(d)]
-    scenes = [see(world.scene(ep, seed=seed * 100 + k).frames).mean(0) for ep, _, k in train]
+    scenes = [see(world.scene(ep, seed=seed * 100 + k).sharp).mean(0) for ep, _, k in train]  # глаза 64×64
     rng = np.random.default_rng(seed)
     said = [w for _, w, _ in train]
     head, control = Words(len(scenes[0]), seed), Words(len(scenes[0]), seed)

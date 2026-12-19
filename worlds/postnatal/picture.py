@@ -5,6 +5,9 @@
 силуэтами: каждый пиксель — доля, которую силуэт понятия занимает в нём (суперсэмплинг
 4×4 по полю расстояний concepts.Concept.sdf). Яркость — от материала.
 
+Глаза сознания после рождения видят чётче (ZEP-96, решение Zephyr 19.12): sharp — тот же кадр 64×64
+(точки суперсэмплинга без сжатия). Родительская метакогниция по-прежнему видит frame 16×16.
+
 Ширма — прямоугольник впереди предметов: за ней предмет не виден («прячется»).
 Координаты сцены нормированы в [0, 1], y вверх.
 """
@@ -16,6 +19,7 @@ import numpy as np
 SIZE = 16
 SS = 4  # суперсэмплинг: точек на пиксель по стороне
 SCREEN = 0.3  # яркость ширмы
+SHARP = SIZE * SS  # сторона чёткого кадра глаз сознания (64)
 _G = (np.arange(SIZE * SS) + 0.5) / (SIZE * SS)
 _X, _Y = np.meshgrid(_G, 1.0 - _G)  # строка 0 сверху
 
@@ -48,6 +52,23 @@ def frame(things, screens=(), noise=0.01, rng=None):
     for x0, y0, x1, y1 in screens:
         inside = (x0 <= _X) & (x1 >= _X) & (y0 <= _Y) & (y1 >= _Y)
         a = inside.reshape(SIZE, SS, SIZE, SS).mean((1, 3))
+        img = img * (1 - a) + a * SCREEN
+    if noise > 0:
+        rng = rng if rng is not None else np.random.default_rng()
+        img = img + rng.normal(0, noise, img.shape)
+    return np.clip(img, 0, 1.5).astype(np.float32)
+
+
+def sharp(things, screens=(), noise=0.01, rng=None):
+    """Чёткий кадр SHARP×SHARP для глаз сознания: те же предметы и ширмы, без сжатия в 16×16."""
+    img = np.zeros((SHARP, SHARP))
+    for t in things:
+        c, s = np.cos(-t.angle), np.sin(-t.angle)
+        dx, dy = (_X - t.x) / t.radius, (_Y - t.y) / t.radius
+        a = (t.concept.sdf(c * dx - s * dy, s * dx + c * dy) < 0).astype(float)
+        img = img * (1 - a) + a * t.concept.mat.brightness
+    for x0, y0, x1, y1 in screens:
+        a = ((x0 <= _X) & (x1 >= _X) & (y0 <= _Y) & (y1 >= _Y)).astype(float)
         img = img * (1 - a) + a * SCREEN
     if noise > 0:
         rng = rng if rng is not None else np.random.default_rng()

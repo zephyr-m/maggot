@@ -26,7 +26,7 @@ from worlds.postnatal import life
 
 
 def hits(scenes):
-    """Первый громкий удар каждой сцены с одним предметом: (понятие, звук, кадры картинки)."""
+    """Первый громкий удар каждой сцены с одним предметом: (понятие, звук, (кадры 16×16, 64×64))."""
     out = []
     for sc in scenes:
         loud = [k for k, imp, _, _ in sc.hits if imp > LOUD and k + HIT_FRAMES <= len(sc.frames)]
@@ -36,7 +36,10 @@ def hits(scenes):
                 (
                     sc.concepts[0],
                     sc.sound[k : k + HIT_FRAMES].ravel(),
-                    sc.frames[max(0, k - HIT_FRAMES) : k + HIT_FRAMES],
+                    (
+                        sc.frames[max(0, k - HIT_FRAMES) : k + HIT_FRAMES],
+                        sc.sharp[max(0, k - HIT_FRAMES) : k + HIT_FRAMES],
+                    ),
                 )
             )
     return out
@@ -45,8 +48,8 @@ def hits(scenes):
 def what(parent, seed, see, minutes=(T.WHAT_DAY_MINUTES, T.WHAT_TEST_MINUTES), label=m24.NAME):
     """Веха 2.4 на одном сиде: parent — глаза эталона, see — зрение 2.3, minutes — (день, отложенные)."""
     look = {
-        "vision": lambda fr: see(fr).mean(0),
-        "eyes": lambda fr: parent.space.infer(fr.reshape(len(fr), -1).astype(float))[0].mean(0),
+        "vision": lambda fr: see(fr[1]).mean(0),  # глаза сознания: чёткий кадр 64×64 (ZEP-96)
+        "eyes": lambda fr: parent.space.infer(fr[0].reshape(len(fr[0]), -1).astype(float))[0].mean(0),
     }
     day = hits(life.scenes(_seed(seed, 6), minutes[0]))
     test = hits(life.scenes(_seed(seed, 4), minutes[1]))

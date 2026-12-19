@@ -19,7 +19,7 @@ class _View:
         self.t = t
 
     def scene(self, frame):
-        assert frame.shape == (16, 16)
+        assert frame.shape == (64, 64)  # глаза сознания (ZEP-96)
         self.log["scene"] += 1
 
     def heard(self, text):

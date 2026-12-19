@@ -30,14 +30,15 @@ def _seed(seed, k):
 
 
 def _single(scenes):
-    """Видимые кадры сцен с одним предметом и их понятия."""
-    xs, ys = [], []
+    """Видимые кадры сцен с одним предметом и их понятия: (кадры 16×16 эталона, чёткие 64×64, понятия)."""
+    xs, hs, ys = [], [], []
     for sc in scenes:
         if len(sc.concepts) == 1:
             seen = np.array([visible(f) for f in sc.frames])
             xs.append(sc.frames[seen])
+            hs.append(sc.sharp[seen])
             ys += [sc.concepts[0]] * int(seen.sum())
-    return np.concatenate(xs), np.array(ys)
+    return np.concatenate(xs), np.concatenate(hs), np.array(ys)
 
 
 def _cribs(seed):
@@ -47,8 +48,8 @@ def _cribs(seed):
     for j in range(T.VISION_MOBILE_DAYS):
         toy = names[j % len(names)]
         tied = mobile.day(seed * 100 + j, n, concept=toy)
-        own.append(tied["frames"])
-        yoked.append(mobile.day(seed * 100 + 50 + j, n, yoked=tied["pushed"], concept=toy)["frames"])
+        own.append(tied["sharp"])  # глаза сознания видят чёткий кадр (ZEP-96)
+        yoked.append(mobile.day(seed * 100 + 50 + j, n, yoked=tied["pushed"], concept=toy)["sharp"])
     return np.concatenate(own), np.concatenate(yoked)
 
 
@@ -60,20 +61,24 @@ def grown(seed, crib=None, day=None):
     """Зрение сида после дня мира и дней с мобилем (свой мобиль, если crib не дан)."""
     day = _day(seed) if day is None else day
     crib = _cribs(seed)[0] if crib is None else crib
-    return Vision(seed).learn(np.concatenate([*(sc.frames for sc in day), crib]))
+    return Vision(seed).learn(np.concatenate([*(sc.sharp for sc in day), crib]))
 
 
 def vision(parent, seed):
     """Веха 2.3 на одном сиде: parent — родительская метакогниция при рождении (её глаза)."""
     day = _day(seed)
     own, yoked = _cribs(seed)
-    x, y = _single(day)
-    xt, yt = _single(life.scenes(_seed(seed, 4), T.VISION_TEST_MINUTES))
-    flat = {"pixels": lambda f: f.reshape(len(f), -1).astype(float)}
-    flat["eyes"] = lambda f: parent.space.infer(flat["pixels"](f))[0]
+    x, h, y = _single(day)
+    xt, ht, yt = _single(life.scenes(_seed(seed, 4), T.VISION_TEST_MINUTES))
+    flat = lambda f: f.reshape(len(f), -1).astype(float)  # noqa: E731
+    acc = {  # эталон видит 16×16, пиксели и зрение — тот же чёткий кадр 64×64
+        "pixels": m23.probe(flat(h), y, flat(ht), yt),
+        "eyes": m23.probe(parent.space.infer(flat(x))[0], y, parent.space.infer(flat(xt))[0], yt),
+    }
     for name, crib in (("vision", own), ("vision_yoked", yoked)):
-        flat[name] = grown(seed, crib, day).see
-    return m23.check({k: m23.probe(f(x), y, f(xt), yt) for k, f in flat.items()})
+        see = grown(seed, crib, day).see
+        acc[name] = m23.probe(see(h), y, see(ht), yt)
+    return m23.check(acc)
 
 
 def _one(seed):
