@@ -2,8 +2,8 @@
 
 Готовое: физика и рендер MuJoCo (DeepMind, Apache 2.0; решение Zephyr 19.12 вместо PyBullet).
 Комната: пол, четыре стены, свет; понятия из 22 слов — тела с массой и трением своего
-материала (concepts.MATERIALS). Форма — настоящий скан (scans.py, ZEP-98); понятие без
-скана пока шар по размеру понятия (как круг в 2D-мире). Тело ToddlerBot — шаг 3 (ZEP-99).
+материала (concepts.MATERIALS). Форма — настоящий скан или модель Objaverse (scans.py, ZEP-98,
+ZEP-103); с real=False — шар по размеру понятия (как круг в 2D-мире). Тело ToddlerBot — шаг 3 (ZEP-99).
 
 Голова сидит над полом; на ней два глаза — две камеры на расстоянии EYES (≈4 см, как у
 новорождённого), обе сводятся на точку взгляда (вергенция, MuJoCo camera mode="targetbody").
@@ -20,7 +20,7 @@ from prereg.sealed import SEALED
 from worlds.postnatal import picture
 from worlds.postnatal.concepts import CONCEPTS
 from worlds.room3d import body as toddler
-from worlds.room3d import fovea, ribbon, scans, water
+from worlds.room3d import fovea, meadow, ribbon, scans, water
 
 FPS = 20
 SUB = 25  # шагов физики на кадр (timestep 2 мс)
@@ -62,8 +62,11 @@ def _thing(i, concept, pos):
     )
 
 
-def xml(concepts, places, head=True, pond=None):
-    """MJCF комнаты: пол, стены, свет, голова с двумя глазами, шары понятий на местах (None — пропуск)."""
+def xml(concepts, places, head=True, pond=None, glade=None):
+    """MJCF комнаты: пол, стены, свет, голова с двумя глазами, шары понятий на местах (None — пропуск).
+
+    glade — пути поляны (meadow.ready()): небо, солнце, трава, дерево и луг вместо стен.
+    """
     walls = "".join(
         f'<geom name="стена{k}" type="box" pos="{x} {y} 0.5" size="{sx} {sy} 0.5" rgba="0.8 0.78 0.72 1"/>'
         for k, (x, y, sx, sy) in enumerate(
@@ -74,12 +77,19 @@ def xml(concepts, places, head=True, pond=None):
     asset, floor = "", f'<geom name="пол" type="plane" size="{HALF} {HALF} 0.1" rgba="0.55 0.5 0.45 1"/>'
     if pond is not None:
         asset, floor = water.xml(pond, HALF)
+    light, stat = '<light pos="0 0 2.5" dir="0 0 -1" diffuse="0.9 0.9 0.9"/>', ""
+    if glade is not None:
+        sky, tree, light = meadow.xml(glade)
+        asset, floor = sky + asset, floor.replace('rgba="0.55 0.5 0.45 1"', 'material="трава"', 1)
+        walls = meadow.meadow_ground(HALF) + tree
+        stat = f'<statistic extent="{2 * HALF}" center="0 0 0.3"/>'  # ближняя плоскость глаз — как в комнате
     return f"""<mujoco model="room3d">
   <asset>{asset}</asset>
+  {stat}
   <option timestep="{1 / (FPS * SUB):.4f}" integrator="implicitfast"/>
   <visual><global offwidth="{SIZE}" offheight="{SIZE}"/><quality shadowsize="0"/></visual>
   <worldbody>
-    <light pos="0 0 2.5" dir="0 0 -1" diffuse="0.9 0.9 0.9"/>
+    {light}
     {floor}
     {walls}
     <body name="взгляд" mocap="true" pos="0 0.5 0"/>
@@ -147,18 +157,19 @@ class Room:
     """Комната с понятиями names; голова смотрит на первое. День жизни — для сетчатки.
 
     real — настоящие сканы (иначе шары); body — сидит ToddlerBot (иначе голова без тела);
-    pond — пруд (water.Pond) или None — ровный пол; mobile — первое понятие висит на нити над
-    коленями, к нему идёт лента от правой ручки (ribbon.py; привязать — self.tie).
+    pond — пруд (water.Pond) или None — ровный пол; glade — поляна (meadow.py: небо, солнце, трава,
+    дерево), иначе комната со стенами; mobile — первое понятие висит на нити над ногами, к нему идёт
+    лента от правой ручки (ribbon.py; привязать — self.tie).
     """
 
-    def __init__(self, names, seed=0, day=0, real=True, body=True, pond=POND, mobile=False):
+    def __init__(self, names, seed=0, day=0, real=True, body=True, pond=POND, glade=True, mobile=False):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
         self.mj, self.names, self.day = mujoco, tuple(names), day
         rng = np.random.default_rng(seed)
         concepts = [CONCEPTS[n] for n in self.names]
         children = [
-            mujoco.MjSpec.from_file(str(scans.model(n))) if real and n in scans.SCANS else None
+            mujoco.MjSpec.from_file(str(scans.model(n))) if real and n in scans.REAL else None
             for n in self.names
         ]
         reaches = [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)]
@@ -166,7 +177,8 @@ class Room:
         if mobile:  # первое понятие висит перед глазами
             places[0] = ribbon.hang()
         spheres = [c if ch is None else None for c, ch in zip(concepts, children, strict=True)]
-        spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body, pond=pond))
+        paths = meadow.ready() if glade else None
+        spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body, pond=pond, glade=paths))
         if pond is not None:
             spec.hfield("пол").userdata = water.heights(pond, HALF)
         self.pond = pond
@@ -193,6 +205,8 @@ class Room:
             ribbon.air(self.model, self._bodies[0])
         owner = dict(zip(self._bodies, self.names, strict=True))
         self._geoms = {g: owner[b] for g, b in enumerate(self.model.geom_bodyid) if b in owner}
+        self._labels = [self._label(g) for g in range(self.model.ngeom)]  # имена считаем один раз
+        self._mine = np.array([lab in self.names for lab in self._labels], bool)  # кусок понятия
         self.hits, self.frame = [], 0
         self.prefix, self.motors = prefix, []
         if body:
@@ -273,11 +287,10 @@ class Room:
 
     def _contacts(self):
         """Касания понятий сейчас: {пара тел: контакт}; удар — пара тел, а не пара кусков скана."""
-        now = {}
-        for con in self.data.contact[: self.data.ncon]:
-            labels = (self._label(con.geom1), self._label(con.geom2))
-            if labels[0] in self.names or labels[1] in self.names:
-                now.setdefault(tuple(sorted(labels)), con)
+        now, geom = {}, self.data.contact.geom[: self.data.ncon]  # отбор массивом numpy, без цикла по всем
+        for i in np.flatnonzero(self._mine[geom].any(axis=1)):
+            labels = (self._labels[geom[i, 0]], self._labels[geom[i, 1]])
+            now.setdefault(tuple(sorted(labels)), self.data.contact[i])
         return now
 
     def _water(self):

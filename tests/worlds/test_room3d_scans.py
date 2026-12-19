@@ -1,4 +1,4 @@
-"""Настоящие предметы 3D-комнаты (ZEP-98): сканы по списку и хешу, лежат, звучат, видны глазам."""
+"""Настоящие предметы 3D-комнаты (ZEP-98, ZEP-103): сканы и модели Objaverse по списку и хешу, лежат, звучат, видны глазам."""
 
 import numpy as np
 import pytest
@@ -15,7 +15,7 @@ def fetched():
 
 
 def test_list_names_only_concepts_and_refuses_missing_or_broken(tmp_path, fetched):
-    assert set(scans.SCANS) <= set(CONCEPTS)
+    assert set(scans.REAL) == set(CONCEPTS)  # у всех 22 понятий настоящая форма
     with pytest.raises(FileNotFoundError, match="не скачан"):
         scans.model("мишка", cache=tmp_path)
     folder, _ = scans.SCANS["мишка"]
@@ -24,11 +24,14 @@ def test_list_names_only_concepts_and_refuses_missing_or_broken(tmp_path, fetche
     obj.write_text("v 0 0 0\n")
     with pytest.raises(FileNotFoundError, match="хеш"):
         scans.model("мишка", cache=tmp_path)
-    assert len(fetched) == len(scans.SCANS)
+    assert len(fetched) == len(scans.REAL)
+    with pytest.raises(FileNotFoundError, match="не скачана"):
+        scans.model("яблоко", cache=tmp_path)
 
 
-def test_all_scans_lie_still_and_silent(fetched):
-    room = Room(list(scans.SCANS), seed=1001, body=False)
+@pytest.mark.parametrize("group", [list(scans.SCANS), list(scans.OBJAVERSE)[:6], list(scans.OBJAVERSE)[6:]])
+def test_all_scans_lie_still_and_silent(fetched, group):
+    room = Room(group, seed=1001, body=False)
     start = {n: room.where(n) for n in room.names}
     for _ in range(2 * FPS):
         room.step()
@@ -50,8 +53,18 @@ def test_scan_drop_hits_floor_and_sounds(fetched):
 
 
 def test_eyes_see_the_scan_and_real_false_gives_a_ball(fetched):
-    real, ball = Room(["чашка"], seed=1001, body=False), Room(["чашка"], seed=1001, real=False, body=False)
+    real = Room(["чашка"], seed=1001, body=False, glade=False)
+    ball = Room(["чашка"], seed=1001, real=False, body=False, glade=False)
     assert real.model.nmesh > 0
     assert ball.model.nmesh == 0
     a, b = real.raw(), ball.raw()
     assert np.abs(a.astype(int) - b.astype(int)).mean() > 0.5  # скан выглядит иначе, чем шар
+
+
+def test_objaverse_model_has_its_size_and_texture(fetched):
+    room = Room(["банан"], seed=1001, body=False)
+    assert room.model.ntex > 0
+    obj = scans.model("банан").with_name("model.obj").read_text().splitlines()
+    v = np.array([line.split()[1:4] for line in obj if line.startswith("v ")], float)
+    assert np.isclose(np.ptp(v, 0).max(), scans.OBJAVERSE["банан"][2], rtol=0.01)  # метры понятия
+    assert v[:, 2].min() == pytest.approx(0, abs=1e-6)  # дно на полу

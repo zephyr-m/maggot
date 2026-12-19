@@ -30,7 +30,7 @@ def _wave(room, frames=FPS):
 
 
 def test_toy_hangs_still_in_front_of_eyes(fetched):
-    room = Room([TOY], seed=1001, pond=None, mobile=True)
+    room = Room([TOY], seed=1001, real=False, pond=None, glade=False, mobile=True)
     assert room.where(TOY) == pytest.approx(ribbon.hang(), abs=0.01)
     for _ in range(FPS):
         room.step()
@@ -39,7 +39,7 @@ def test_toy_hangs_still_in_front_of_eyes(fetched):
 
 
 def test_tied_wave_swings_toy_untied_does_not(fetched):
-    room = Room([TOY], seed=1001, pond=None, mobile=True)
+    room = Room([TOY], seed=1001, real=False, pond=None, glade=False, mobile=True)
     loose = _wave(room)
     assert np.ptp(loose, axis=0).max() < 1e-3  # лента не привязана: ручка игрушку не трогает
     room.tie(True)
@@ -53,7 +53,7 @@ def test_tied_wave_swings_toy_untied_does_not(fetched):
 
 
 def test_pose_replays_path(fetched):
-    room = Room([TOY], seed=1001, pond=None, mobile=True)
+    room = Room([TOY], seed=1001, real=False, pond=None, glade=False, mobile=True)
     q, v = room.pose(TOY)
     q2 = q.copy()
     q2[:3] += 0.01
@@ -62,7 +62,7 @@ def test_pose_replays_path(fetched):
 
 
 def test_body_meshes_simplified_for_eyes(fetched):
-    room = Room([], seed=1001)
+    room = Room([], seed=1001, glade=False)
     m = room.model
     faces = sum(
         int(m.mesh_facenum[m.geom_dataid[g]])

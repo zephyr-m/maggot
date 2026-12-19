@@ -49,7 +49,9 @@ def session(seed, yoked=None):
 
     yoked — путь игрушки привязанного младенца: спаренная игрушка повторяет его, лента не привязана."""
     rng, n = np.random.default_rng(seed), _phases()
-    room = Room([TOY], seed=seed, pond=None, mobile=True)
+    room = Room(
+        [TOY], seed=seed, real=False, pond=None, glade=False, mobile=True
+    )  # как в прогоне 19.12: шар, комната
     arm = _wave(room)
     rest = room.data.ctrl[room.motors].copy()
     agent, burst, act, goal = Agency(), 0, 0, rest.copy()

@@ -14,7 +14,7 @@ def _speed(room, i=0):
 
 
 def test_ball_rests_and_rolls_without_jitter():
-    room = Room(["мяч"], seed=1001, body=False)
+    room = Room(["мяч"], seed=1001, real=False, body=False)
     for _ in range(2 * FPS):
         room.step()
     assert _speed(room) < 1e-3
@@ -36,7 +36,7 @@ def _centroid(img):
 
 
 def test_two_eyes_see_the_ball_in_the_center_with_stereo_shift():
-    room = Room(["мяч"], seed=1001, body=False)
+    room = Room(["мяч"], seed=1001, real=False, body=False)
     eyes = room.raw()
     assert eyes.shape == (2, SIZE, SIZE, 3)
     assert eyes.dtype == np.uint8
@@ -68,7 +68,7 @@ def test_fovea_sharp_center_blurred_periphery_growing_with_days():
 
 
 def test_parent_sees_the_same_view_as_16x16_gray():
-    room = Room(["мяч"], seed=1001, body=False)
+    room = Room(["мяч"], seed=1001, real=False, body=False)
     raw = room.raw()
     frame = room.parent()
     assert frame.shape == (16, 16)
@@ -78,7 +78,7 @@ def test_parent_sees_the_same_view_as_16x16_gray():
 
 
 def test_drop_hits_the_floor_and_sounds_like_the_2d_world():
-    room = Room(["мяч"], seed=1001, body=False)
+    room = Room(["мяч"], seed=1001, real=False, body=False)
     room.drop("мяч", 0.4)
     n = 2 * FPS
     for _ in range(n):
