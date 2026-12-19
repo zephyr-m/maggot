@@ -43,8 +43,10 @@ def kernel(config, ref, work):
 def _kaggle(*args):
     out = subprocess.run(["kaggle", *args], capture_output=True, text=True, check=False)
     print(out.stdout.strip(), out.stderr.strip(), flush=True)
-    if out.returncode:
-        sys.exit(f"kaggle {args[0]} {args[1]}: код {out.returncode}")
+    if out.returncode:  # ::error:: — аннотация GitHub: видна в проверке PR без логов
+        detail = (out.stderr or out.stdout).strip().replace("\n", " ")[:500]
+        print(f"::error::kaggle {args[0]} {args[1]}: код {out.returncode}: {detail}", flush=True)
+        sys.exit(1)
     return out.stdout
 
 
@@ -67,9 +69,14 @@ def main(argv=None):
             break
     _kaggle("kernels", "output", kid, "-p", str(out))
     if "complete" not in status:
-        sys.exit(f"Kaggle: {kid} оборвался ({status.strip() or 'время вышло'}), лог — в {out}")
+        print(
+            f"::error::Kaggle: {kid} оборвался ({status.strip() or 'время вышло'}), лог — в артефакте",
+            flush=True,
+        )
+        sys.exit(1)
     code = (out / "returncode.txt").read_text().strip() if (out / "returncode.txt").exists() else "?"
-    print(f"→ {out}: вехи {'пройдены' if code == '0' else 'не пройдены или сбой (смотри лог)'}", flush=True)
+    verdict = "пройдены" if code == "0" else "не пройдены или сбой (лог — в артефакте)"
+    print(f"::notice::Kaggle {a.config} на {a.ref}: вехи {verdict}", flush=True)
 
 
 if __name__ == "__main__":
