@@ -20,6 +20,7 @@ from milestones.stage1 import m1_5_budding as m15
 from milestones.stage1 import sleep
 from milestones.stage2 import m2_0_birth as m20
 from milestones.stage2 import m2_1_binding as m21
+from milestones.stage2 import m2_5_agency as m25
 from milestones.thresholds import HELDOUT_SEEDS
 from worlds import scenes
 
@@ -166,6 +167,14 @@ def test_m2_1_binding_verdicts():
     assert not m21.check({**good, "picture": 0.6}, rand).passed  # не связал звук с картинкой
     assert not m21.check({**good, "transfer": 0.6}, rand).passed  # нет переноса
     assert not m21.check(good, {**rand, "shape": 0.9}).passed  # необученная не хуже
+
+
+def test_m2_5_agency_verdicts():
+    """2.5: привязанный толкает чаще при обучении, спаренный — нет."""
+    tied, yoked = [0.07, 0.14, 0.06], [0.07, 0.07, 0.07]
+    assert m25.check(tied, yoked).passed
+    assert not m25.check([0.07, 0.09, 0.07], yoked).passed  # не выучил (< 1,5)
+    assert not m25.check(tied, [0.07, 0.13, 0.07]).passed  # спаренный тоже толкает чаще
 
 
 def test_m2_1_decoupled_verdicts():

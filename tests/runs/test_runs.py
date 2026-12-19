@@ -133,6 +133,7 @@ def test_voe_noise_reaches_pairs():
         ("birth", "birth"),
         ("nights", "nights"),
         ("vision", "vision"),
+        ("agency", "agency"),
     ],
 )
 def test_results_rebuilt_by_runs(tmp_path, config, result):
@@ -140,7 +141,7 @@ def test_results_rebuilt_by_runs(tmp_path, config, result):
     root = Path(__file__).resolve().parents[2]
     raw = json.loads((root / "runs" / f"{config}.json").read_text())
     raw["params"]["results"] = str(tmp_path / result)
-    if config in ("stage1", "birth", "nights", "vision"):
+    if config in ("stage1", "birth", "nights", "vision", "agency"):
         raw["params"]["results"] += ".json"
     cfg_path = tmp_path / "cfg.json"
     cfg_path.write_text(json.dumps(raw))

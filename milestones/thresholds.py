@@ -104,3 +104,11 @@ VISION_MOBILE_SECONDS = 20.0        # секунд в каждом дне с м�
 VISION_EYES_MARGIN_MIN_PP = 5.0     # зрение − глаза эталона, п. п.
 VISION_PIXELS_MARGIN_MIN_PP = 5.0   # зрение − пиксели, п. п.
 VISION_YOKED_LOSS_MAX_PP = 2.0      # спаренный − свой мобиль, п. п. (свой не хуже)
+
+# 2.5 Это сделал я (добавлено 19.12.2026, питч «первые месяцы», шаг 3, Г3, ZEP-86): опыт Rovee-Collier
+# (1969) с мобилем — покой, обучение (ножка привязана), угасание. Соперник — спаренный (Watson 1972).
+AGENCY_BASELINE_MIN = 3.0       # минут покоя: мобиль висит, ножка не привязана
+AGENCY_ACQUISITION_MIN = 9.0    # минут обучения: ножка привязана
+AGENCY_EXTINCTION_MIN = 3.0     # минут угасания: ленту сняли
+AGENCY_LEARNING_RATIO_MIN = 1.5  # темп толчков обучение / покой (критерий Rovee-Collier)
+AGENCY_YOKED_MARGIN_MIN = 0.3   # learning ratio привязанного − спаренного

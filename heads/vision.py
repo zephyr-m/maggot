@@ -34,17 +34,25 @@ def visible(frame, min_mass=0.5):
     return bool(_blob(frame).sum() > min_mass)
 
 
+def gaze(frame):
+    """Куда смотрят глаза: центр предмета (строка, столбец) или None, если смотреть не на что."""
+    a = _blob(frame)
+    if a.sum() < 1e-6:
+        return None
+    rows, cols = np.indices(a.shape)
+    return float((a * rows).sum() / a.sum()), float((a * cols).sum() / a.sum())
+
+
 def follow(frames):
     """Глаза следят: кадр сдвинут так, что центр предмета в центре взгляда. frames: (T, S, S)."""
     frames = np.asarray(frames, float)
     s = frames.shape[-1]
     out = np.zeros_like(frames)
-    rows, cols = np.indices((s, s))
     for i, f in enumerate(frames):
-        a = _blob(f)
-        if a.sum() < 1e-6:
+        g = gaze(f)
+        if g is None:
             continue  # смотреть не на что
-        cy, cx = round(float((a * rows).sum() / a.sum())), round(float((a * cols).sum() / a.sum()))
+        cy, cx = round(g[0]), round(g[1])
         big = np.zeros((2 * s, 2 * s))
         big[s // 2 : s // 2 + s, s // 2 : s // 2 + s] = f
         out[i] = big[cy : cy + s, cx : cx + s]
