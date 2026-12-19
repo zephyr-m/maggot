@@ -2,7 +2,8 @@
 
 Метки слов (word_timestamps) нужны, чтобы привязать слово к эпизоду сцены. VAD
 выбрасывает тишину, чтобы Whisper не выдумывал слова в паузах. Модель подаётся
-снаружи (в CI — фальшивка); по умолчанию large-v3 на CPU в int8.
+снаружи (в CI — фальшивка); по умолчанию large-v3 на CPU в int8, вживую — small (ZEP-94).
+Подсказка словаря (hotwords) — 22 слова WORDS: их ловит и маленькая модель.
 Результат — words.json рядом с voice.wav. Живой режим (record.Listener, ZEP-79) подаёт фразу
 массивом с её началом в сессии (offset), и метки ложатся на ту же шкалу, что у записи.
 """
@@ -11,12 +12,16 @@ import json
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
+from worlds.postnatal.mother.words import WORDS
+
 try:
     from faster_whisper import WhisperModel
 except ImportError:  # ставится только для расшифровки: requirements-mother.txt
     WhisperModel = None
 
-MODEL = "large-v3"
+MODEL = "large-v3"  # расшифровка записи: точность важнее скорости
+LIVE_MODEL = "small"  # живой разговор на CPU: слово сразу, ~0,5 ГБ памяти
+HOTWORDS = " ".join(WORDS)
 
 
 @dataclass(frozen=True)
@@ -36,7 +41,9 @@ def load_model(size=MODEL):
 def transcribe(wav, model, offset=0.0):
     """wav — путь к файлу или фраза (float32, 16 кГц); offset — её начало в сессии, с."""
     audio = wav if hasattr(wav, "dtype") else str(wav)
-    segments, _ = model.transcribe(audio, language="ru", word_timestamps=True, vad_filter=True)
+    segments, _ = model.transcribe(
+        audio, language="ru", word_timestamps=True, vad_filter=True, hotwords=HOTWORDS
+    )
     return [
         Word(w.word.strip(), round(offset + w.start, 3), round(offset + w.end, 3), round(w.probability, 3))
         for s in segments

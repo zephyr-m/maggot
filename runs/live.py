@@ -139,7 +139,7 @@ def main(argv=None):
     ap.add_argument("dir")
     ap.add_argument("--seed", type=int, required=True)
     ap.add_argument("--minutes", type=float, default=20.0)
-    ap.add_argument("--model", default=transcribe.MODEL)
+    ap.add_argument("--model", default=transcribe.LIVE_MODEL)
     a = ap.parse_args(argv)
     left = journal.check_budget(Path(a.dir).parent, a.minutes)
     see = grown(a.seed).see

@@ -37,7 +37,7 @@ def main(argv=None):
     v.add_argument("dir")
     v.add_argument("--seed", type=int, required=True)
     v.add_argument("--minutes", type=float, default=20.0)
-    v.add_argument("--model", default=transcribe.MODEL)
+    v.add_argument("--model", default=transcribe.LIVE_MODEL)
     t = sub.add_parser("transcribe")
     t.add_argument("dir")
     t.add_argument("--model", default=transcribe.MODEL)
