@@ -17,7 +17,7 @@ from milestones import thresholds as T
 from milestones.seeds import aggregate
 from milestones.stage2 import m2_4_what as m24
 from runs import journal, tracking
-from runs.brains import brain, per_seed
+from runs.brains import RUN, brain, per_seed
 from runs.config import ROOT, seeds_of
 from runs.experiments.binding import LOUD
 from runs.experiments.stage1 import plain
@@ -80,7 +80,9 @@ def run(cfg, ck, log_path):
     seeds = seeds_of(cfg)
     keys = ("2.4", "2.4′")
     todo = [s for s in seeds if not all(ck.done(f"{s}/{k}") for k in keys)]
-    for seed, pair in zip(todo, per_seed(_one, todo), strict=True):  # сиды параллельно (ZEP-79)
+    for seed, pair in zip(
+        todo, per_seed(_one, todo, RUN), strict=True
+    ):  # сиды параллельно (ZEP-79), итог из кэша (ZEP-107)
         for k, res in zip(keys, pair, strict=True):
             journal.append(log_path, cfg, seed, res.name, plain(res.metrics), res.passed)
             ck.finish(f"{seed}/{k}", res)
