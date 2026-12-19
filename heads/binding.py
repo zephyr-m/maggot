@@ -15,6 +15,8 @@
 
 import numpy as np
 from sklearn.cross_decomposition import CCA
+from sklearn.linear_model import RidgeCV
+from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 FACETS = ("picture", "shape")
@@ -118,3 +120,19 @@ class What:
         a /= np.linalg.norm(a, axis=1, keepdims=True) + 1e-12
         b /= np.linalg.norm(b, axis=1, keepdims=True) + 1e-12
         return a @ b.T
+
+
+# ---------- 2.6 тяжёлое бьёт сильнее (ZEP-57, питч «первые месяцы», Г4) ----------
+class Loudness:
+    """Ожидание громкости удара по виду предмета перед ударом: линейная регрессия с подбором
+    регуляризации (RidgeCV, sklearn). Учится на ударах дня: картинка до удара → log громкости."""
+
+    def learn(self, picture, loud):
+        """picture: (n, d) — признаки картинки до удара; loud: (n,) — log начала звука."""
+        self.model = make_pipeline(StandardScaler(), RidgeCV(alphas=np.logspace(-2, 4, 20))).fit(
+            picture, loud
+        )
+        return self
+
+    def expect(self, picture):
+        return self.model.predict(picture)

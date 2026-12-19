@@ -22,6 +22,7 @@ from milestones.stage2 import m2_0_birth as m20
 from milestones.stage2 import m2_1_binding as m21
 from milestones.stage2 import m2_4_what as m24
 from milestones.stage2 import m2_5_agency as m25
+from milestones.stage2 import m2_6_heavy as m26
 from milestones.thresholds import HELDOUT_SEEDS
 from worlds import scenes
 
@@ -177,6 +178,15 @@ def test_m2_4_what_verdicts():
     assert not m24.check({**good, "vision": 0.6}).passed
     assert not m24.check({**good, "eyes": 0.75}).passed
     assert not m24.check({**good, "shuffled": 0.7}).passed  # контроль подсказывает
+
+
+def test_m2_6_heavy_verdicts():
+    """2.6: подменённая громкость удивляет через зрение; без вида — случай."""
+    good = {"vision": 85.0, "eyes": 70.0, "blind": 50.0}
+    assert m26.check(good).passed
+    assert not m26.check({**good, "vision": 74.0}).passed
+    assert not m26.check({**good, "eyes": 84.0}).passed
+    assert not m26.check({**good, "blind": 70.0}).passed
 
 
 def test_m2_5_agency_verdicts():

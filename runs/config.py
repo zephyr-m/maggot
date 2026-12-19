@@ -66,6 +66,7 @@ EXPERIMENTS = (
     "vision",
     "agency",
     "what",
+    "heavy",
 )  # исполняет runs/run.py
 
 
