@@ -166,3 +166,12 @@ def test_m2_1_binding_verdicts():
     assert not m21.check({**good, "picture": 0.6}, rand).passed  # не связал звук с картинкой
     assert not m21.check({**good, "transfer": 0.6}, rand).passed  # нет переноса
     assert not m21.check(good, {**rand, "shape": 0.9}).passed  # необученная не хуже
+
+
+def test_m2_1_decoupled_verdicts():
+    """2.1′: случайные головы на уровне случая, обученная отрывается по обеим граням."""
+    good, chance = {"picture": 0.8, "shape": 0.8}, [{"picture": 0.5, "shape": 0.5}] * 3
+    assert m21.check_decoupled(good, chance).passed
+    assert not m21.check_decoupled({**good, "picture": 0.58}, chance).passed  # картинка не связала
+    hint = [{"picture": 0.75, "shape": 0.5}] * 3  # тест подсказывает случайным
+    assert not m21.check_decoupled({"picture": 1.0, "shape": 0.8}, hint).passed
