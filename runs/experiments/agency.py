@@ -78,20 +78,21 @@ def agency(seed):
     return m25.check(tied, yoked)
 
 
-def run(cfg, ck, log_path):
+def run(cfg, ck, log_path, fn=agency, key="2.5"):
+    """Веха по сидам: fn(seed) — итог сида, key — имя вехи в чекпоинте и сводке (2.5h — на руках)."""
     seeds = seeds_of(cfg)
-    todo = [s for s in seeds if not ck.done(f"{s}/2.5")]
+    todo = [s for s in seeds if not ck.done(f"{s}/{key}")]
     for seed, res in zip(
-        todo, per_seed(agency, todo, RUN), strict=True
+        todo, per_seed(fn, todo, RUN), strict=True
     ):  # сиды параллельно (ZEP-79), итог из кэша (ZEP-107)
         journal.append(log_path, cfg, seed, res.name, plain(res.metrics), res.passed)
-        ck.finish(f"{seed}/2.5", res)
-        print(f"seed {seed} 2.5: done", flush=True)
-    per = [ck.result(f"{s}/2.5") for s in seeds]
+        ck.finish(f"{seed}/{key}", res)
+        print(f"seed {seed} {key}: done", flush=True)
+    per = [ck.result(f"{s}/{key}") for s in seeds]
     agg = aggregate(per)
     print(agg, flush=True)
     summary = {
-        "2.5": {
+        key: {
             "passed": agg.passed,
             "metrics": plain(agg.metrics),
             "per_criterion": plain(agg.details.get("per_criterion", {})),
@@ -103,4 +104,4 @@ def run(cfg, ck, log_path):
         path.write_text(json.dumps(summary, ensure_ascii=False, indent=1))
         tracking.artifact(path)
         print(f"→ {path}", flush=True)
-    return {"2.5": agg.passed}
+    return {key: agg.passed}

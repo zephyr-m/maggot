@@ -1,7 +1,7 @@
 name: kaggle
 # ZEP-108: прогон вехи на Kaggle с видеокартой (рендер глаз 3D-комнаты на GPU, а не процессором).
 # Кнопка: Actions → kaggle → Run workflow (конфиг и ветка). Или метка «kaggle» на PR: гоняются
-# конфиги runs/*.json, изменённые в PR, на ветке PR. Ключ Kaggle — секреты репозитория:
+# конфиги runs/*.json, изменённые в PR (если их нет — runs/hands.json), на ветке PR. Ключ Kaggle — секреты репозитория:
 # KAGGLE_API_TOKEN или KAGGLE_USERNAME + KAGGLE_KEY. Вывод (журнал, results/) — артефакт прогона.
 on:
   workflow_dispatch:
@@ -28,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q kaggle
+      - run: pip install -q kaggle six  # kaggle 2.2.5 забыл зависимость six
       - name: Что гонять
         id: what
         env:
@@ -42,10 +42,12 @@ jobs:
             echo "ref=$INPUT_REF" >> "$GITHUB_OUTPUT"
           else
             configs=$(git diff --name-only "$BASE_SHA" HEAD -- 'runs/*.json' | tr '\n' ' ')
+            configs=${configs:-runs/hands.json}
             echo "configs=$configs" >> "$GITHUB_OUTPUT"
             echo "ref=$HEAD_REF" >> "$GITHUB_OUTPUT"
           fi
       - name: Прогон на Kaggle (GPU)
+        shell: bash  # -eo pipefail: падение kaggle_run не прячется за tee
         env:
           KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
           KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
@@ -57,11 +59,11 @@ jobs:
             echo "::error::Нет ключа Kaggle в секретах репозитория (KAGGLE_API_TOKEN или KAGGLE_USERNAME + KAGGLE_KEY)"
             exit 1
           fi
-          [ -n "$KAGGLE_API_TOKEN" ] || unset KAGGLE_API_TOKEN
-          if [ -z "$CONFIGS" ]; then
-            echo "::error::Нечего гонять: в PR не изменён ни один runs/*.json"
-            exit 1
-          fi
+          # Новый ключ Kaggle (KGAT_…) — KAGGLE_API_TOKEN, старый (32 символа) — KAGGLE_USERNAME + KAGGLE_KEY.
+          if [ -z "$KAGGLE_API_TOKEN" ] && [[ "$KAGGLE_KEY" == KGAT_* ]]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; fi
+          if [ -n "$KAGGLE_API_TOKEN" ]; then unset KAGGLE_KEY KAGGLE_USERNAME; else unset KAGGLE_API_TOKEN; export KAGGLE_USERNAME="${KAGGLE_USERNAME:-zephyrmuldash}"; fi
+          kind() { if [ -z "$1" ]; then echo нет; elif [[ "$1" == KGAT_* ]]; then echo "новый (KGAT_)"; else echo "старый, ${#1} симв."; fi; }
+          echo "::notice::Ключ Kaggle: KAGGLE_API_TOKEN — $(kind "${KAGGLE_API_TOKEN:-}"), KAGGLE_KEY — $(kind "${KAGGLE_KEY:-}"), KAGGLE_USERNAME — ${KAGGLE_USERNAME:+задан}"
           for c in $CONFIGS; do
             python tools/kaggle_run.py "$c" --ref "$REF" --out "kaggle-out/$(basename "$c" .json)" | tee -a "$GITHUB_STEP_SUMMARY"
           done

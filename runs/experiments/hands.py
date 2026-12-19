@@ -9,20 +9,14 @@
 но лента не привязана — рывки его ручки её не трогают. Награды нет. Пороги — те же, что у 2.5.
 """
 
-import json
 from itertools import pairwise
-from pathlib import Path
 
 import numpy as np
 
 from heads.consciousness import Agency
-from milestones.seeds import aggregate
 from milestones.stage2 import m2_5_agency as m25
-from runs import journal, tracking
-from runs.brains import RUN, per_seed
-from runs.config import ROOT, seeds_of
+from runs.experiments import agency
 from runs.experiments.agency import _phases
-from runs.experiments.stage1 import plain
 from worlds.room3d.room import Room
 
 TOY = "птичка"  # фигурка мобиля: лёгкая (≈90 г), как фигурки в опыте Rovee-Collier
@@ -98,28 +92,5 @@ def hands(seed):
 
 
 def run(cfg, ck, log_path):
-    seeds = seeds_of(cfg)
-    todo = [s for s in seeds if not ck.done(f"{s}/2.5h")]
-    for seed, res in zip(
-        todo, per_seed(hands, todo, RUN), strict=True
-    ):  # сиды параллельно (ZEP-79), итог из кэша (ZEP-107)
-        journal.append(log_path, cfg, seed, res.name, plain(res.metrics), res.passed)
-        ck.finish(f"{seed}/2.5h", res)
-        print(f"seed {seed} 2.5 на руках: done", flush=True)
-    per = [ck.result(f"{s}/2.5h") for s in seeds]
-    agg = aggregate(per)
-    print(agg, flush=True)
-    summary = {
-        "2.5h": {
-            "passed": agg.passed,
-            "metrics": plain(agg.metrics),
-            "per_criterion": plain(agg.details.get("per_criterion", {})),
-            "kick_rate": plain([r.details["kick_rate"] for r in per]),
-        }
-    }
-    if "results" in cfg.params:
-        path = Path(ROOT) / cfg.params["results"]
-        path.write_text(json.dumps(summary, ensure_ascii=False, indent=1))
-        tracking.artifact(path)
-        print(f"→ {path}", flush=True)
-    return {"2.5h": agg.passed}
+    """Веха 2.5 на руках по сидам: тот же отчёт, что у 2.5 (agency.run)."""
+    return agency.run(cfg, ck, log_path, hands, "2.5h")
