@@ -18,6 +18,7 @@ from milestones.stage1 import m1_3_violation as m13
 from milestones.stage1 import m1_4_calibration as m14
 from milestones.stage1 import m1_5_budding as m15
 from milestones.stage1 import sleep
+from milestones.stage2 import m2_0_birth as m20
 from milestones.thresholds import HELDOUT_SEEDS
 from worlds import scenes
 
@@ -139,3 +140,18 @@ def test_reference_passes_on_heldout_seeds(check, kw):
     r = seeds.run(check, **kw)
     assert r.passed, (str(r), r.details["per_criterion"])
     assert "iqm" in next(iter(r.details["summary"].values()))
+
+
+def test_m2_0_birth_verdicts():
+    """2.0: эталон не тронут, мир не обваливает ожидание, ошибка падает, утроба не забыта, сердце ждём."""
+    womb = {"floor": 0.0027, "birth": 0.0039, "end": 0.0040}
+    world = {"floor": 0.0021, "birth": 0.0031, "end": 0.0027}
+    t = np.linspace(0, 6, 50)
+    heart = (np.sin(t), np.sin(t) + 0.1)
+    ok = m20.check("a", "a", womb, world, heart)
+    assert ok.passed and ok.metrics["excess_ratio"] == pytest.approx(10 / 12)
+    assert not m20.check("a", "b", womb, world, heart).passed  # эталон тронут
+    assert not m20.check("a", "a", womb, {**world, "end": 0.0030}, heart).passed  # не вернулась
+    assert not m20.check("a", "a", womb, {**world, "birth": 0.0060}, heart).passed  # обвал
+    assert not m20.check("a", "a", {**womb, "end": 0.0045}, world, heart).passed  # забыл утробу
+    assert not m20.check("a", "a", womb, world, (np.sin(t), np.cos(3 * t))).passed  # сердце не ждёт
