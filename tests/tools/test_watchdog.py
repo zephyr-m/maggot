@@ -109,8 +109,9 @@ def test_superseded_and_closed_runs_are_cancelled():
         {"id": 2, "event": "pull_request", "status": "in_progress", "head_sha": "head"},
         {"id": 3, "event": "push", "status": "in_progress", "head_sha": "main"},
         {"id": 4, "event": "pull_request", "status": "completed", "head_sha": "old"},
+        {"id": 5, "event": "pull_request", "status": "in_progress", "head_sha": "old", "name": "kaggle"},
     ]
-    assert watchdog.stale_runs(runs, {"head"}) == [1]
+    assert watchdog.stale_runs(runs, {"head"}) == [1]  # прогон на Kaggle ждёт и после мержа (ZEP-108)
 
 
 # ---------- действия (Watchdog на подставном GitHub) ----------
