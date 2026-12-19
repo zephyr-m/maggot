@@ -9,14 +9,14 @@
 
 import copy
 import json
-from functools import partial
 from pathlib import Path
 
 import numpy as np
 
 from heads.replay import Replay, attach
-from parent.gestation import born, heldout_womb, womb_of
+from parent.gestation import heldout_womb
 from runs import journal, tracking
+from runs.brains import brain, per_seed
 from runs.config import ROOT, seeds_of
 from runs.experiments.birth import WOMB_CLIPS, WORLD_MINUTES, _seed, days, error, live
 from worlds.postnatal import life
@@ -47,17 +47,19 @@ def nights(parent, seed):
     }
 
 
+def _one(seed):
+    """nights на одном сиде с мозгом из кэша (runs.brains)."""
+    return nights(brain(seed), seed)
+
+
 def run(cfg, ck, log_path):
-    per = []
-    for seed in seeds_of(cfg):
-        parent = ck.blob(f"parent/{seed}", partial(born, seed, womb_of(seed)))
-        unit = f"{seed}/nights"
-        if not ck.done(unit):
-            res = nights(parent, seed)
-            journal.append(log_path, cfg, seed, "nights", res, res["gain_after_day1_pp"] >= GAIN_MIN_PP)
-            ck.finish(unit, res)
-        per.append(ck.result(unit))
+    seeds = seeds_of(cfg)
+    todo = [s for s in seeds if not ck.done(f"{s}/nights")]
+    for seed, res in zip(todo, per_seed(_one, todo), strict=True):  # сиды параллельно (ZEP-79)
+        journal.append(log_path, cfg, seed, "nights", res, res["gain_after_day1_pp"] >= GAIN_MIN_PP)
+        ck.finish(f"{seed}/nights", res)
         print(f"seed {seed} nights: done", flush=True)
+    per = [ck.result(f"{s}/nights") for s in seeds]
     ok = all(r["gain_after_day1_pp"] >= GAIN_MIN_PP and r["parent_drift"] == 0 for r in per)
     summary = {"nights": {"passed": ok, "per_seed": per}}
     print(json.dumps(summary, ensure_ascii=False), flush=True)
