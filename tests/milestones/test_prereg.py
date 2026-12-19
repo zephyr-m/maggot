@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 
 from milestones.thresholds import HELDOUT_SEEDS
-from prereg.sealed import CONFIRM_SEEDS
+from prereg.sealed import CONFIRM_SEEDS, H3_PRIME_SEEDS, SEALED
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -38,8 +38,9 @@ def test_prereg_thresholds_hash_matches_or_deviation_logged():
 
 def test_sealed_seeds_unused():
     assert len(CONFIRM_SEEDS) == 10
-    assert not set(CONFIRM_SEEDS) & set(HELDOUT_SEEDS)
+    assert len(H3_PRIME_SEEDS) == 10 and not set(CONFIRM_SEEDS) & set(H3_PRIME_SEEDS)
+    assert not set(SEALED) & set(HELDOUT_SEEDS)
     for cfg in (ROOT / "runs").glob("*.json"):
         seeds = json.dumps(json.loads(cfg.read_text()))
-        for s in CONFIRM_SEEDS:
+        for s in SEALED:
             assert not re.search(rf"\b{s}\b", seeds), f"запечатанный сид {s} в {cfg}"

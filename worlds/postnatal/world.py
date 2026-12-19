@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 import pymunk
 
-from prereg.sealed import CONFIRM_SEEDS
+from prereg.sealed import SEALED
 from worlds.postnatal import picture, shape, sound
 from worlds.postnatal.concepts import CONCEPTS
 
@@ -94,7 +94,7 @@ def _body(space, concept, x, y, kinematic, tag):
 
 def scene(episode_or_concepts, event=None, seconds=None, seed=0):
     """Сцена эпизода расписания (или понятий и события). Детерминирована сидом."""
-    if seed in CONFIRM_SEEDS:
+    if seed in SEALED:
         raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
     if event is None:
         ep = episode_or_concepts

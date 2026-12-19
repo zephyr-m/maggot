@@ -6,3 +6,5 @@
 """
 
 CONFIRM_SEEDS = tuple(range(2001, 2011))  # 10 сидов
+H3_PRIME_SEEDS = tuple(range(3001, 3011))  # H3′: 1.3 без потолка (prereg/DEVIATIONS.md, ZEP-82)
+SEALED = CONFIRM_SEEDS + H3_PRIME_SEEDS

@@ -43,14 +43,17 @@ def score(model, pairs):
     return float(si.mean() / max(sp.mean(), 1e-12)), float(np.mean(si > sp) * 100), by_kind
 
 
-def make_pairs(seed, per_kind=30):
+def make_pairs(seed, per_kind=30, noise=0.02):
     rng = np.random.default_rng(seed)
-    return [(*scenes.voe_pair(k, rng), k) for k in T.VOE_KINDS for _ in range(per_kind)]
+    return [(*scenes.voe_pair(k, rng, noise), k) for k in T.VOE_KINDS for _ in range(per_kind)]
 
 
-def check(make_model, seed, per_kind=30):
-    """make_model(seed) -> предсказатель, уже прошедший «утробу» (только возможное)."""
-    pairs = make_pairs(seed, per_kind)
+def check(make_model, seed, per_kind=30, noise=0.02):
+    """make_model(seed) -> предсказатель, уже прошедший «утробу» (только возможное).
+
+    noise — шум тестовых кадров; 0.2 — трудная 1.3 без потолка для H3′ (ZEP-82).
+    """
+    pairs = make_pairs(seed, per_kind, noise)
     ratio, acc, by_kind = score(make_model(seed), pairs)
     _, acc_cl, _ = score(CopyLast(), pairs)
     m = {"surprise_ratio": ratio, "pair_acc_pp": acc, "pair_acc_minus_copylast_pp": acc - acc_cl}

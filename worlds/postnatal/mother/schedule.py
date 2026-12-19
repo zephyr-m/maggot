@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
-from prereg.sealed import CONFIRM_SEEDS
+from prereg.sealed import SEALED
 from worlds.postnatal.mother.words import WORDS
 
 EVENTS = ("появляется", "катится", "падает", "прячется", "выглядывает", "лежит", "едет", "прыгает")
@@ -31,7 +31,7 @@ class Episode:
 
 def make(seed, minutes, min_s=6.0, max_s=12.0, two_share=0.3):
     """Эпизоды на `minutes` минут, длина эпизода случайна в [min_s, max_s] секунд."""
-    if seed in CONFIRM_SEEDS:
+    if seed in SEALED:
         raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
     rng = np.random.default_rng(seed)
     deck, out, t, end = [], [], 0.0, minutes * 60.0
