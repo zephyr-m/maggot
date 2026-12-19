@@ -21,7 +21,7 @@ from milestones.stage2 import m2_0_birth as m20
 from parent.gestation import heldout_womb
 from parent.parent import CONTEXT
 from runs import journal, tracking
-from runs.brains import brain, per_seed
+from runs.brains import RUN, brain, per_seed
 from runs.config import ROOT, seeds_of
 from runs.experiments.stage1 import plain
 from worlds.postnatal import life
@@ -112,7 +112,9 @@ def _one(seed):
 def run(cfg, ck, log_path):
     seeds = seeds_of(cfg)
     todo = [s for s in seeds if not ck.done(f"{s}/2.0")]
-    for seed, res in zip(todo, per_seed(_one, todo), strict=True):  # сиды параллельно (ZEP-79)
+    for seed, res in zip(
+        todo, per_seed(_one, todo, RUN), strict=True
+    ):  # сиды параллельно (ZEP-79), итог из кэша (ZEP-107)
         journal.append(log_path, cfg, seed, res.name, plain(res.metrics), res.passed)
         ck.finish(f"{seed}/2.0", res)
         print(f"seed {seed} 2.0: done", flush=True)

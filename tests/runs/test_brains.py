@@ -25,3 +25,22 @@ def test_brain_grows_once_per_code(tmp_path, monkeypatch):
 def test_code_version_stable_and_per_seed_keeps_order():
     assert brains.code_version() == brains.code_version()
     assert brains.per_seed(_square, [3, 1, 2]) == [9, 1, 4]
+
+
+def _count(seed):
+    with (brains.CACHE / "calls.txt").open("a") as f:  # след каждого настоящего вызова
+        f.write(f"{seed}\n")
+    return seed + 1
+
+
+def test_per_seed_result_cached_per_code(tmp_path, monkeypatch):
+    """Итог вехи сида считается один раз на код (ZEP-107); другой код — заново."""
+    monkeypatch.setenv("MAGGOT_BRAINS", str(tmp_path))
+    b = importlib.reload(brains)
+    assert b.per_seed(_count, [5], code=("runs",)) == [6]
+    assert b.per_seed(_count, [5], code=("runs",)) == [6]
+    assert (tmp_path / "calls.txt").read_text().split() == ["5"]  # второй раз — из кэша
+    monkeypatch.setattr(b, "code_version", lambda code: "другой код")
+    b.per_seed(_count, [5], code=("runs",))
+    assert (tmp_path / "calls.txt").read_text().split() == ["5", "5"]
+    importlib.reload(brains)

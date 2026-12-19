@@ -18,7 +18,7 @@ import numpy as np
 from heads.replay import Replay, attach
 from parent.gestation import heldout_womb
 from runs import journal, tracking
-from runs.brains import brain, per_seed
+from runs.brains import RUN, brain, per_seed
 from runs.config import ROOT, seeds_of
 from runs.experiments.birth import WOMB_CLIPS, WORLD_MINUTES, _seed, days, error, live
 from ultrasound import dreams
@@ -69,7 +69,9 @@ def _sheet(cfg, seed, sheet):
 def run(cfg, ck, log_path):
     seeds = seeds_of(cfg)
     todo = [s for s in seeds if not ck.done(f"{s}/nights")]
-    for seed, (res, sheet) in zip(todo, per_seed(_one, todo), strict=True):  # сиды параллельно (ZEP-79)
+    for seed, (res, sheet) in zip(
+        todo, per_seed(_one, todo, RUN), strict=True
+    ):  # сиды параллельно (ZEP-79), итог из кэша (ZEP-107)
         _sheet(cfg, seed, sheet)
         journal.append(log_path, cfg, seed, "nights", res, res["gain_after_day1_pp"] >= GAIN_MIN_PP)
         ck.finish(f"{seed}/nights", res)
