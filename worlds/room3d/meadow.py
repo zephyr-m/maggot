@@ -43,6 +43,7 @@ TREE = (-0.9, 2.1)  # дерево на поляне, м: левее взгля�
 TRUNK = (0.06, 0.7)  # ствол: радиус и половина высоты капсулы, м
 FAR = 30.0  # луг до горизонта, м
 GRASS = 1.0  # сторона плитки травы, м
+GREEN = "0.55 0.9 0.4 1"  # тон травы: сканы Poly Haven — сухая земля, глазу 64×64 — бурое пятно (Zephyr: «пустыня»)
 
 
 def _digest(path):
@@ -132,7 +133,8 @@ def xml(paths):
         f'<texture name="небо" type="skybox" file="{paths["небо"]}" gridsize="3 4" '
         'gridlayout=".U..LFRB.D.."/>'
         f'<texture name="трава" type="2d" file="{paths["трава"]}"/>'
-        f'<material name="трава" texture="трава" texrepeat="{1 / GRASS} {1 / GRASS}" texuniform="true"/>'
+        f'<material name="трава" texture="трава" texrepeat="{1 / GRASS} {1 / GRASS}" texuniform="true" '
+        f'rgba="{GREEN}" specular="0" shininess="0"/>'
         f'<mesh name="дерево" file="{paths["дерево"]}"/>'
     )
     tree = paths["дерево"].with_name("material_0.png")
