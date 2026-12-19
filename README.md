@@ -9,7 +9,7 @@
 
 ## Где мы сейчас
 
-Стадия 1 пройдена на отложенных сидах 1001–1003: вехи 1.0–1.5 и сон С1–С4. На 36 нед три головы отпочковались и разошлись (1.5, ZEP-17).
+Стадия 1 пройдена на отложенных сидах 1001–1003: вехи 1.0–1.5 и сон С1–С4. На 36 нед три головы отпочковались и разошлись (1.5, ZEP-17). Рождение (38 нед): веха 2.0 — эталон не тронут, новый мир не обваливает ожидание, быстрая память учит его за день ([docs/results.md](docs/results.md#рождение-веха-20-zep-76)).
 
 ```
 python -m milestones.mental_age
@@ -45,6 +45,7 @@ python -m milestones.mental_age
 pip install -r requirements.txt           # heavy: requirements-heavy.txt, линтеры: requirements-lint.txt
 python -m runs.run runs/stage1.json       # ~3 мин: вехи, сон, SEEKING на 3 сидах → results/parent_stage1.json
 python -m runs.run runs/ultrasound.json   # ~1 мин: УЗИ от зачатия до рождения → results/ultrasound.{json,png}
+python -m runs.run runs/birth.json        # ~30 мин на сид: веха 2.0 «рождение» → results/birth.json
 python -m runs.run runs/v4.json           # воспроизвести ночной v4 и сверить с results/
 python -m runs.run runs/sb3.json          # PPO/A2C/random в утробе, IQM по rliable
 python -m pytest -m "not slow" -n auto    # ~1.5 мин (pytest-xdist)
