@@ -2,8 +2,8 @@
 
 Готовое: физика и рендер MuJoCo (DeepMind, Apache 2.0; решение Zephyr 19.12 вместо PyBullet).
 Комната: пол, четыре стены, свет; понятия из 22 слов — тела с массой и трением своего
-материала (concepts.MATERIALS). Пока форма — шар по размеру понятия (как круг в 2D-мире);
-настоящие сканы — шаг 2 питча (ZEP-98), тело ToddlerBot — шаг 3 (ZEP-99).
+материала (concepts.MATERIALS). Форма — настоящий скан (scans.py, ZEP-98); понятие без
+скана пока шар по размеру понятия (как круг в 2D-мире). Тело ToddlerBot — шаг 3 (ZEP-99).
 
 Голова сидит над полом; на ней два глаза — две камеры на расстоянии EYES (≈4 см, как у
 новорождённого), обе сводятся на точку взгляда (вергенция, MuJoCo camera mode="targetbody").
@@ -19,7 +19,7 @@ import numpy as np
 from prereg.sealed import SEALED
 from worlds.postnatal import picture
 from worlds.postnatal.concepts import CONCEPTS
-from worlds.room3d import fovea
+from worlds.room3d import fovea, scans
 
 FPS = 20
 SUB = 25  # шагов физики на кадр (timestep 2 мс)
@@ -28,8 +28,9 @@ EYES = 0.04  # расстояние между глазами, м (новоро�
 HEAD = (0.0, 0.0, 0.35)  # голова сидящего малыша над полом, м
 HALF = 1.5  # полкомнаты, м
 RADIUS = 0.05  # радиус шара понятия size=1, м
-FAR = (0.35, 0.9)  # расстояние предметов от головы по полу, м
+FAR = (0.35, 1.2)  # расстояние предметов от головы по полу, м
 IMPULSE = 1000.0  # Н·с → единицы импульса 2D-мира (громкость в sound.py)
+SETTLE = 0.5  # с физики до первого кадра: сканы оседают на пол без звука
 QUIET = 1e-3  # импульс ниже — не удар (в единицах 2D, как sound.QUIET)
 RGB = {  # цвет материала, сырые пиксели (сканы с текстурами — ZEP-98)
     "резина": (0.85, 0.2, 0.2),
@@ -60,14 +61,14 @@ def _thing(i, concept, pos):
 
 
 def xml(concepts, places):
-    """MJCF комнаты: пол, стены, свет, голова с двумя глазами, предметы на местах."""
+    """MJCF комнаты: пол, стены, свет, голова с двумя глазами, шары понятий на местах (None — пропуск)."""
     walls = "".join(
         f'<geom name="стена{k}" type="box" pos="{x} {y} 0.5" size="{sx} {sy} 0.5" rgba="0.8 0.78 0.72 1"/>'
         for k, (x, y, sx, sy) in enumerate(
             [(HALF, 0, 0.02, HALF), (-HALF, 0, 0.02, HALF), (0, HALF, HALF, 0.02), (0, -HALF, HALF, 0.02)]
         )
     )
-    things = "".join(_thing(i, c, p) for i, (c, p) in enumerate(zip(concepts, places, strict=True)))
+    things = "".join(_thing(i, c, p) for i, (c, p) in enumerate(zip(concepts, places, strict=True)) if c)
     hx, hy, hz = HEAD
     return f"""<mujoco model="room3d">
   <option timestep="{1 / (FPS * SUB):.4f}"/>
@@ -86,6 +87,41 @@ def xml(concepts, places):
 </mujoco>"""
 
 
+def _reach(concept, child):
+    """Радиус следа понятия на полу (м): шар — его радиус, скан — половина его габарита."""
+    return RADIUS * concept.size if child is None else 0.5 * float(child.compile().stat.extent)
+
+
+def _place(rng, reaches):
+    """Места на полу перед головой без наложений (выборка с отказами)."""
+    places = []
+    for r in reaches:
+        for _ in range(1000):
+            d, a = rng.uniform(*FAR), rng.uniform(-1.2, 1.2)
+            xy = np.array([HEAD[0] + d * np.sin(a), HEAD[1] + d * np.cos(a)])
+            if all(np.linalg.norm(xy - p[:2]) > r + q + 0.02 for p, q in zip(places, reaches, strict=False)):
+                places.append((*xy, r))
+                break
+        else:
+            raise ValueError("предметам тесно на полу перед головой")
+    return places
+
+
+def _attach(spec, i, concept, child, place):
+    """Скан понятия в комнату: свободное тело, масса от плотности материала, трение материала."""
+    body = child.body("model")
+    body.add_freejoint()
+    m = concept.mat
+    for g in body.geoms:
+        if g.contype == 0:  # видимая оболочка: не сталкивается и не весит
+            g.density = 0
+        else:
+            g.density = m.density * 1000.0
+            g.friction = [m.friction, 0.005, 0.0001]
+            g.solref = [0.01, max(0.05, 1.0 - m.elasticity)]
+    spec.attach(child, prefix=f"t{i}_", frame=spec.worldbody.add_frame(pos=[place[0], place[1], 0.0]))
+
+
 def to_parent(eyes):
     """Два сырых кадра (2, 64, 64, 3) uint8 → кадр 16×16 серым для эталона (как в 2D-мире)."""
     gray = eyes.astype(np.float32).mean((0, 3)) / 255.0
@@ -96,33 +132,49 @@ def to_parent(eyes):
 class Room:
     """Комната с понятиями names; голова смотрит на первое. День жизни — для сетчатки."""
 
-    def __init__(self, names, seed=0, day=0):
+    def __init__(self, names, seed=0, day=0, real=True):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
         self.mj, self.names, self.day = mujoco, tuple(names), day
         rng = np.random.default_rng(seed)
         concepts = [CONCEPTS[n] for n in self.names]
-        places = []
-        for c in concepts:
-            d, a = rng.uniform(*FAR), rng.uniform(-0.6, 0.6)
-            places.append((HEAD[0] + d * np.sin(a), HEAD[1] + d * np.cos(a), RADIUS * c.size))
-        self.model = mujoco.MjModel.from_xml_string(xml(concepts, places))
+        children = [
+            mujoco.MjSpec.from_file(str(scans.model(n))) if real and n in scans.SCANS else None
+            for n in self.names
+        ]
+        places = _place(rng, [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)])
+        spheres = [c if ch is None else None for c, ch in zip(concepts, children, strict=True)]
+        spec = mujoco.MjSpec.from_string(xml(spheres, places))
+        for i, (c, ch, p) in enumerate(zip(concepts, children, places, strict=True)):
+            if ch is not None:
+                _attach(spec, i, c, ch, p)
+        self.model = spec.compile()
         self.data = mujoco.MjData(self.model)
-        self._geoms = {
-            mujoco.mj_name2id(self.model, mujoco.mjtObj.mjOBJ_GEOM, f"t{i}"): n
-            for i, n in enumerate(self.names)
-        }
-        self._touching, self.hits, self.frame = set(), [], 0
-        mujoco.mj_forward(self.model, self.data)
+        body = mujoco.mjtObj.mjOBJ_BODY
+        self._bodies = [
+            max(
+                mujoco.mj_name2id(self.model, body, f"t{i}"),
+                mujoco.mj_name2id(self.model, body, f"t{i}_model"),
+            )
+            for i in range(len(self.names))
+        ]
+        owner = dict(zip(self._bodies, self.names, strict=True))
+        self._geoms = {g: owner[b] for g, b in enumerate(self.model.geom_bodyid) if b in owner}
+        self.hits, self.frame = [], 0
+        for _ in range(round(SETTLE * FPS * SUB)):  # предметы уже лежат, когда он открывает глаза
+            mujoco.mj_step(self.model, self.data)
+        self._touching = set(self._contacts())  # то, что лежит с начала, не звучит
         self._eye = mujoco.Renderer(self.model, SIZE, SIZE)
         if self.names:
             self.look(self.where(self.names[0]))
 
     def where(self, name):
         """Центр понятия в комнате, м."""
-        return self.data.xpos[
-            self.mj.mj_name2id(self.model, self.mj.mjtObj.mjOBJ_BODY, f"t{self.names.index(name)}")
-        ].copy()
+        return self.data.xpos[self._bodies[self.names.index(name)]].copy()
+
+    def _joint(self, name):
+        j = self.model.body_jntadr[self._bodies[self.names.index(name)]]
+        return self.model.jnt_qposadr[j], self.model.jnt_dofadr[j]
 
     def look(self, point):
         """Свести оба глаза на точку (вергенция)."""
@@ -131,14 +183,14 @@ class Room:
 
     def push(self, name, velocity):
         """Толкнуть понятие: задать скорость центра (м/с)."""
-        i = self.names.index(name)
-        self.data.qvel[6 * i : 6 * i + 3] = velocity
+        _, v = self._joint(name)
+        self.data.qvel[v : v + 3] = velocity
 
     def drop(self, name, height):
         """Поднять понятие на высоту (м) над полом и отпустить."""
-        i = self.names.index(name)
-        self.data.qpos[7 * i + 2] = height
-        self.data.qvel[6 * i : 6 * i + 6] = 0
+        q, v = self._joint(name)
+        self.data.qpos[q + 2] = height
+        self.data.qvel[v : v + 6] = 0
         self.mj.mj_forward(self.model, self.data)
 
     def _impulse(self, con):
@@ -153,26 +205,28 @@ class Room:
         red = 1.0 / sum(1.0 / m for m in mass)
         return red * abs(float(np.dot(vel[0] - vel[1], con.frame[:3])))
 
+    def _label(self, geom):
+        return self._geoms.get(geom) or self.mj.mj_id2name(self.model, self.mj.mjtObj.mjOBJ_GEOM, geom)
+
+    def _contacts(self):
+        """Касания понятий сейчас: {пара тел: контакт}; удар — пара тел, а не пара кусков скана."""
+        now = {}
+        for con in self.data.contact[: self.data.ncon]:
+            labels = (self._label(con.geom1), self._label(con.geom2))
+            if labels[0] in self.names or labels[1] in self.names:
+                now.setdefault(tuple(sorted(labels)), con)
+        return now
+
     def step(self):
         """Один кадр мира: SUB шагов физики; новые контакты понятий — удары."""
         for _ in range(SUB):
             self.mj.mj_step(self.model, self.data)
-            now = {}
-            for con in self.data.contact[: self.data.ncon]:
-                pair = tuple(sorted((con.geom1, con.geom2)))
-                if any(g in self._geoms for g in pair):
-                    now[pair] = con
+            now = self._contacts()
             for pair in now.keys() - self._touching:
                 imp = IMPULSE * self._impulse(now[pair])
-                who = [self._geoms[g] for g in pair if g in self._geoms]
-                other = [
-                    self._geoms.get(g, self.mj.mj_id2name(self.model, self.mj.mjtObj.mjOBJ_GEOM, g))
-                    for g in pair
-                ]
+                who = pair[1] if pair[1] in self.names else pair[0]
                 if imp > QUIET:
-                    self.hits.append(
-                        (self.frame, imp, who[-1], other[0] if other[0] != who[-1] else other[1])
-                    )
+                    self.hits.append((self.frame, imp, who, pair[0] if pair[1] == who else pair[1]))
             self._touching = set(now)
         self.frame += 1
 
