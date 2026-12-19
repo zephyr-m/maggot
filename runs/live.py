@@ -31,7 +31,7 @@ HEAD = "words_head.pkl"  # голова слов рядом с сессиями
 
 
 HINT = "Говори про предмет на экране, как с малышом. Enter в терминале — выключить или включить микрофон."
-BIG = 16  # во сколько раз увеличить кадр 16×16, чтобы его было видно
+BIG = 4  # во сколько раз увеличить кадр 64×64, чтобы его было видно
 BANDS = 32  # полос спектра голоса
 
 
@@ -48,7 +48,7 @@ class Rerun:
             rrb.Blueprint(
                 rrb.Grid(
                     rrb.TextDocumentView(origin="сейчас", name="Сейчас на сцене"),
-                    rrb.Spatial2DView(origin="сцена", name="Что видят его глаза (16×16)"),
+                    rrb.Spatial2DView(origin="сцена", name="Что видят его глаза (64×64)"),
                     rrb.Vertical(
                         rrb.BarChartView(origin="спектр", name="Он слышит: спектр твоего голоса"),
                         rrb.TimeSeriesView(origin="голос", name="Твой голос: громкость"),
@@ -130,7 +130,7 @@ class Mind:
 
     def _scene(self, ep):
         if ep.i not in self.cache:
-            frames = world.scene(ep, seed=self.seed * 100 + ep.i).frames
+            frames = world.scene(ep, seed=self.seed * 100 + ep.i).sharp  # глаза сознания 64×64 (ZEP-96)
             self.cache = {ep.i: (frames, self.see(frames).mean(0))}  # держим только текущий эпизод
         return self.cache[ep.i]
 
@@ -192,7 +192,7 @@ def talk(session_dir, seed, minutes, mic, screen, model, view, see, speech=recor
     """Живая сессия с окном; голова слов загружается и сохраняется рядом с сессиями."""
     root = Path(session_dir).parent
     eps = schedule.make(seed, minutes)
-    probe = see(world.scene(eps[0], seed=seed * 100).frames).mean(0)
+    probe = see(world.scene(eps[0], seed=seed * 100).sharp).mean(0)
     mind = Mind(seed, eps, see, load_head(root, len(probe), seed), view)
     heard = record.Listener(model, hear=mind.hear, speech=speech)
     path = live(session_dir, seed, minutes, _Tap(mic, mind, mute), screen, heard)

@@ -33,7 +33,13 @@ def hits(scenes):
         loud = [k for k, imp, _, _ in sc.hits if imp > LOUD and k >= HIT_FRAMES and y[k] > 0]
         if len(sc.concepts) == 1 and loud:
             c, k = CONCEPTS[sc.concepts[0]], loud[0]
-            out.append((float(np.log(y[k])), sc.frames[k - HIT_FRAMES : k], c.mat.density * c.size**2))
+            out.append(
+                (
+                    float(np.log(y[k])),
+                    (sc.frames[k - HIT_FRAMES : k], sc.sharp[k - HIT_FRAMES : k]),
+                    c.mat.density * c.size**2,
+                )
+            )
     return out
 
 
@@ -41,8 +47,8 @@ def heavy(parent, seed):
     """Веха 2.6 на одном сиде: parent — родительская метакогниция при рождении (её глаза)."""
     see = grown(seed).see
     look = {
-        "vision": lambda fr: see(fr).mean(0),
-        "eyes": lambda fr: parent.space.infer(fr.reshape(len(fr), -1).astype(float))[0].mean(0),
+        "vision": lambda fr: see(fr[1]).mean(0),  # глаза сознания: чёткий кадр 64×64 (ZEP-96)
+        "eyes": lambda fr: parent.space.infer(fr[0].reshape(len(fr[0]), -1).astype(float))[0].mean(0),
     }
     day = hits(life.scenes(_seed(seed, 6), T.HEAVY_DAY_MINUTES))
     test = hits(life.scenes(_seed(seed, 4), T.HEAVY_TEST_MINUTES))

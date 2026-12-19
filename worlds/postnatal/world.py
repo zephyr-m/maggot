@@ -47,6 +47,7 @@ class Scene:
     screens: tuple = ()
     sound: np.ndarray = None
     shape: np.ndarray = None
+    sharp: np.ndarray = None  # (T, 64, 64): тот же кадр для глаз сознания (ZEP-96)
 
     def channels(self, drop=()):
         """Три грани такта; выключенный канал (ModDrop, как в утробе) — нули, остальные те же."""
@@ -128,7 +129,8 @@ def scene(episode_or_concepts, event=None, seconds=None, seed=0):
 
     space.on_collision(post_solve=post_solve)
     n = round(seconds * FPS)
-    frames, track, forms = [], [], []
+    frames, track, forms, sharps = [], [], [], []
+    eye = np.random.default_rng([seed, picture.SHARP])  # свой шум чёткого кадра: кадры 16×16 те же
     screens = (SCREEN,) if event in ("прячется", "выглядывает") else ()
     for k[0] in range(n):
         t = k[0] / FPS
@@ -145,8 +147,17 @@ def scene(episode_or_concepts, event=None, seconds=None, seed=0):
             picture.Thing(c, x, y, a, RADIUS * c.size) for c, (x, y, a) in zip(concepts, row, strict=True)
         ]
         frames.append(picture.frame(things, screens, rng=rng))
+        sharps.append(picture.sharp(things, screens, rng=eye))
         forms.append(shape.field(things))
     heard = sound.hear(hits, n, FPS)
     return Scene(
-        tuple(names), event, np.array(frames), np.array(track), hits, screens, heard, np.array(forms)
+        tuple(names),
+        event,
+        np.array(frames),
+        np.array(track),
+        hits,
+        screens,
+        heard,
+        np.array(forms),
+        np.array(sharps),
     )

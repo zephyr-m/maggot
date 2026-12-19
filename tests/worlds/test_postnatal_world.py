@@ -9,7 +9,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import cross_val_score
 
 from prereg.sealed import CONFIRM_SEEDS
-from worlds.postnatal import picture, world
+from worlds.postnatal import mobile, picture, world
 from worlds.postnatal.concepts import CONCEPTS
 from worlds.postnatal.mother import schedule
 from worlds.postnatal.mother.words import WORDS
@@ -133,3 +133,14 @@ def test_three_channels_share_time_and_drop_one():
     dropped = sc.channels(drop=("sound",))
     assert not dropped["sound"].any()
     assert np.array_equal(dropped["picture"], ch["picture"]) and np.array_equal(dropped["shape"], ch["shape"])
+
+
+def test_sharp_frame_is_the_same_scene_at_64():
+    """Глаза сознания (ZEP-96): чёткий кадр 64×64 — та же сцена; сжатый в 16×16, он ≈ кадр эталона."""
+    sc = world.scene(("мяч",), "катится", 2.0, seed=5)
+    assert sc.sharp.shape == (len(sc.frames), picture.SHARP, picture.SHARP)
+    pooled = sc.sharp.reshape(len(sc.sharp), 16, 4, 16, 4).mean((2, 4))
+    assert np.abs(pooled - sc.frames).max() < 0.1  # разница — только шум
+    assert np.array_equal(world.scene(("мяч",), "катится", 2.0, seed=5).frames, sc.frames)
+    day = mobile.day(5, 20, concept="мяч")
+    assert day["sharp"].shape == (20, picture.SHARP, picture.SHARP)

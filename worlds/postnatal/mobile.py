@@ -46,6 +46,7 @@ class MobileEnv(gym.Env):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
         super().reset(seed=seed)
+        self.eye = np.random.default_rng(None if seed is None else [seed, picture.SHARP])  # шум чёткого кадра
         opts = options or {}
         self.yoked = None if self.tied else np.asarray(opts.get("yoked", ()), bool)
         names = sorted(CONCEPTS)
@@ -63,10 +64,16 @@ class MobileEnv(gym.Env):
         self.t, self.last = 0, 0
         return self._frame(), {"pushed": False}
 
-    def _frame(self):
+    def _thing(self):
         x, y = self.body.position
-        thing = picture.Thing(self.toy, x / ROOM, y / ROOM, self.body.angle, RADIUS * self.toy.size)
-        return picture.frame([thing], noise=self.noise, rng=self.np_random)
+        return picture.Thing(self.toy, x / ROOM, y / ROOM, self.body.angle, RADIUS * self.toy.size)
+
+    def _frame(self):
+        return picture.frame([self._thing()], noise=self.noise, rng=self.np_random)
+
+    def sharp(self):
+        """Тот же кадр 64×64 для глаз сознания (ZEP-96); кадры 16×16 и их шум не меняются."""
+        return picture.sharp([self._thing()], noise=self.noise, rng=self.eye)
 
     def step(self, action):
         kicked = int(action) != 0 and self.last == 0  # начало вспышки лепета
@@ -88,14 +95,15 @@ gym.register(id="Mobile-v0", entry_point="worlds.postnatal.mobile:MobileEnv")
 def day(seed, frames, yoked=None, concept=None):
     """День в кроватке под лепет ножки: yoked — такты толчков привязанного младенца (спаренный).
 
-    -> {"frames": (T, 16, 16), "kicked": (T,), "pushed": (T,), "swing": (T,)}."""
+    -> {"frames": (T, 16, 16), "sharp": (T, 64, 64), "kicked": (T,), "pushed": (T,), "swing": (T,)}."""
     env = MobileEnv(tied=yoked is None, concept=concept)
     first, _ = env.reset(seed=seed, options={"yoked": yoked} if yoked is not None else None)
     acts = babble_actions(np.random.default_rng(seed), frames)
-    out = {"frames": [first], "kicked": [], "pushed": [], "swing": []}
+    out = {"frames": [first], "sharp": [], "kicked": [], "pushed": [], "swing": []}
     for a in acts:
         f, _, _, _, info = env.step(a)
         out["frames"].append(f)
+        out["sharp"].append(env.sharp())
         for k in ("kicked", "pushed", "swing"):
             out[k].append(info[k])
     out["frames"] = np.array(out["frames"][1:])
