@@ -34,7 +34,7 @@ python -m milestones.mental_age
 | `parent/mind/` | внимание и выбор игры, правила с автором, рабочая память и такт |
 | `spine/` | спинной мозг: рефлексы, «больно»; в петле тела утробы, наверх — что почувствовал |
 | `worlds/` | единственный источник опыта: утроба, волны, лепет, сердце, сцены |
-| `worlds/postnatal/mother/` | речь матери (ZEP-33): сцены → голос Zephyr → Whisper → слова у сцены → журнал 61 ч; `python -m worlds.postnatal.mother`, [§20](spec/architecture_trunk_and_branches.md#20-речь-матери-zep-33-18122026) |
+| `worlds/postnatal/mother/` | речь матери (ZEP-33): сцены → голос Zephyr (запись или вживую, `live`, ZEP-79) → Whisper → слова у сцены → журнал 61 ч; `python -m worlds.postnatal.mother`, [§20](spec/architecture_trunk_and_branches.md#20-речь-матери-zep-33-18122026) |
 | `prereg/` | пререгистрация и запечатанные сиды 2001–2010 |
 
 Вне слоёв: `tools/` (archcheck), `tests/`, `kaggle/` (запуск на Kaggle), `archive/` (архив v0–v4, заморожен, ZEP-39), `results/`, `docs/`.

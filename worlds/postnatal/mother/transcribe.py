@@ -3,7 +3,8 @@
 Метки слов (word_timestamps) нужны, чтобы привязать слово к эпизоду сцены. VAD
 выбрасывает тишину, чтобы Whisper не выдумывал слова в паузах. Модель подаётся
 снаружи (в CI — фальшивка); по умолчанию large-v3 на CPU в int8.
-Результат — words.json рядом с voice.wav.
+Результат — words.json рядом с voice.wav. Живой режим (record.Listener, ZEP-79) подаёт фразу
+массивом с её началом в сессии (offset), и метки ложатся на ту же шкалу, что у записи.
 """
 
 import json
@@ -32,10 +33,12 @@ def load_model(size=MODEL):
     return WhisperModel(size, device="cpu", compute_type="int8")
 
 
-def transcribe(wav, model):
-    segments, _ = model.transcribe(str(wav), language="ru", word_timestamps=True, vad_filter=True)
+def transcribe(wav, model, offset=0.0):
+    """wav — путь к файлу или фраза (float32, 16 кГц); offset — её начало в сессии, с."""
+    audio = wav if hasattr(wav, "dtype") else str(wav)
+    segments, _ = model.transcribe(audio, language="ru", word_timestamps=True, vad_filter=True)
     return [
-        Word(w.word.strip(), round(w.start, 3), round(w.end, 3), round(w.probability, 3))
+        Word(w.word.strip(), round(offset + w.start, 3), round(offset + w.end, 3), round(w.probability, 3))
         for s in segments
         for w in s.words
         if w.word.strip()
