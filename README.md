@@ -5,7 +5,7 @@
 - 📜 Спецификация: [spec/architecture_trunk_and_branches.md](spec/architecture_trunk_and_branches.md)
 - 🗺️ Карта модулей: [спека §18](spec/architecture_trunk_and_branches.md#18-карта-модулей-zep-40-18122026), с кодом её сверяет `tools/archcheck.py`
 - 📊 Результаты и история v0–v4: [docs/results.md](docs/results.md), журнал [docs/lab_journal.html](docs/lab_journal.html)
-- 🔒 Пререгистрация H1–H5: [prereg/PREREGISTRATION.md](prereg/PREREGISTRATION.md). на запечатанных 2001–2010 подтверждены H1 (стадия 1 повторилась, [results/confirm_H1.csv](results/confirm_H1.csv)) и H2 (почкование, [results/confirm_H2.csv](results/confirm_H2.csv)); H3 опровергнута: 1.3 в потолке и с одним каналом ([results/confirm_H3.csv](results/confirm_H3.csv))
+- 🔒 Пререгистрация H1–H5: [prereg/PREREGISTRATION.md](prereg/PREREGISTRATION.md). на запечатанных 2001–2010 подтверждены H1 (стадия 1 повторилась, [results/confirm_H1.csv](results/confirm_H1.csv)) и H2 (почкование, [results/confirm_H2.csv](results/confirm_H2.csv)); H3 опровергнута: 1.3 в потолке и с одним каналом ([results/confirm_H3.csv](results/confirm_H3.csv)), и H3′ без потолка тоже: +0,6 п. п. на 3001–3010 ([results/confirm_H3p.csv](results/confirm_H3p.csv))
 
 ## Где мы сейчас
 
