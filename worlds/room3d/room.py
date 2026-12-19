@@ -185,6 +185,8 @@ class Room:
         ]
         owner = dict(zip(self._bodies, self.names, strict=True))
         self._geoms = {g: owner[b] for g, b in enumerate(self.model.geom_bodyid) if b in owner}
+        self._labels = [self._label(g) for g in range(self.model.ngeom)]  # имена считаем один раз
+        self._mine = np.array([lab in self.names for lab in self._labels], bool)  # кусок понятия
         self.hits, self.frame = [], 0
         self.prefix, self.motors = prefix, []
         if body:
@@ -253,11 +255,10 @@ class Room:
 
     def _contacts(self):
         """Касания понятий сейчас: {пара тел: контакт}; удар — пара тел, а не пара кусков скана."""
-        now = {}
-        for con in self.data.contact[: self.data.ncon]:
-            labels = (self._label(con.geom1), self._label(con.geom2))
-            if labels[0] in self.names or labels[1] in self.names:
-                now.setdefault(tuple(sorted(labels)), con)
+        now, geom = {}, self.data.contact.geom[: self.data.ncon]  # отбор массивом numpy, без цикла по всем
+        for i in np.flatnonzero(self._mine[geom].any(axis=1)):
+            labels = (self._labels[geom[i, 0]], self._labels[geom[i, 1]])
+            now.setdefault(tuple(sorted(labels)), self.data.contact[i])
         return now
 
     def _water(self):
