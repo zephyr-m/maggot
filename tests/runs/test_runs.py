@@ -90,8 +90,8 @@ def test_confirm_stays_sealed():
 
 def test_confirm_resume_does_not_repeat_journal(tmp_path, monkeypatch):
     """Прогон оборвался и продолжен с чекпоинта: строки сидов в журнале не повторяются."""
-    monkeypatch.setattr(confirm, "womb_of", lambda seed, channels=None: None)
-    monkeypatch.setattr(confirm, "born", lambda seed, clips: seed)
+    monkeypatch.setattr(confirm, "grow", lambda seeds, channels=None: None)
+    monkeypatch.setattr(confirm, "brain", lambda seed, channels=None: seed)
     monkeypatch.setattr(
         confirm.m13, "check", lambda mk, seed: MilestoneResult("1.3", True, {"pair_acc_pp": 100.0})
     )

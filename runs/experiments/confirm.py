@@ -20,9 +20,9 @@ import numpy as np
 
 from milestones.seeds import aggregate
 from milestones.stage1 import m1_3_violation as m13
-from parent.gestation import born, womb_of
 from prereg.sealed import CONFIRM_SEEDS
 from runs import journal
+from runs.brains import brain, grow
 from runs.experiments import stage1
 from runs.experiments.budding import budding
 from worlds.prenatal import womb
@@ -58,13 +58,15 @@ def _copy(parent, _seed=None):
 
 def h3(cfg, ck, log_path):
     diffs = []
+    for channels in (womb.CHANNELS, ("waves",)):  # мозги сидов параллельно и в кэш (ZEP-80)
+        grow(cfg.seed, channels)
     for seed in cfg.seed:
         acc, fresh = {}, False  # fresh: сид считали сейчас, а не взяли из чекпоинта (журнал без повторов)
         for name, channels in (("3", womb.CHANNELS), ("1", ("waves",))):
             unit = f"{seed}/H3/{name}"
             if not ck.done(unit):
                 fresh = True
-                parent = born(seed, womb_of(seed, channels=channels))
+                parent = brain(seed, channels)
                 ck.finish(unit, m13.check(partial(_copy, parent), seed))
             acc[name] = ck.result(unit).metrics["pair_acc_pp"]
         diffs.append(acc["3"] - acc["1"])
@@ -83,11 +85,12 @@ def h3(cfg, ck, log_path):
 
 def h2(cfg, ck, log_path):
     rs = []
+    grow(cfg.seed)  # мозги сидов параллельно и в кэш (ZEP-80)
     for seed in cfg.seed:
         unit = f"{seed}/H2"
         fresh = not ck.done(unit)
         if fresh:
-            ck.finish(unit, budding(born(seed, womb_of(seed)), seed))
+            ck.finish(unit, budding(brain(seed), seed))
         rs.append(ck.result(unit))
         if fresh:
             journal.append(log_path, cfg, seed, rs[-1].name, stage1.plain(rs[-1].metrics), rs[-1].passed)
