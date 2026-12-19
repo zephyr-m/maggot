@@ -63,6 +63,7 @@ EXPERIMENTS = (
     "birth",
     "binding",
     "nights",
+    "vision",
 )  # исполняет runs/run.py
 
 
