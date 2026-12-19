@@ -64,7 +64,9 @@ class Replay:
         K = parent.fast.K
         if not len(K):
             return 0
-        day = parent.fast.V + (0.0 if self.W is None else np.c_[K, np.ones(len(K))] @ self.W)  # память + выученное
+        day = parent.fast.V + (
+            0.0 if self.W is None else np.c_[K, np.ones(len(K))] @ self.W
+        )  # память + выученное
         dreams = dream_keys(parent, len(K), rng)
         X = np.c_[np.r_[K, dreams], np.ones(len(K) + len(dreams))]
         Y = np.r_[day, np.zeros((len(dreams), day.shape[1]))]
