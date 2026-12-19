@@ -19,6 +19,7 @@ _.damping  # pymunk.Space.damping: читает Pymunk (worlds/postnatal/mobile.
 _.solref  # MjsGeom.solref: читает компилятор MuJoCo (worlds/room3d/room.py, скан)
 _.conaffinity  # MjSpec.conaffinity: читает компилятор MuJoCo (worlds/room3d/body.py, hand.py)
 _.forcerange  # MjSpec.forcerange: читает компилятор MuJoCo (worlds/room3d/body.py, hand.py)
+_.limited  # MjSpec.limited: предел длины сухожилия (worlds/room3d/ribbon.py)
 _.forcelimited  # MjSpec.forcelimited: читает компилятор MuJoCo (worlds/room3d/body.py, hand.py)
 _.ctrlrange  # MjSpec.ctrlrange: читает компилятор MuJoCo (worlds/room3d/body.py, hand.py)
 _.targetbody  # MjSpec.targetbody: читает компилятор MuJoCo (worlds/room3d/body.py, hand.py)
