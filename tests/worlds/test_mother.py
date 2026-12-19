@@ -182,6 +182,8 @@ class _Phrases:
 
     def transcribe(self, audio, **kw):
         assert audio.dtype == np.float32 and kw["language"] == "ru" and kw["word_timestamps"]
+        hinted = set(kw["hotwords"].split())
+        assert hinted == set(WORDS)  # подсказка словаря — все 22 слова (ZEP-94)
         self.lengths.append(len(audio) / record.RATE)
         w = SimpleNamespace(word=f" {self.texts.pop(0)}", start=0.0, end=0.5, probability=0.9)
         return [SimpleNamespace(words=[w])], None

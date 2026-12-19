@@ -3,6 +3,7 @@
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from runs import live
 from worlds.postnatal.mother import record, schedule, transcribe
@@ -88,3 +89,22 @@ def test_live_window_shows_and_learns(tmp_path):
     assert transcribe.load(tmp_path / "s001")[0].text.startswith("смотри")
     head = live.load_head(tmp_path, 256, 0)
     assert head.vocab and "смотри" in head.vocab
+
+
+class _AskedError(Exception):
+    """Остановка запуска сразу после выбора модели: до микрофона и окна не доходим."""
+
+
+def test_live_takes_small_whisper(tmp_path, monkeypatch):
+    """Живой разговор без --model берёт лёгкий small (ZEP-94)."""
+    asked = []
+
+    def load_model(size):
+        asked.append(size)
+        raise _AskedError
+
+    monkeypatch.setattr(transcribe, "load_model", load_model)
+    monkeypatch.setattr(live, "grown", lambda seed: SimpleNamespace(see=None))
+    with pytest.raises(_AskedError):
+        live.main([str(tmp_path / "s001"), "--seed", "1001"])
+    assert asked == ["small"]
