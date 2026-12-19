@@ -46,7 +46,7 @@ pip install -r requirements.txt           # heavy: requirements-heavy.txt, ли�
 python -m runs.run runs/stage1.json       # ~3 мин: вехи, сон, SEEKING на 3 сидах → results/parent_stage1.json
 python -m runs.run runs/ultrasound.json   # ~1 мин: УЗИ от зачатия до рождения → results/ultrasound.{json,png}
 python -m runs.run runs/birth.json        # ~30 мин на сид: веха 2.0 «рождение» → results/birth.json
-python -m runs.run runs/binding.json      # ~3 мин на сид: веха 2.1 «связка граней» → results/binding.json
+python -m runs.run runs/binding.json      # ~3 мин на сид: вехи 2.1 «связка граней» и 2.1′ без подсказки → results/binding.json
 python -m runs.run runs/nights.json       # ~10 мин на сид: ночи после рождения → results/nights.json
 python -m runs.run runs/v4.json           # воспроизвести ночной v4 и сверить с results/
 python -m runs.run runs/sb3.json          # PPO/A2C/random в утробе, IQM по rliable

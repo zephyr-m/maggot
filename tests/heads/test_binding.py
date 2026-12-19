@@ -2,7 +2,8 @@
 
 import numpy as np
 
-from heads.binding import FACETS, Binding, agreement, onset, sharpness
+from heads.binding import FACETS, Binding, agreement, motion, onset, sharpness
+from milestones.stage2 import m2_1_binding as m21
 
 
 def _toy(rng, n=60, hit=30):
@@ -34,3 +35,37 @@ def test_learns_sound_in_step_and_tells_shift():
     out = head.sync(feats, sound, shift=10)
     for k in ("picture", "shape", "transfer"):
         assert out[k][0] > 0.5 > out[k][1]  # в такт — связаны, сдвинуто — нет
+
+
+def _decoupled_toy(rng, n=60):
+    """Удар — разворот вниз→вверх со звуком; тихая смена той же резкости — разворот вверх→вниз."""
+    y, sound = np.zeros(n), np.zeros((n, 8))
+    hit, quiet = int(rng.integers(10, 25)), int(rng.integers(35, 50))
+    v = rng.uniform(0.02, 0.05)
+    y[:hit] = v * (hit - np.arange(hit))  # падает к полу
+    y[hit:quiet] = v * (np.arange(quiet - hit))  # отскок вверх
+    y[quiet:] = y[quiet - 1] - v * np.arange(n - quiet)  # тихо пошёл вниз
+    sound[hit + 1 :, :] = np.exp(-np.arange(n - hit - 1) / 3.0)[:, None]  # разворот виден в hit + 1
+    x = np.c_[y, rng.normal(0, 1e-4, (n, 2))]
+    return {"picture": motion(x), "shape": motion(x)}, sound
+
+
+def test_motion_sees_sign_of_change():
+    x = np.r_[np.arange(5.0), 4 - np.arange(5.0)][:, None]
+    m = motion(x)
+    assert m.shape == (10, 3) and not m[:2, :2].any()
+    assert np.allclose(m[:, 0], np.abs(m[:, 1]))  # модуль и знак одной смены
+
+
+def test_decoupled_probe_random_at_chance_trained_above():
+    """2.1′: тихая смена той же резкости не обманывает обученную, а случайные — на уровне случая."""
+    rng = np.random.default_rng(0)
+    day, test = [_decoupled_toy(rng) for _ in range(40)], [_decoupled_toy(rng) for _ in range(40)]
+    dims = dict.fromkeys(FACETS, 3 * 3)
+    head = Binding(dims)
+    for feats, sound in day:
+        head.learn(feats, sound)
+    test = [(feats, onset(sound)) for feats, sound in test]
+    assert m21.decoupled(head, test, "picture") > 0.9
+    rand = np.mean([m21.decoupled(Binding(dims, seed=k), test, "picture") for k in range(20)])
+    assert abs(rand - 0.5) < 0.2

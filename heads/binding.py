@@ -26,16 +26,26 @@ def sharpness(x):
     return np.vstack([np.zeros((2, x.shape[1])), d2])
 
 
+def motion(x):
+    """Смена грани со знаком (2.1′, ZEP-83): |Δ²x|, Δ²x и Δx по кадрам. Удар — это не любая резкая
+    смена, а разворот движения (падало вниз — пошло вверх); модуль этого не видит. x: (T, d)."""
+    x = np.asarray(x, float).reshape(len(x), -1)
+    d1 = np.vstack([np.zeros((1, x.shape[1])), np.diff(x, 1, axis=0)])
+    d2 = np.vstack([np.zeros((2, x.shape[1])), np.diff(x, 2, axis=0)])
+    return np.hstack([np.abs(d2), d2, d1])
+
+
 def onset(sound):
     """Начало звука по кадрам: рост громкости (сумма полос), спад — ноль. sound: (T, BANDS)."""
     loud = np.asarray(sound, float).sum(1)
     return np.r_[loud[0], np.maximum(np.diff(loud), 0)]
 
 
-def facets(parent, scene):
-    """Грани сцены для связки: {грань: резкость (T, d)}; картинка — через глаза эталона."""
+def facets(parent, scene, change=sharpness):
+    """Грани сцены для связки: {грань: смена (T, d)}; картинка — через глаза эталона.
+    change — sharpness (2.1) или motion (2.1′)."""
     r, _ = parent.space.infer(scene.frames.reshape(len(scene.frames), -1).astype(float))
-    return {"picture": sharpness(r), "shape": sharpness(scene.shape)}
+    return {"picture": change(r), "shape": change(scene.shape)}
 
 
 def agreement(a, b):
