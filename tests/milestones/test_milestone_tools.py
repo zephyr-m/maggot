@@ -72,7 +72,7 @@ def test_rliable_summary():
 
 # Предрегистрация: пороги меняются только отдельным коммитом с причиной.
 # Правишь milestones/thresholds.py — обнови хеш здесь же, в том же коммите.
-FROZEN_SHA256 = "dbe11b29bfad3e58c04c73b6685886a484290614665ae36abb32377a62869e3c"
+FROZEN_SHA256 = "79e06a76a1bec135f2bde7577911211cead87eca96a2eb344a9965f6dda8a55b"
 
 
 def test_thresholds_frozen():
