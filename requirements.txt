@@ -1,11 +1,11 @@
 numpy
 scipy
 matplotlib
-pymunk>=7.0
-gymnasium>=1.0
+pymunk>=7.4.0
+gymnasium>=1.4.0
 rliable>=1.2
-pandas<3  # arch (зависимость rliable) ещё не дружит с pandas 3
+pandas<4  # arch (зависимость rliable) ещё не дружит с pandas 3
 pytest
-pytest-xdist>=3.6  # параллельный быстрый CI: pytest -n auto (ZEP-51)
-pymorphy3>=2.0  # леммы русской речи матери (worlds/postnatal/mother, ZEP-33)
-mlflow>=3.10,<4  # трекинг прогонов (ZEP-43): локально, OUT/mlflow.db
+pytest-xdist>=3.9.0  # параллельный быстрый CI: pytest -n auto (ZEP-51)
+pymorphy3>=2.0.6  # леммы русской речи матери (worlds/postnatal/mother, ZEP-33)
+mlflow>=3.18.1,<4  # трекинг прогонов (ZEP-43): локально, OUT/mlflow.db
