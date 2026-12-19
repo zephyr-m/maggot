@@ -32,6 +32,13 @@ class _View:
     def bond(self, word, p):
         self.log["bond"].append((word, p))
 
+    def now(self, caption, muted):
+        self.log.setdefault("now", []).append((caption, muted))
+
+    def level(self, rms, bands):
+        assert len(bands) == live.BANDS
+        self.log.setdefault("level", []).append(rms)
+
 
 class _Mic:
     """Мама говорит в каждом эпизоде: тон 1 с в начале эпизода, дальше тишина."""
@@ -82,7 +89,7 @@ def test_live_window_shows_and_learns(tmp_path):
     path = live.talk(tmp_path / "s001", 1001, 3.0, _Mic(eps), _Screen(), _Whisper(eps), view, see, _speech)
     assert path.exists() and (tmp_path / live.HEAD).exists()
     assert view.log["scene"] > 100 and view.log["expects"] >= len(eps)
-    assert len(view.log["heard"]) >= len(eps) - 2 and all("→" in h for h in view.log["heard"])
+    assert len(view.log["heard"]) >= len(eps) - 2 and all(" — про " in h for h in view.log["heard"])
     words = [w for w, _ in view.log["bond"]]
     assert set(words) <= {e.concepts[0] for e in eps} and len(words) >= len(eps) - 2
     assert all(0 < v < 1 for _, v in view.log["bond"])  # вероятность верного слова среди 22
@@ -108,3 +115,31 @@ def test_live_takes_small_whisper(tmp_path, monkeypatch):
     with pytest.raises(_AskedError):
         live.main([str(tmp_path / "s001"), "--seed", "1001"])
     assert asked == ["small"]
+
+
+def test_mute_silences_and_spectrum_shows_voice(tmp_path):
+    """Enter выключает микрофон: дальше тишина и громкость 0; спектр тона виден в своей полосе."""
+    tone = (1000 * np.sin(2 * np.pi * 440 * np.arange(record.BLOCK) / record.RATE)).astype(np.int16)
+    bands = live.spectrum(tone)
+    assert np.argmax(bands) == int(440 // (4000 / live.BANDS))
+    mute = live.Mute(keys=iter(["\n"]))  # одно нажатие Enter
+    import time  # noqa: PLC0415
+
+    time.sleep(0.05)
+    assert mute.on
+    eps = schedule.make(1001, 0.5)
+    view = _View()
+    live.talk(
+        tmp_path / "s",
+        1001,
+        0.5,
+        _Mic(eps),
+        _Screen(),
+        _Whisper(eps),
+        view,
+        lambda fr: fr.reshape(len(fr), -1),
+        _speech,
+        mute,
+    )
+    assert max(view.log["level"]) == 0 and all(m for _, m in view.log["now"])
+    assert not view.log["heard"]
