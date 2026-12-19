@@ -136,3 +136,74 @@ class Loudness:
 
     def expect(self, picture):
         return self.model.predict(picture)
+
+
+# ---------- Первые слова (ZEP-78, питч рождения Г5, веха 2.2 = H4) ----------
+# Голова слов связывает фразу мамы с тем, что Опарыш видит в этот миг. Контрастно, как CVCL
+# (Vong et al. 2024): вложение фразы (среднее слов) и проекция сцены (зрение 2.3) сближаются у
+# настоящей пары и расходятся у чужих пар из недавней памяти (InfoNCE в обе стороны). Учится на
+# ходу, фраза за фразой: так в живом режиме видно, как растёт связь слово ↔ предмет.
+WORD_DIM = 16  # общее пространство слов и сцен
+TAU = 0.2  # температура InfoNCE
+WORD_LR = 0.05  # шаг SGD
+WORD_STEPS = 3  # шагов на новую пару
+MEMORY = 64  # пар в памяти для чужих (негативов)
+
+
+class Words:
+    """Голова слов: learn(слова фразы, признаки сцены) по одной паре; match, choose, expect."""
+
+    def __init__(self, scene_dim, seed=0):
+        self.rng = np.random.default_rng(seed)
+        self.W = self.rng.normal(0, 1 / np.sqrt(scene_dim), (scene_dim, WORD_DIM))
+        self.vocab, self.E, self.memory = {}, np.zeros((0, WORD_DIM)), []
+
+    def _ids(self, words):
+        for w in words:
+            if w not in self.vocab:
+                self.vocab[w] = len(self.vocab)
+                self.E = np.vstack([self.E, self.rng.normal(0, 0.1, WORD_DIM)])
+        return [self.vocab[w] for w in words]
+
+    def _say(self, ids):
+        return self.E[ids].mean(0)
+
+    def learn(self, words, scene):
+        """Одна пара «фраза — сцена»; пустая фраза ничего не учит."""
+        if not words:
+            return self
+        self.memory = [*self.memory[-(MEMORY - 1) :], (self._ids(words), np.asarray(scene, float))]
+        for _ in range(WORD_STEPS):
+            self._step()
+        return self
+
+    def _step(self):
+        ids = [m[0] for m in self.memory]
+        X = np.array([m[1] for m in self.memory])
+        U, V = np.array([self._say(i) for i in ids]), X @ self.W
+        logits = U @ V.T / TAU
+        P = np.exp(logits - logits.max(1, keepdims=True))
+        Q = np.exp(logits - logits.max(0, keepdims=True))
+        G = (P / P.sum(1, keepdims=True) + Q / Q.sum(0, keepdims=True) - 2 * np.eye(len(ids))) / (
+            TAU * len(ids)
+        )
+        gU, gV = G @ V, G.T @ U
+        self.W -= WORD_LR * X.T @ gV
+        for row, i in zip(gU, ids, strict=True):
+            np.subtract.at(self.E, i, WORD_LR * row / len(i))
+
+    def match(self, word, scenes):
+        """Сходство слова со сценами (n,); незнакомое слово — нули."""
+        if word not in self.vocab:
+            return np.zeros(len(scenes))
+        return (np.asarray(scenes, float) @ self.W) @ self.E[self.vocab[word]]
+
+    def choose(self, word, scenes):
+        """Номер сцены, которую слово называет (выбор референта, H4)."""
+        return int(np.argmax(self.match(word, scenes)))
+
+    def expect(self, scene, words, k=3):
+        """Какие из words Опарыш ждёт услышать к сцене: [(слово, сходство)] по убыванию, k первых."""
+        v = np.asarray(scene, float) @ self.W
+        s = [(w, float(self.E[self.vocab[w]] @ v)) for w in words if w in self.vocab]
+        return sorted(s, key=lambda p: -p[1])[:k]
