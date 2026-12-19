@@ -10,13 +10,18 @@ CC BY-NC-SA 4.0) — открытый гуманоид 56 см, 30 сустав�
 - приводы: моторы по моменту → позиционные, как сервоприводы Dynamixel настоящего робота;
 - столкновения: тело касается мира (пол, предметы), но не себя (свои пары модели остаются);
 - глаза: две камеры на голове (≈4 см), сводятся на точку взгляда (room.py);
-- поза: сидит на полу, ноги вперёд — в этом этапе не ходит (питч, No-gos); ноги и пояс держат позу.
+- поза: сидит на полу, ноги вперёд — в этом этапе не ходит (питч, No-gos); ноги и пояс держат позу;
+- видимые части проще: в чертежах ≈1,4 млн треугольников, а пиксель глаза 64×64 на 0,3 м ≈ 5 мм;
+  вершины сводятся в клетки CELL (vertex clustering, Rossignac & Borrel 1993, через trimesh).
+  Масса и инерция заданы в модели явно, столкновения — свои сетки: физика та же.
 """
 
 import hashlib
+import os
 
 import mujoco
 import numpy as np
+import trimesh
 
 from worlds.room3d import hand, scans
 
@@ -48,6 +53,7 @@ BURST = (6, 20)  # кадров вспышки: привод идёт к нов�
 REACH = 0.35  # доля диапазона сустава, на которую уходит вспышка от позы покоя
 EYE = (0.026, 0.02, 0.05)  # глаз в системе головы: вперёд, вбок (полрасстояния), вверх, м
 FACE = 0.5 * np.pi  # робот смотрит вдоль +x, комната — вдоль +y
+CELL = 0.003  # клетка упрощения видимых частей, м (меньше пикселя глаза)
 
 
 def model(cache=CACHE):
@@ -63,6 +69,27 @@ def model(cache=CACHE):
 def fetch(cache=CACHE):
     """Скачать модель ToddlerBot (только её папку) на закреплённом коммите."""
     return scans.checkout(cache, REPO, COMMIT, [FOLDER], lambda: model(cache))
+
+
+def _lite(robot, cache):
+    """Видимые части тела — упрощённые копии сеток в cache/lite (считаются один раз)."""
+    out = cache / "lite"
+    out.mkdir(parents=True, exist_ok=True)
+    src = model(cache).parent / robot.meshdir
+    for mesh in robot.meshes:
+        lite = out / mesh.file
+        if not mesh.file.endswith("_visual.stl"):
+            continue
+        if not lite.exists():
+            m = trimesh.load(src / mesh.file)
+            m = trimesh.Trimesh(np.round(m.vertices / CELL) * CELL, m.faces)
+            m.update_faces(m.nondegenerate_faces())
+            m.update_faces(m.unique_faces())
+            m.remove_unreferenced_vertices()
+            tmp = lite.with_suffix(f".{os.getpid()}.stl")
+            m.export(tmp)
+            tmp.replace(lite)  # сиды параллельно: копия появляется целиком
+        mesh.file = str(lite.resolve())
 
 
 def _hand(robot, side):
@@ -83,6 +110,7 @@ def _hand(robot, side):
 def build(spec, cache=CACHE):
     """Посадить ToddlerBot в комнату spec (у начала координат, лицом к +y). Возвращает префикс имён."""
     robot = mujoco.MjSpec.from_file(str(model(cache)))
+    _lite(robot, cache)
     for side in ("left", "right"):
         _hand(robot, side)
     for g in robot.geoms:

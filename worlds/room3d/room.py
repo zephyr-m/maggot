@@ -20,7 +20,7 @@ from prereg.sealed import SEALED
 from worlds.postnatal import picture
 from worlds.postnatal.concepts import CONCEPTS
 from worlds.room3d import body as toddler
-from worlds.room3d import fovea, scans, water
+from worlds.room3d import fovea, ribbon, scans, water
 
 FPS = 20
 SUB = 25  # шагов физики на кадр (timestep 2 мс)
@@ -121,7 +121,7 @@ def _place(rng, reaches, pond=None):
     return places
 
 
-def _attach(spec, i, concept, child, place):
+def _attach(spec, i, concept, child, place, lift=0.0):
     """Скан понятия в комнату: свободное тело, масса от плотности материала, трение материала."""
     body = child.body("model")
     body.add_freejoint()
@@ -133,7 +133,7 @@ def _attach(spec, i, concept, child, place):
             g.density = m.density * 1000.0
             g.friction = [m.friction, 0.005, 0.0001]
             g.solref = [0.01, max(0.05, 1.0 - m.elasticity)]
-    spec.attach(child, prefix=f"t{i}_", frame=spec.worldbody.add_frame(pos=[place[0], place[1], 0.0]))
+    spec.attach(child, prefix=f"t{i}_", frame=spec.worldbody.add_frame(pos=[place[0], place[1], lift]))
 
 
 def to_parent(eyes):
@@ -147,10 +147,11 @@ class Room:
     """Комната с понятиями names; голова смотрит на первое. День жизни — для сетчатки.
 
     real — настоящие сканы (иначе шары); body — сидит ToddlerBot (иначе голова без тела);
-    pond — пруд (water.Pond) или None — ровный пол.
+    pond — пруд (water.Pond) или None — ровный пол; mobile — первое понятие висит на нити над
+    коленями, к нему идёт лента от правой ручки (ribbon.py; привязать — self.tie).
     """
 
-    def __init__(self, names, seed=0, day=0, real=True, body=True, pond=POND):
+    def __init__(self, names, seed=0, day=0, real=True, body=True, pond=POND, mobile=False):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
         self.mj, self.names, self.day = mujoco, tuple(names), day
@@ -160,7 +161,10 @@ class Room:
             mujoco.MjSpec.from_file(str(scans.model(n))) if real and n in scans.SCANS else None
             for n in self.names
         ]
-        places = _place(rng, [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)], pond)
+        reaches = [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)]
+        places = _place(rng, reaches, pond)
+        if mobile:  # первое понятие висит перед глазами
+            places[0] = ribbon.hang()
         spheres = [c if ch is None else None for c, ch in zip(concepts, children, strict=True)]
         spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body, pond=pond))
         if pond is not None:
@@ -172,7 +176,9 @@ class Room:
         self._cams = (f"{prefix}левый", f"{prefix}правый")
         for i, (c, ch, p) in enumerate(zip(concepts, children, places, strict=True)):
             if ch is not None:
-                _attach(spec, i, c, ch, p)
+                _attach(spec, i, c, ch, p, p[2] - reaches[i])
+        if mobile:
+            ribbon.add(spec, "t0" if children[0] is None else "t0_model", prefix)
         self.model = spec.compile()
         self.data = mujoco.MjData(self.model)
         kind = mujoco.mjtObj.mjOBJ_BODY
@@ -183,6 +189,8 @@ class Room:
             )
             for i in range(len(self.names))
         ]
+        if mobile:
+            ribbon.air(self.model, self._bodies[0])
         owner = dict(zip(self._bodies, self.names, strict=True))
         self._geoms = {g: owner[b] for g, b in enumerate(self.model.geom_bodyid) if b in owner}
         self.hits, self.frame = [], 0
@@ -205,6 +213,14 @@ class Room:
         j = self.model.body_jntadr[self._bodies[self.names.index(name)]]
         return self.model.jnt_qposadr[j], self.model.jnt_dofadr[j]
 
+    def pose(self, name, state=None):
+        """Положение и скорость понятия (qpos 7, qvel 6); state — задать их (повтор чужого пути)."""
+        q, v = self._joint(name)
+        if state is not None:
+            self.data.qpos[q : q + 7], self.data.qvel[v : v + 6] = state
+            self.mj.mj_forward(self.model, self.data)
+        return self.data.qpos[q : q + 7].copy(), self.data.qvel[v : v + 6].copy()
+
     def look(self, point):
         """Свести оба глаза на точку (вергенция)."""
         self.data.mocap_pos[0] = point
@@ -218,6 +234,10 @@ class Room:
     def act(self, targets):
         """Команда мозга телу: цели приводов self.motors (позиции суставов, сжатие, пальцы)."""
         self.data.ctrl[self.motors] = targets
+
+    def tie(self, on):
+        """Привязать ленту от правой ручки к мобилю (on) или снять (только с mobile)."""
+        ribbon.tie(self.model, self.data, on)
 
     def babble(self, rng, n):
         """Моторный лепет на n кадров (body.babble): цели приводов (n, len(motors))."""

@@ -13,3 +13,4 @@ scikit-learn>=1.5  # зонды и PCA (heads/vision.py, milestones/stage2/m2_3_
 statsmodels>=0.14  # биномиальный тест с поправкой Холма по словам (веха 2.2 = H4)
 sklearn-sfa>=0.1.6  # SFA, медленные признаки зрения (heads/vision.py, веха 2.3)
 mujoco>=3.3  # 3D-комната после рождения: физика и рендер двух глаз (worlds/room3d, ZEP-97)
+trimesh>=4.0  # упрощение видимых сеток тела ToddlerBot для глаз (worlds/room3d/body.py, ZEP-105)

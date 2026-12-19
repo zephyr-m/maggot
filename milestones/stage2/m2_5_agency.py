@@ -13,6 +13,7 @@ from milestones import thresholds as T
 from milestones.seeds import Criterion, check_single
 
 NAME = "2.5 agency"
+HANDS = "2.5 agency hands"  # тот же опыт на руках в 3D (ZEP-105, runs/experiments/hands.py), те же пороги
 CRITERIA = [
     Criterion("learning_ratio", ">=", T.AGENCY_LEARNING_RATIO_MIN, T.WORST_SEED_TOL_FRAC),
     Criterion("yoked_margin", ">=", T.AGENCY_YOKED_MARGIN_MIN, T.WORST_SEED_TOL_FRAC),
@@ -24,7 +25,7 @@ def ratio(rate):
     return rate[1] / max(rate[0], 1e-12)
 
 
-def check(tied, yoked):
-    """tied, yoked: темп толчков по фазам у привязанного и у спаренного."""
+def check(tied, yoked, name=NAME):
+    """tied, yoked: темп толчков по фазам у привязанного и у спаренного; name — вариант вехи."""
     m = {"learning_ratio": ratio(tied), "yoked_margin": ratio(tied) - ratio(yoked)}
-    return check_single(NAME, m, CRITERIA, {"kick_rate": {"tied": list(tied), "yoked": list(yoked)}})
+    return check_single(name, m, CRITERIA, {"kick_rate": {"tied": list(tied), "yoked": list(yoked)}})

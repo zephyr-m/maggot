@@ -203,6 +203,7 @@ def test_m2_5_agency_verdicts():
     assert m25.check(tied, yoked).passed
     assert not m25.check([0.07, 0.09, 0.07], yoked).passed  # не выучил (< 1,5)
     assert not m25.check(tied, [0.07, 0.13, 0.07]).passed  # спаренный тоже толкает чаще
+    assert m25.check(tied, yoked, m25.HANDS).name == m25.HANDS  # на руках — те же пороги (ZEP-105)
 
 
 def test_m2_1_decoupled_verdicts():
