@@ -53,7 +53,8 @@ def test_scan_drop_hits_floor_and_sounds(fetched):
 
 
 def test_eyes_see_the_scan_and_real_false_gives_a_ball(fetched):
-    real, ball = Room(["чашка"], seed=1001, body=False), Room(["чашка"], seed=1001, real=False, body=False)
+    real = Room(["чашка"], seed=1001, body=False, glade=False)
+    ball = Room(["чашка"], seed=1001, real=False, body=False, glade=False)
     assert real.model.nmesh > 0
     assert ball.model.nmesh == 0
     a, b = real.raw(), ball.raw()

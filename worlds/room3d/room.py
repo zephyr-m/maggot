@@ -20,7 +20,7 @@ from prereg.sealed import SEALED
 from worlds.postnatal import picture
 from worlds.postnatal.concepts import CONCEPTS
 from worlds.room3d import body as toddler
-from worlds.room3d import fovea, scans, water
+from worlds.room3d import fovea, meadow, scans, water
 
 FPS = 20
 SUB = 25  # шагов физики на кадр (timestep 2 мс)
@@ -62,8 +62,11 @@ def _thing(i, concept, pos):
     )
 
 
-def xml(concepts, places, head=True, pond=None):
-    """MJCF комнаты: пол, стены, свет, голова с двумя глазами, шары понятий на местах (None — пропуск)."""
+def xml(concepts, places, head=True, pond=None, glade=None):
+    """MJCF комнаты: пол, стены, свет, голова с двумя глазами, шары понятий на местах (None — пропуск).
+
+    glade — пути поляны (meadow.ready()): небо, солнце, трава, дерево и луг вместо стен.
+    """
     walls = "".join(
         f'<geom name="стена{k}" type="box" pos="{x} {y} 0.5" size="{sx} {sy} 0.5" rgba="0.8 0.78 0.72 1"/>'
         for k, (x, y, sx, sy) in enumerate(
@@ -74,12 +77,19 @@ def xml(concepts, places, head=True, pond=None):
     asset, floor = "", f'<geom name="пол" type="plane" size="{HALF} {HALF} 0.1" rgba="0.55 0.5 0.45 1"/>'
     if pond is not None:
         asset, floor = water.xml(pond, HALF)
+    light, stat = '<light pos="0 0 2.5" dir="0 0 -1" diffuse="0.9 0.9 0.9"/>', ""
+    if glade is not None:
+        sky, tree, light = meadow.xml(glade)
+        asset, floor = sky + asset, floor.replace('rgba="0.55 0.5 0.45 1"', 'material="трава"', 1)
+        walls = meadow.meadow_ground(HALF) + tree
+        stat = f'<statistic extent="{2 * HALF}" center="0 0 0.3"/>'  # ближняя плоскость глаз — как в комнате
     return f"""<mujoco model="room3d">
   <asset>{asset}</asset>
+  {stat}
   <option timestep="{1 / (FPS * SUB):.4f}" integrator="implicitfast"/>
   <visual><global offwidth="{SIZE}" offheight="{SIZE}"/><quality shadowsize="0"/></visual>
   <worldbody>
-    <light pos="0 0 2.5" dir="0 0 -1" diffuse="0.9 0.9 0.9"/>
+    {light}
     {floor}
     {walls}
     <body name="взгляд" mocap="true" pos="0 0.5 0"/>
@@ -147,10 +157,11 @@ class Room:
     """Комната с понятиями names; голова смотрит на первое. День жизни — для сетчатки.
 
     real — настоящие сканы (иначе шары); body — сидит ToddlerBot (иначе голова без тела);
-    pond — пруд (water.Pond) или None — ровный пол.
+    pond — пруд (water.Pond) или None — ровный пол; glade — поляна (meadow.py: небо, солнце, трава,
+    дерево), иначе комната со стенами.
     """
 
-    def __init__(self, names, seed=0, day=0, real=True, body=True, pond=POND):
+    def __init__(self, names, seed=0, day=0, real=True, body=True, pond=POND, glade=True):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
         self.mj, self.names, self.day = mujoco, tuple(names), day
@@ -162,7 +173,8 @@ class Room:
         ]
         places = _place(rng, [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)], pond)
         spheres = [c if ch is None else None for c, ch in zip(concepts, children, strict=True)]
-        spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body, pond=pond))
+        paths = meadow.ready() if glade else None
+        spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body, pond=pond, glade=paths))
         if pond is not None:
             spec.hfield("пол").userdata = water.heights(pond, HALF)
         self.pond = pond
