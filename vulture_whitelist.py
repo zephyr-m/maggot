@@ -16,6 +16,7 @@ _.observation_space  # gymnasium.Env (worlds/prenatal/womb_env.py)
 options  # gymnasium.Env.reset(seed, options) (worlds/prenatal/womb_env.py)
 _.render  # gymnasium.Env.render (worlds/prenatal/womb_env.py)
 _.damping  # pymunk.Space.damping: читает Pymunk (worlds/postnatal/mobile.py)
+_.solref  # MjsGeom.solref: читает компилятор MuJoCo (worlds/room3d/room.py, скан)
 source  # поле dataclass Step: ссылка на источник ступени (milestones/mental_age.py)
 
 _.__new__  # конструктор подкласса ndarray: зовёт Python (worlds/prenatal/womb.py, клип с телом)
