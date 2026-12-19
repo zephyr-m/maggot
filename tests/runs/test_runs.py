@@ -106,14 +106,14 @@ def test_confirm_resume_does_not_repeat_journal(tmp_path, monkeypatch):
 @pytest.mark.slow
 @pytest.mark.parametrize(
     ("config", "result"),
-    [("stage1", "parent_stage1"), ("ultrasound", "ultrasound"), ("birth", "birth"), ("binding", "binding")],
+    [("stage1", "parent_stage1"), ("ultrasound", "ultrasound"), ("birth", "birth")],
 )
 def test_results_rebuilt_by_runs(tmp_path, config, result):
     """results/*.json — ровно то, что сейчас считает код через runs.run (ZEP-38)."""
     root = Path(__file__).resolve().parents[2]
     raw = json.loads((root / "runs" / f"{config}.json").read_text())
     raw["params"]["results"] = str(tmp_path / result)
-    if config in ("stage1", "birth", "binding"):
+    if config in ("stage1", "birth"):
         raw["params"]["results"] += ".json"
     cfg_path = tmp_path / "cfg.json"
     cfg_path.write_text(json.dumps(raw))

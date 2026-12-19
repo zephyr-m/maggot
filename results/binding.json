@@ -1,0 +1,83 @@
+{
+ "2.1": {
+  "passed": false,
+  "metrics": {
+   "min_sync_auc": [
+    0.954375,
+    0.925089179548157,
+    0.9704861111111112
+   ],
+   "transfer_auc": [
+    0.99625,
+    1.0,
+    1.0
+   ],
+   "min_untrained_gap": [
+    0.17562499999999992,
+    0.19857312722948872,
+    0.2152777777777778
+   ]
+  },
+  "per_criterion": {
+   "min_sync_auc": {
+    "mean": 0.949983430219756,
+    "worst": 0.925089179548157,
+    "mean_ok": true,
+    "worst_ok": true
+   },
+   "transfer_auc": {
+    "mean": 0.9987499999999999,
+    "worst": 0.99625,
+    "mean_ok": true,
+    "worst_ok": true
+   },
+   "min_untrained_gap": {
+    "mean": 0.19649196833575547,
+    "worst": 0.17562499999999992,
+    "mean_ok": false,
+    "worst_ok": false
+   }
+  },
+  "auc": [
+   {
+    "trained": {
+     "picture": 0.954375,
+     "shape": 0.956875,
+     "transfer": 0.99625
+    },
+    "untrained": {
+     "picture": 0.77875,
+     "shape": 0.545625,
+     "transfer": 0.485625
+    },
+    "n_test": 40
+   },
+   {
+    "trained": {
+     "picture": 0.925089179548157,
+     "shape": 0.9512485136741974,
+     "transfer": 1.0
+    },
+    "untrained": {
+     "picture": 0.1961950059453032,
+     "shape": 0.558858501783591,
+     "transfer": 0.8014268727705113
+    },
+    "n_test": 29
+   },
+   {
+    "trained": {
+     "picture": 0.9704861111111112,
+     "shape": 0.9947916666666666,
+     "transfer": 1.0
+    },
+    "untrained": {
+     "picture": 0.04861111111111111,
+     "shape": 0.4079861111111111,
+     "transfer": 0.7847222222222222
+    },
+    "n_test": 24
+   }
+  ]
+ }
+}
