@@ -14,6 +14,8 @@
 """
 
 import numpy as np
+from sklearn.cross_decomposition import CCA
+from sklearn.preprocessing import StandardScaler
 
 FACETS = ("picture", "shape")
 LR = 0.05  # шаг NLMS: прототип на сценах сида 1001 (0,01–0,2 дают то же)
@@ -90,3 +92,29 @@ class Binding:
             agreement(e["picture"], np.roll(e["shape"], shift)),
         )
         return out
+
+
+# ---------- 2.4 связка «что» (ZEP-87, питч «первые месяцы», Г2) ----------
+WHAT_DIM = 6  # общих осей звука и картинки
+HIT_FRAMES = 4  # кадров звука от удара и кадров картинки до и после него
+
+
+class What:
+    """Связка «что»: общие оси звука удара и картинки предмета (CCA, канонические корреляции,
+    Hotelling 1936; sklearn). Учится на ударах дня: звук и картинка одного удара — пара."""
+
+    def __init__(self, dim=WHAT_DIM):
+        self.dim = dim
+
+    def learn(self, sound, picture):
+        """sound, picture: (n ударов, d) — признаки звука и картинки одного удара."""
+        self.s, self.p = StandardScaler().fit(sound), StandardScaler().fit(picture)
+        self.cca = CCA(self.dim, max_iter=2000).fit(self.s.transform(sound), self.p.transform(picture))
+        return self
+
+    def match(self, sound, picture):
+        """Насколько звук i ждёт картинку j: косинус в общих осях, (n звуков, m картинок)."""
+        a, b = self.cca.transform(self.s.transform(sound), self.p.transform(picture))
+        a /= np.linalg.norm(a, axis=1, keepdims=True) + 1e-12
+        b /= np.linalg.norm(b, axis=1, keepdims=True) + 1e-12
+        return a @ b.T

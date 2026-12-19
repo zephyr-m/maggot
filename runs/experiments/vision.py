@@ -52,17 +52,27 @@ def _cribs(seed):
     return np.concatenate(own), np.concatenate(yoked)
 
 
+def _day(seed):
+    return life.scenes(_seed(seed, 3), T.VISION_DAY_MINUTES)
+
+
+def grown(seed, crib=None, day=None):
+    """Зрение сида после дня мира и дней с мобилем (свой мобиль, если crib не дан)."""
+    day = _day(seed) if day is None else day
+    crib = _cribs(seed)[0] if crib is None else crib
+    return Vision(seed).learn(np.concatenate([*(sc.frames for sc in day), crib]))
+
+
 def vision(parent, seed):
     """Веха 2.3 на одном сиде: parent — родительская метакогниция при рождении (её глаза)."""
-    day = life.scenes(_seed(seed, 3), T.VISION_DAY_MINUTES)
-    stream = np.concatenate([sc.frames for sc in day])
+    day = _day(seed)
     own, yoked = _cribs(seed)
     x, y = _single(day)
     xt, yt = _single(life.scenes(_seed(seed, 4), T.VISION_TEST_MINUTES))
     flat = {"pixels": lambda f: f.reshape(len(f), -1).astype(float)}
     flat["eyes"] = lambda f: parent.space.infer(flat["pixels"](f))[0]
     for name, crib in (("vision", own), ("vision_yoked", yoked)):
-        flat[name] = Vision(seed).learn(np.concatenate([stream, crib])).see
+        flat[name] = grown(seed, crib, day).see
     return m23.check({k: m23.probe(f(x), y, f(xt), yt) for k, f in flat.items()})
 
 

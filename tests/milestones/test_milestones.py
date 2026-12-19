@@ -20,6 +20,7 @@ from milestones.stage1 import m1_5_budding as m15
 from milestones.stage1 import sleep
 from milestones.stage2 import m2_0_birth as m20
 from milestones.stage2 import m2_1_binding as m21
+from milestones.stage2 import m2_4_what as m24
 from milestones.stage2 import m2_5_agency as m25
 from milestones.thresholds import HELDOUT_SEEDS
 from worlds import scenes
@@ -167,6 +168,15 @@ def test_m2_1_binding_verdicts():
     assert not m21.check({**good, "picture": 0.6}, rand).passed  # не связал звук с картинкой
     assert not m21.check({**good, "transfer": 0.6}, rand).passed  # нет переноса
     assert not m21.check(good, {**rand, "shape": 0.9}).passed  # необученная не хуже
+
+
+def test_m2_4_what_verdicts():
+    """2.4: через зрение своя картинка узнаётся, глаза эталона хуже, перемешанные — случай."""
+    good = {"vision": 0.8, "eyes": 0.55, "shuffled": 0.5}
+    assert m24.check(good).passed
+    assert not m24.check({**good, "vision": 0.6}).passed
+    assert not m24.check({**good, "eyes": 0.75}).passed
+    assert not m24.check({**good, "shuffled": 0.7}).passed  # контроль подсказывает
 
 
 def test_m2_5_agency_verdicts():
