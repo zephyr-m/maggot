@@ -93,3 +93,43 @@ def test_no_ready_media():
             n.module.split(".")[0] for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module
         }
         assert not names & banned, f
+
+
+def test_hit_is_heard_louder_when_harder_and_silence_is_silent():
+    """ZEP-75: в кадр удара звук есть, сильнее удар — громче; без ударов тишина."""
+    sc = world.scene(("мяч",), "падает", 4, seed=1)
+    hits = sorted((h for h in sc.hits if h[1] > 100), key=lambda h: h[0])
+    loud = [float(sc.sound[h[0]].sum()) for h in hits]
+    assert loud[0] > 1.0 and loud[0] > loud[-1]  # первый удар сильнее отскоков
+    assert float(sc.sound[: hits[0][0]].sum()) == 0.0  # до удара тихо
+
+
+def test_timbre_depends_on_material():
+    """Металл звенит выше и дольше, ткань — глухо."""
+
+    def first_hit(name):
+        sc = world.scene((name,), "падает", 3, seed=1)
+        k = next(h[0] for h in sc.hits if h[1] > 100)
+        return sc.sound[k], sc.sound[k + 3]
+
+    (spoon, spoon_later), (hat, hat_later) = first_hit("ложка"), first_hit("шапка")
+    centre = np.arange(len(spoon))
+    assert (spoon * centre).sum() / spoon.sum() > (hat * centre).sum() / hat.sum()
+    assert spoon_later.sum() > hat_later.sum()
+
+
+def test_shape_is_signed_distance_and_sees_behind_screen():
+    sc = world.scene(("мяч",), "прячется", 6, seed=2)
+    x, y, _ = sc.track[-1, 0]
+    r, c = int((1 - y) * 16), int(x * 16)
+    assert sc.shape[-1, r, c] < 0 < sc.shape[-1, 0, 0]  # внутри мяча < 0, в углу > 0
+    assert _hidden(sc)  # на картинке мяча не видно, а форму чувствуем
+
+
+def test_three_channels_share_time_and_drop_one():
+    sc = world.scene(("кот", "мяч"), "катится", 3, seed=4)
+    ch = sc.channels()
+    assert len({len(v) for v in ch.values()}) == 1
+    dropped = sc.channels(drop=("sound",))
+    assert not dropped["sound"].any()
+    assert np.array_equal(dropped["picture"], ch["picture"]) and np.array_equal(dropped["shape"], ch["shape"])

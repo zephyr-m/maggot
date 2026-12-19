@@ -177,8 +177,10 @@
 
 **После рождения** (ZEP-22) каналы идут из внешнего мира:
 - картинка (ZEP-73): `worlds/postnatal/world.py` — эпизод расписания матери становится сценой на Pymunk (комната, пол, ширма; понятия — тела своего материала, первое делает событие). 22 понятия — силуэты из своих примитивов, заданные полем расстояний (`concepts.py`), кадр 16×16 чётче утробы (`picture.py`). Линейный зонд по пикселям различает 22 понятия (тест). Удары с импульсом записываются — из них звук;
-- звук: свой синтез звука событий;
-- форма и материя, возможно через SDF.
+- звук (ZEP-75): свой синтез удара (`worlds/postnatal/sound.py`): затухающие синусоиды с нецелыми обертонами, тон и затухание от материала и размера, громкость растёт с импульсом; на кадр — энергия в 8 полосах спектра;
+- форма (ZEP-75): поле расстояний сцены 16×16 (`worlds/postnatal/shape.py`) из тех же силуэтов; яркость и ширма на него не влияют — спрятанный предмет «на ощупь» есть.
+
+Три грани идут в один такт (`world.Scene.channels`), выключенный канал — нули (ModDrop, как в утробе).
 
 ## 13. Базовая ценность: SEEKING (ZEP-23, 18.12.2026)
 
@@ -299,7 +301,7 @@
 | `spine/` | 6 | Спинной мозг: рефлекс отдёргивания, оценка «больно», гнездо сознания; линии задержки; петля тела утробы, наверх — FELT | `worlds` | `tests/test_reflex.py` | да | ZEP-30, ZEP-44 |
 | `worlds/` | 7 | Единственный источник опыта: утроба Womb-v0, волны, лепет и тело, сердце, поток утробы, сцены, мир дня | `prereg` | `tests/worlds/test_womb_env.py`, `tests/worlds/test_physics2d.py`, `tests/worlds/test_babbling.py`, `tests/worlds/test_channels.py` | да | ZEP-6, ZEP-21, ZEP-25, ZEP-34, ZEP-22, ZEP-47 |
 | `worlds/prenatal/` | 7 | До рождения: утроба на Pymunk, Womb-v0, волны, сердце, лепет и тело, поток утробы | `worlds` | `tests/worlds/test_womb_env.py`, `tests/worlds/test_physics2d.py`, `tests/worlds/test_babbling.py`, `tests/worlds/test_channels.py` | да | ZEP-6, ZEP-21, ZEP-25, ZEP-47 |
-| `worlds/postnatal/` | 7 | После рождения: речь матери, мир и картинка (22 понятия, сцены эпизодов), дальше звук и форма | `prereg`, `worlds` | `tests/worlds/test_mother.py`, `tests/worlds/test_postnatal_world.py` | нет — ZEP-22 | ZEP-22, ZEP-33, ZEP-47, ZEP-73 |
+| `worlds/postnatal/` | 7 | После рождения: речь матери, мир с тремя гранями (картинка 22 понятий, звук удара, форма) | `prereg`, `worlds` | `tests/worlds/test_mother.py`, `tests/worlds/test_postnatal_world.py` | нет — ZEP-22 | ZEP-22, ZEP-33, ZEP-47, ZEP-73, ZEP-75 |
 | `worlds/postnatal/mother/` | 7 | Речь матери после рождения: сцены с 22 словами, запись голоса, Whisper, слова у сцены, поток H5 и пары H4, журнал 61 ч | `prereg`, `worlds` | `tests/worlds/test_mother.py` | нет — ZEP-22 | ZEP-33, ZEP-22, ZEP-47 |
 | `prereg/` | — | Пререгистрация H1–H5 и запечатанные сиды 2001–2010 (вне слоёв; читают confirm и речь матери) | — | `tests/milestones/test_prereg.py` | да | ZEP-31, ZEP-33 |
 
