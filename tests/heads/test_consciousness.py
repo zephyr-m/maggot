@@ -4,7 +4,7 @@ import numpy as np
 from week36 import SEED, grown
 
 from heads.bud import bud
-from heads.consciousness import PAIN
+from heads.consciousness import PAIN, Agency
 from heads.nest import Nest
 from parent.mind import Cycle
 from spine.reflex import fetal_arc
@@ -70,3 +70,17 @@ def test_slot_journal_records_changes():
     ticks = [n for n, *_ in cyc.journal]
     assert ticks == sorted(ticks)
     assert any(src == "consciousness" for *_, src in cyc.journal)
+
+
+def test_agency_feels_own_kicks_not_yoked():
+    """«Это сделал я» (ZEP-86): движение от своей ножки — контингентность высокая, от чужой — ≈ 0."""
+    rng = np.random.default_rng(0)
+    own, other = Agency(), Agency()
+    for _ in range(3000):
+        mine, theirs = rng.random() < 0.1, rng.random() < 0.1
+        own.see(mine, float(mine) + rng.normal(0, 0.1))
+        other.see(mine, float(theirs) + rng.normal(0, 0.1))
+    assert own.contingency > 0.5
+    assert other.contingency < 0.15  # шум 12 весов NLMS, не связь
+    starts = [np.mean([a.start(rng) for _ in range(5000)]) for a in (other, own)]
+    assert starts[1] > 2 * starts[0]  # своя ножка объясняет мир — толчков чаще

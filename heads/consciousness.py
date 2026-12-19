@@ -37,3 +37,43 @@ class Consciousness:
         if signals["felt"]["consciousness"]:
             return {"focus": (PAIN, math.inf)}
         return {"focus": (signals["region"], signals["potential"]) if signals["admit"] else None}
+
+
+# ---------- После рождения: «это сделал я» (ZEP-86, питч «первые месяцы», Г3) ----------
+# Сознание ведёт и ножку: вспышку лепета начинает с вероятностью BASE, а когда свой толчок
+# предсказывает, что увидят глаза, — чаще (оценка контингентности, Watson 1972, 1979). Награды нет.
+HISTORY = 12  # кадров своей команды, по которым ждём движение (эфферентная копия, как в утробе)
+LR_SELF = 0.2  # шаг NLMS ожидания «мир ответил»
+EMA_SELF = 0.02  # сглаживание ошибок: ~50 кадров (2,5 с)
+BASE = 0.08  # вероятность начать вспышку лепета на кадре покоя
+GAIN = 4.0  # во сколько раз чаще при полной контингентности (сверх 1)
+
+
+class Agency:
+    """Чувство «это сделал я»: насколько своя команда объясняет то, что видят глаза.
+
+    Ожидание движения мира по последним HISTORY командам (NLMS) против ожидания без команд
+    (только уровень, тот же шаг). contingency = 1 − ошибка с командами / без, ≥ 0: доля движения,
+    которую объясняет своя ножка. Спаренный мобиль качается не от ножки — доля ≈ 0."""
+
+    def __init__(self):
+        self.w, self.level = np.zeros(HISTORY + 1), 0.0
+        self.h = np.zeros(HISTORY)
+        self.err_self = self.err_level = 1e-6
+        self.contingency = 0.0
+
+    def start(self, rng):
+        """Начать ли вспышку лепета на этом кадре покоя."""
+        return bool(rng.random() < BASE * (1 + GAIN * self.contingency))
+
+    def see(self, kicked, motion):
+        """Кадр: была ли своя команда-толчок (копия) и движение, которое увидели глаза."""
+        self.h = np.r_[float(kicked), self.h[:-1]]
+        z = np.r_[self.h, 1.0]
+        e = motion - z @ self.w
+        self.w += LR_SELF * e * z / (z @ z + 1e-6)
+        e0 = motion - self.level
+        self.level += LR_SELF * e0
+        self.err_self += EMA_SELF * (e * e - self.err_self)
+        self.err_level += EMA_SELF * (e0 * e0 - self.err_level)
+        self.contingency = max(0.0, 1.0 - self.err_self / max(self.err_level, 1e-12))
