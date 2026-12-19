@@ -53,7 +53,16 @@ class RunConfig:
         return asdict(self)
 
 
-EXPERIMENTS = ("stage1", "ultrasound", "v4", "sb3", "womb_demo", "confirm", "birth")  # исполняет runs/run.py
+EXPERIMENTS = (
+    "stage1",
+    "ultrasound",
+    "v4",
+    "sb3",
+    "womb_demo",
+    "confirm",
+    "birth",
+    "binding",
+)  # исполняет runs/run.py
 
 
 def load(path_or_dict):

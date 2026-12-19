@@ -31,12 +31,17 @@ def episodes(seed, minutes, calm=False):
     return [replace(ep, concepts=ep.concepts[:1], event=CALM[rng.integers(len(CALM))]) for ep in eps]
 
 
+def scenes(seed, minutes, calm=False):
+    """Сцены дня: три грани каждого эпизода (кадр, звук, форма)."""
+    return [scene(ep, seed=seed * 1000 + k) for k, ep in enumerate(episodes(seed, minutes, calm))]
+
+
 def clips(seed, minutes, held, calm=False, length=LENGTH):
     """Клипы дня: кадры сцен эпизодов, нарезанные по length, с телом; held — сердце мамы слышно."""
     rng = np.random.default_rng(seed)
     out = []
-    for k, ep in enumerate(episodes(seed, minutes, calm)):
-        frames = scene(ep, seed=seed * 1000 + k).frames
+    for sc in scenes(seed, minutes, calm):
+        frames = sc.frames
         for i in range(0, len(frames) - length + 1, length):
             body = np.zeros((length, BODY_DIM), np.float32)
             body[:, N_CMD + 2] = SUPPORT

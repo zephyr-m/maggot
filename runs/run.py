@@ -5,7 +5,7 @@ params.results в конфиге — куда положить сводку в r
 По умолчанию OUT = runs/out (в git не попадает); на Kaggle — /kaggle/working.
 
 Эксперименты (runs/experiments/): stage1 (вехи + SEEKING), ultrasound (УЗИ), v4 (ночной организм),
-sb3 (бейзлайны SB3 в утробе), womb_demo (кадры утробы), birth (веха 2.0 «рождение»),
+sb3 (бейзлайны SB3 в утробе), womb_demo (кадры утробы), birth (веха 2.0 «рождение»), binding (веха 2.1 «связка граней»),
 confirm (пререгистрация, запечатанные сиды, только с --unseal).
 """
 
@@ -18,7 +18,7 @@ from pathlib import Path
 from runs import tracking
 from runs.checkpoint import Checkpoint
 from runs.config import ROOT, load
-from runs.experiments import birth, confirm, sb3, scans, stage1, v4, womb_demo
+from runs.experiments import binding, birth, confirm, sb3, scans, stage1, v4, womb_demo
 
 EXPERIMENTS = {
     "stage1": stage1.run,
@@ -28,6 +28,7 @@ EXPERIMENTS = {
     "womb_demo": womb_demo.run,
     "confirm": confirm.run,
     "birth": birth.run,
+    "binding": binding.run,
 }
 
 
