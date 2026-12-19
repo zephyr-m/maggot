@@ -19,7 +19,7 @@ from heads.consciousness import Agency
 from milestones.seeds import aggregate
 from milestones.stage2 import m2_5_agency as m25
 from runs import journal, tracking
-from runs.brains import per_seed
+from runs.brains import RUN, per_seed
 from runs.config import ROOT, seeds_of
 from runs.experiments.agency import _phases
 from runs.experiments.stage1 import plain
@@ -100,7 +100,9 @@ def hands(seed):
 def run(cfg, ck, log_path):
     seeds = seeds_of(cfg)
     todo = [s for s in seeds if not ck.done(f"{s}/2.5h")]
-    for seed, res in zip(todo, per_seed(hands, todo), strict=True):  # сиды параллельно (ZEP-79)
+    for seed, res in zip(
+        todo, per_seed(hands, todo, RUN), strict=True
+    ):  # сиды параллельно (ZEP-79), итог из кэша (ZEP-107)
         journal.append(log_path, cfg, seed, res.name, plain(res.metrics), res.passed)
         ck.finish(f"{seed}/2.5h", res)
         print(f"seed {seed} 2.5 на руках: done", flush=True)
