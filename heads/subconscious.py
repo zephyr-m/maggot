@@ -9,12 +9,18 @@
 Мембрана односторонняя (§5, гипотеза Г2 питча): выводы видны наверх только для чтения
 (membrane), переписать их снаружи нельзя. Подсознание советует, а вес автора меняет сон
 правил (RuleBook.sleep): «советует», а не «правит само».
+
+Голос (ZEP-90): hint — «правило не сбудется» на кадре; сознание слышит его тихо наяву и громко
+во сне (heads.consciousness.voice). Ночью подсознание проигрывает кадры дня и пишет в voice,
+каким был его вес в фокусе днём и во сне.
 """
 
 from collections import defaultdict
 from types import MappingProxyType
 
 import numpy as np
+
+from heads.consciousness import voice
 
 SUSPECT = 0.5  # подсознание подозревает автора, если ждёт, что его правила чаще не сбудутся
 WHOLE = 2  # «виноват автор целиком»: ошибки разошлись по стольким и более его правилам
@@ -25,17 +31,30 @@ class Subconscious:
 
     def __init__(self, bud):
         self.bud, self.day, self._seen = bud, [], {}
+        self.heard, self.voice = [], []  # (hint, потенциал) кадров дня; по ночам {"awake", "asleep"}
 
     def __call__(self, x):
         """В моменте молчит: (None, скрытый слой h)."""
         return None, self.bud.hidden(x)
+
+    def hint(self, x):
+        """«Правило не сбудется» на кадре — то, чем подсознание зовёт в фокус."""
+        return float(_probs(self.bud, np.asarray(x, float)[None])[0])
+
+    def hear(self, hint, potential):
+        """Днём: что подсознание сказало и как громко звал мир."""
+        self.heard.append((hint, potential))
 
     def observe(self, x, author, rule, failed):
         """Днём: кадр с правилом в пачку дня. Веса не трогает."""
         self.day.append((np.asarray(x, float), author, rule, bool(failed)))
 
     def sleep(self):
-        """Ночью: учится на пачке дня, пишет выводы на мембрану, пачку забывает."""
+        """Ночью: голос дня наяву и во сне, учится на пачке дня, пишет выводы на мембрану, пачку забывает."""
+        if self.heard:
+            h, pot = np.array(self.heard).T
+            self.voice.append({k: float(np.mean(voice(h, pot, k == "asleep"))) for k in ("awake", "asleep")})
+        self.heard = []
         if self.day:
             X = np.array([d[0] for d in self.day])
             y = np.array([d[3] for d in self.day], float)

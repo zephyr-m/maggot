@@ -17,6 +17,20 @@ import math
 import numpy as np
 
 PAIN = "больно"  # пометка сознания в фокусе
+INSIGHT = "озарение"  # наяву подсознание перекричало мир (ZEP-90)
+
+# Голос подсознания (ZEP-90, третий критерий ZEP-68): громко во сне, тихо наяву. Ворота сна по
+# ацетилхолину (Hasselmo 1999): наяву канал изнутри приглушён, ведёт мир; во сне — наоборот, а мир
+# глушат сенсорные ворота таламуса (Steriade). Подсознание зовёт в фокус своим «правило не сбудется».
+GAIN_AWAKE = 0.1  # усиление канала подсознания наяву
+GAIN_ASLEEP = 1.0  # и во сне
+SENSE_ASLEEP = 0.1  # доля силы мира во сне
+
+
+def voice(hint, potential, asleep):
+    """Вес подсознания в фокусе: доля его силы (усиление × hint) среди сил, что зовут в фокус."""
+    w = (GAIN_ASLEEP if asleep else GAIN_AWAKE) * hint
+    return w / (w + potential * (SENSE_ASLEEP if asleep else 1.0) + 1e-12)
 
 
 class Consciousness:
@@ -36,7 +50,12 @@ class Consciousness:
         self.bud.learn([x], [float(signals["admit"])], steps=1, lr=lr)
         if signals["felt"]["consciousness"]:
             return {"focus": (PAIN, math.inf)}
-        return {"focus": (signals["region"], signals["potential"]) if signals["admit"] else None}
+        if signals["admit"]:
+            return {"focus": (signals["region"], signals["potential"])}
+        hint = signals.get("hint")  # наяву подсознание тихо: в фокус, только если перекричало мир
+        if hint is not None and voice(hint, signals["potential"], asleep=False) > 0.5:
+            return {"focus": (INSIGHT, GAIN_AWAKE * hint)}
+        return {"focus": None}
 
 
 # ---------- После рождения: «это сделал я» (ZEP-86, питч «первые месяцы», Г3) ----------

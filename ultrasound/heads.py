@@ -4,7 +4,8 @@
 крючок scan) берётся снимок почек; на одних и тех же кадрах отложенной утробы:
   * CKA скрытых слоёв каждой пары голов (метакогниция — тождественная вставка, heads.bud.deeper);
   * AUC подсознания (правило не сбудется) и сознания (кадр достоин фокуса) на своих задачах.
-Ночь 0 — сразу после почкования: головы — копии, CKA ≈ 1.
+  * голос подсознания (ZEP-90): его вес в фокусе сознания за прошедший день наяву и во сне.
+Ночь 0 — сразу после почкования: головы — копии, CKA ≈ 1, дня ещё не было (голос — NaN).
 Гипотезы питча: Г5 (сна хватает, чтобы подсознание научилось), Г9 (расходятся прунингом).
 """
 
@@ -29,6 +30,9 @@ def night(meta, places, data):
     }
     out["auc_subconscious"] = auc([buds["subconscious"](x)[0] for x in Xr], yr)
     out["auc_consciousness"] = auc([buds["consciousness"](x)[0] for x in Xa], ya)
+    heard = places["subconscious"].voice
+    for k in ("awake", "asleep"):
+        out[f"voice_{k}"] = heard[-1][k] if heard else np.nan
     return {k: float(v) for k, v in out.items()}
 
 

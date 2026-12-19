@@ -58,6 +58,9 @@ class Nest:
         sub, lead = self.places["subconscious"], self.places["consciousness"]
         if rule is not None and hasattr(sub, "observe"):
             sub.observe(self.x, rule["author"], rule["index"], signals["rule_hits"] == 0)
+        if hasattr(sub, "hint"):  # голос подсознания (ZEP-90): сознание слышит его тихо
+            signals = {**signals, "hint": sub.hint(self.x)}
+            sub.hear(signals["hint"], signals["potential"])
         return lead.lead(self.x, signals) if hasattr(lead, "lead") else None
 
     def sleep(self):
