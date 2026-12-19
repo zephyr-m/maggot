@@ -5,9 +5,11 @@ from dataclasses import replace
 from pathlib import Path
 
 import mlflow
+import numpy as np
 import pytest
 
 from milestones.seeds import MilestoneResult
+from milestones.stage1 import m1_3_violation as m13
 from milestones.thresholds import HELDOUT_SEEDS
 from runs import config, journal, run, tracking
 from runs.checkpoint import Checkpoint
@@ -93,7 +95,9 @@ def test_confirm_resume_does_not_repeat_journal(tmp_path, monkeypatch):
     monkeypatch.setattr(confirm, "grow", lambda seeds, channels=None: None)
     monkeypatch.setattr(confirm, "brain", lambda seed, channels=None: seed)
     monkeypatch.setattr(
-        confirm.m13, "check", lambda mk, seed: MilestoneResult("1.3", True, {"pair_acc_pp": 100.0})
+        confirm.m13,
+        "check",
+        lambda mk, seed, noise=0.02: MilestoneResult("1.3", True, {"pair_acc_pp": 100.0}),
     )
     cfg = replace(load(dict(BASE, git_hash="abc")), seed=[2001, 2002])
     ck, log = Checkpoint(str(tmp_path / "c.ckpt")), str(tmp_path / "j.csv")
@@ -101,6 +105,23 @@ def test_confirm_resume_does_not_repeat_journal(tmp_path, monkeypatch):
         confirm.h3(cfg, ck, log)
     seeds = [r["seed"] for r in journal.read(log) if r["milestone"].startswith("H3 1.3")]
     assert seeds == ["2001", "2002"]
+
+
+def test_h3_prime_hard_and_own_seeds(monkeypatch):
+    """H3′ (ZEP-82): свои запечатанные сиды 3001–3010 и трудная 1.3 (шум 0.2)."""
+    got = {}
+    monkeypatch.setitem(confirm.HYPOTHESES, "H3p", lambda cfg, ck, log: got.update(seeds=cfg.seed))
+    cfg = load(dict(BASE, experiment="confirm", seed="sealed", params={"hypothesis": "H3p"}, git_hash="abc"))
+    confirm.run(cfg, None, None, allowed=True)
+    assert got["seeds"] == list(range(3001, 3011))
+    assert confirm.H3_PRIME_NOISE == 0.2
+
+
+def test_voe_noise_reaches_pairs():
+    """Шум 1.3 доходит до кадров пар: тот же сид, другой шум — другие кадры."""
+    a = m13.make_pairs(1001, per_kind=1)[0][0]
+    b = m13.make_pairs(1001, per_kind=1, noise=0.2)[0][0]
+    assert np.abs(a - b).mean() > 0.01
 
 
 @pytest.mark.slow
