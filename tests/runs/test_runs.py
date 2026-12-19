@@ -7,6 +7,7 @@ from pathlib import Path
 import mlflow
 import pytest
 
+from milestones.seeds import MilestoneResult
 from milestones.thresholds import HELDOUT_SEEDS
 from runs import config, journal, run, tracking
 from runs.checkpoint import Checkpoint
@@ -85,6 +86,21 @@ def test_confirm_stays_sealed():
         confirm.run(replace(cfg, git_hash="abc+dirty"), None, None, allowed=True)
     with pytest.raises(confirm.SealedError):
         confirm.run(replace(cfg, params={"hypothesis": "H4"}), None, None, allowed=True)
+
+
+def test_confirm_resume_does_not_repeat_journal(tmp_path, monkeypatch):
+    """Прогон оборвался и продолжен с чекпоинта: строки сидов в журнале не повторяются."""
+    monkeypatch.setattr(confirm, "womb_of", lambda seed, channels=None: None)
+    monkeypatch.setattr(confirm, "born", lambda seed, clips: seed)
+    monkeypatch.setattr(
+        confirm.m13, "check", lambda mk, seed: MilestoneResult("1.3", True, {"pair_acc_pp": 100.0})
+    )
+    cfg = replace(load(dict(BASE, git_hash="abc")), seed=[2001, 2002])
+    ck, log = Checkpoint(str(tmp_path / "c.ckpt")), str(tmp_path / "j.csv")
+    for _ in range(2):  # второй раз — как продолжение после обрыва
+        confirm.h3(cfg, ck, log)
+    seeds = [r["seed"] for r in journal.read(log) if r["milestone"].startswith("H3 1.3")]
+    assert seeds == ["2001", "2002"]
 
 
 @pytest.mark.slow

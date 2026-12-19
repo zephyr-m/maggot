@@ -1,0 +1,111 @@
+time,run,experiment,seed,sleep_dose,stage,git_hash,milestone,metrics,passed
+2026-12-19T01:10:23,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T01:10:24,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 184.2691196008754}",True
+2026-12-19T01:10:31,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.9408, ""auc_minus_pixel"": 0.47569999999999996, ""auc_minus_ae"": 0.4744}",True
+2026-12-19T01:10:32,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.5678596920190024, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 24.444444444444443}",True
+2026-12-19T01:10:46,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.0109520945416073, ""ece_minus_ts"": -0.014284795369295854, ""auc_minus_raw"": 0.012092949410090204}",True
+2026-12-19T01:13:30,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.24714743890533705, ""min_specialized_margin"": 0.17769938313097022, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.9999829092424142}",True
+2026-12-19T01:14:17,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 16.071428571428584}",True
+2026-12-19T01:14:17,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 16.071428571428584}",True
+2026-12-19T01:14:17,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T01:14:17,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T01:14:21,confirm-H1,confirm,2001,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.9020480927321204, ""progress"": 0.07817862462420687, ""value"": 0.07901953994968636, ""drive"": 0.6446411464912702, ""valence"": -0.005739457715552167}",
+2026-12-19T01:18:41,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T01:18:41,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 195.16730230109133}",True
+2026-12-19T01:18:52,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.8933, ""auc_minus_pixel"": 0.6064, ""auc_minus_ae"": 0.6112}",True
+2026-12-19T01:18:52,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.738623229313349, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 18.888888888888886}",True
+2026-12-19T01:19:06,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.012813341912093603, ""ece_minus_ts"": -0.004742470646980168, ""auc_minus_raw"": 0.013214619941434802}",True
+2026-12-19T01:22:08,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.25737305354778406, ""min_specialized_margin"": 0.2042783184573046, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.9999832932591324}",True
+2026-12-19T01:23:15,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 10.595238095238095}",True
+2026-12-19T01:23:15,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 10.595238095238095}",True
+2026-12-19T01:23:15,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T01:23:15,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T01:23:19,confirm-H1,confirm,2002,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.8421071472818724, ""progress"": 0.08172504328216285, ""value"": 0.07989542895450484, ""drive"": 0.6535765099826774, ""valence"": -0.008129803981094266}",
+2026-12-19T01:32:36,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T01:32:36,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 275.03939732076964}",True
+2026-12-19T01:32:42,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.8724, ""auc_minus_pixel"": 0.5024, ""auc_minus_ae"": 0.5058}",True
+2026-12-19T01:32:42,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.509465411738942, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 23.33333333333333}",True
+2026-12-19T01:32:56,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.00969217938717477, ""ece_minus_ts"": -0.014895238874935442, ""auc_minus_raw"": 0.012501045845205616}",True
+2026-12-19T01:35:21,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.27696675740519394, ""min_specialized_margin"": 0.2317381199676244, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.9999828154647086}",True
+2026-12-19T01:36:18,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 10.11904761904762}",True
+2026-12-19T01:36:18,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 10.11904761904762}",True
+2026-12-19T01:36:18,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T01:36:18,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T01:36:21,confirm-H1,confirm,2003,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.971207917375118, ""progress"": 0.09175517661979038, ""value"": 0.0927212478052613, ""drive"": 0.6081319421496251, ""valence"": -0.005655177154617073}",
+2026-12-19T01:45:01,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T01:45:01,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 147.48728452187083}",True
+2026-12-19T01:45:21,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.9232, ""auc_minus_pixel"": 0.5575, ""auc_minus_ae"": 0.5594}",True
+2026-12-19T01:45:21,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.550215088469935, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 17.777777777777786}",True
+2026-12-19T01:45:40,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.012227714475476428, ""ece_minus_ts"": -0.008300818362919201, ""auc_minus_raw"": 0.016154346760915872}",True
+2026-12-19T01:48:42,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.39798181089027307, ""min_specialized_margin"": 0.18443782602534892, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.9999828181153232}",True
+2026-12-19T01:49:45,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 13.095238095238088}",True
+2026-12-19T01:49:45,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 13.095238095238088}",True
+2026-12-19T01:49:45,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T01:49:45,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T01:49:49,confirm-H1,confirm,2004,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.763587194198598, ""progress"": 0.08511439968780248, ""value"": 0.08100552637732499, ""drive"": 0.6435919716086558, ""valence"": -0.009875203528422086}",
+2026-12-19T01:58:30,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T01:58:30,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 141.7431047147414}",True
+2026-12-19T01:58:50,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.9591, ""auc_minus_pixel"": 0.5028999999999999, ""auc_minus_ae"": 0.5006999999999999}",True
+2026-12-19T01:58:50,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.627865973792343, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 22.222222222222214}",True
+2026-12-19T01:59:09,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.009247906270100002, ""ece_minus_ts"": -0.015544724053345376, ""auc_minus_raw"": 0.00976369885688455}",True
+2026-12-19T02:02:08,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.32211265654364857, ""min_specialized_margin"": 0.28229933976341265, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.999982743642179}",True
+2026-12-19T02:03:11,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 11.07142857142857}",True
+2026-12-19T02:03:11,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 11.07142857142857}",True
+2026-12-19T02:03:11,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T02:03:11,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T02:03:15,confirm-H1,confirm,2005,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.780216518644924, ""progress"": 0.07867065556992588, ""value"": 0.0787082466961393, ""drive"": 0.6568800600207431, ""valence"": -0.007195535982110804}",
+2026-12-19T02:11:37,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T02:11:37,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 177.25868874664746}",True
+2026-12-19T02:11:48,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.9336, ""auc_minus_pixel"": 0.5886, ""auc_minus_ae"": 0.5871}",True
+2026-12-19T02:11:49,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.4877742801268714, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 24.444444444444443}",True
+2026-12-19T02:12:03,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.008784166956634223, ""ece_minus_ts"": -0.012987148283309487, ""auc_minus_raw"": 0.016027036472011535}",True
+2026-12-19T02:14:57,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.3111117512121821, ""min_specialized_margin"": 0.2175060563423089, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.9999827634655555}",True
+2026-12-19T02:16:06,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 16.42857142857143}",True
+2026-12-19T02:16:06,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 16.42857142857143}",True
+2026-12-19T02:16:06,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T02:16:06,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T02:16:10,confirm-H1,confirm,2006,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.8263509540162288, ""progress"": 0.07537682343017821, ""value"": 0.07451402945254372, ""drive"": 0.6579493760302809, ""valence"": -0.008872890551807358}",
+2026-12-19T02:28:04,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T02:28:04,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 161.14463486264603}",True
+2026-12-19T02:28:31,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.9579, ""auc_minus_pixel"": 0.6520999999999999, ""auc_minus_ae"": 0.651}",True
+2026-12-19T02:28:31,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.670367029614455, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 18.888888888888886}",True
+2026-12-19T02:28:53,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.00793315885717904, ""ece_minus_ts"": -0.016921189039286147, ""auc_minus_raw"": 0.01817815539963863}",True
+2026-12-19T02:31:56,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.26348374803741736, ""min_specialized_margin"": 0.20676775645372997, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.9999825620971963}",True
+2026-12-19T02:33:16,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 11.666666666666671}",True
+2026-12-19T02:33:16,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 11.666666666666671}",True
+2026-12-19T02:33:16,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T02:33:17,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T02:33:21,confirm-H1,confirm,2007,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.9301658681132554, ""progress"": 0.08109060925016597, ""value"": 0.08450759389702174, ""drive"": 0.6415801376971859, ""valence"": -0.0038960743906625013}",
+2026-12-19T02:45:13,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T02:45:13,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 137.69674504188794}",True
+2026-12-19T02:45:40,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.9365, ""auc_minus_pixel"": 0.5043, ""auc_minus_ae"": 0.5008}",True
+2026-12-19T02:45:40,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.7488868148923995, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 20.0}",True
+2026-12-19T02:46:03,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.0067176414666740535, ""ece_minus_ts"": -0.016341496300645693, ""auc_minus_raw"": 0.013248536196688754}",True
+2026-12-19T02:49:28,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.36465999602941634, ""min_specialized_margin"": 0.21994844931080476, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.999983595372561}",True
+2026-12-19T02:50:52,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 10.833333333333343}",True
+2026-12-19T02:50:52,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 10.833333333333343}",True
+2026-12-19T02:50:52,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T02:50:52,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T02:50:56,confirm-H1,confirm,2008,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.8414739948289927, ""progress"": 0.08014356049054415, ""value"": 0.07833141713321609, ""drive"": 0.6394231442271879, ""valence"": -0.008915682648214334}",
+2026-12-19T03:02:04,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T03:02:04,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 230.2838142437912}",True
+2026-12-19T03:02:27,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.8933, ""auc_minus_pixel"": 0.4563, ""auc_minus_ae"": 0.4597}",True
+2026-12-19T03:02:28,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.5705559206049027, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 21.111111111111114}",True
+2026-12-19T03:02:47,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.011558250558845316, ""ece_minus_ts"": -0.008939102848839305, ""auc_minus_raw"": 0.019560957910014554}",True
+2026-12-19T03:10:41,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.3199219540051703, ""min_specialized_margin"": 0.1942315059357076, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.9999825843512009}",True
+2026-12-19T03:12:24,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 10.952380952380956}",True
+2026-12-19T03:12:24,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 10.952380952380956}",True
+2026-12-19T03:12:24,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T03:12:24,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T03:12:34,confirm-H1,confirm,2009,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.8155164765721132, ""progress"": 0.08643842430423378, ""value"": 0.08527456581714654, ""drive"": 0.6337358797372181, ""valence"": -0.008042445416079968}",
+2026-12-19T03:23:52,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.0 nest,"{""places_max_abs"": 0.0, ""parent_drift"": 0, ""meta_shift"": 0.0}",True
+2026-12-19T03:23:53,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.1 habituation,"{""drop_pp"": 100.0, ""recovery_pp"": 233.7319367419322}",True
+2026-12-19T03:24:21,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.2 bateson,"{""auc"": 0.8824, ""auc_minus_pixel"": 0.5418999999999999, ""auc_minus_ae"": 0.5421}",True
+2026-12-19T03:24:22,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.3 violation of expectation,"{""surprise_ratio"": 3.73799850545328, ""pair_acc_pp"": 100.0, ""pair_acc_minus_copylast_pp"": 23.33333333333333}",True
+2026-12-19T03:24:50,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.4 calibration,"{""ece"": 0.010693532568089133, ""ece_minus_ts"": -0.013153139131759289, ""auc_minus_raw"": 0.020547697622228633}",True
+2026-12-19T03:29:04,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,1.5 budding,"{""max_cka"": 0.26151767286611655, ""min_specialized_margin"": 0.21160389058861134, ""first_head_max_loss_pp"": 0.0, ""copies_max_cka"": 0.9999828889781495}",True
+2026-12-19T03:30:02,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S1 gain without new data,"{""gain_pp"": 13.92857142857143}",True
+2026-12-19T03:30:02,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S2 dose-response,"{""plateau_pp"": 0.0, ""dose0_gap_pp"": 13.92857142857143}",True
+2026-12-19T03:30:02,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S3 pressure released,"{""pressure_after_pp"": 0.0}",True
+2026-12-19T03:30:02,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,S4 no harm on waking,"{""wake_drop_pp"": 0.0}",True
+2026-12-19T03:30:06,confirm-H1,confirm,2010,1.0,1,0a2941d37b6e082f398c991e92bf3b12aeae61f5,SEEKING,"{""surprise"": 1.8378252751460837, ""progress"": 0.08490333418559207, ""value"": 0.08343105504238324, ""drive"": 0.634551650086402, ""valence"": -0.008933740790991579}",
