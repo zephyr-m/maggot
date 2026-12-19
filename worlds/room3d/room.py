@@ -2,8 +2,8 @@
 
 Готовое: физика и рендер MuJoCo (DeepMind, Apache 2.0; решение Zephyr 19.12 вместо PyBullet).
 Комната: пол, четыре стены, свет; понятия из 22 слов — тела с массой и трением своего
-материала (concepts.MATERIALS). Форма — настоящий скан (scans.py, ZEP-98); понятие без
-скана пока шар по размеру понятия (как круг в 2D-мире). Тело ToddlerBot — шаг 3 (ZEP-99).
+материала (concepts.MATERIALS). Форма — настоящий скан или модель Objaverse (scans.py, ZEP-98,
+ZEP-103); с real=False — шар по размеру понятия (как круг в 2D-мире). Тело ToddlerBot — шаг 3 (ZEP-99).
 
 Голова сидит над полом; на ней два глаза — две камеры на расстоянии EYES (≈4 см, как у
 новорождённого), обе сводятся на точку взгляда (вергенция, MuJoCo camera mode="targetbody").
@@ -139,7 +139,7 @@ class Room:
         rng = np.random.default_rng(seed)
         concepts = [CONCEPTS[n] for n in self.names]
         children = [
-            mujoco.MjSpec.from_file(str(scans.model(n))) if real and n in scans.SCANS else None
+            mujoco.MjSpec.from_file(str(scans.model(n))) if real and n in scans.REAL else None
             for n in self.names
         ]
         places = _place(rng, [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)])

@@ -64,6 +64,12 @@ jobs:
           cache-dependency-glob: requirements*.txt
       - run: sudo apt-get install -y -q libegl1 libegl-mesa0  # рендер MuJoCo без экрана (worlds/room3d)
       - run: uv pip install --system -r requirements.txt
+      # настоящие предметы 3D-комнаты (ZEP-98, ZEP-103): кэш между прогонами, ключ — список и хеши
+      - uses: actions/cache@v4
+        with:
+          path: .cache/scans
+          key: scans-${{ hashFiles('worlds/room3d/scans.py') }}
+      - run: python -m worlds.room3d.scans fetch
       # Параллельно по ядрам раннера (pytest-xdist). BLAS в один поток на воркер — иначе
       # воркеры душат друг друга. Проверки и пороги те же; тяжёлое (slow) — в job heavy.
       - run: python -m pytest -q -m "not slow" -n auto --durations=10
