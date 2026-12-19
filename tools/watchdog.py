@@ -89,11 +89,16 @@ def diagnose(pr, check, head_time, now):
 
 
 def stale_runs(runs, heads):
-    """Прогоны PR-событий, которые ещё идут, хотя их коммит уже не голова открытого PR."""
+    """Прогоны PR-событий, которые ещё идут, хотя их коммит уже не голова открытого PR.
+
+    Прогон на Kaggle (workflow kaggle, ZEP-108) не трогаем: он ждёт ноутбук часами и после мержа."""
     return [
         r["id"]
         for r in runs
-        if r["event"] == "pull_request" and r["status"] in ACTIVE and r["head_sha"] not in heads
+        if r["event"] == "pull_request"
+        and r["status"] in ACTIVE
+        and r["head_sha"] not in heads
+        and r.get("name") != "kaggle"
     ]
 
 
