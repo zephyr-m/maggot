@@ -38,12 +38,20 @@ def _sh(*cmd):
     return (out.stdout + out.stderr).strip()
 
 
+# EGL через драйвер NVIDIA: на Kaggle прописан только Mesa (процессор). Готовый рецепт —
+# официальный Colab-туториал MuJoCo: файл вендора glvnd, указывающий на libEGL_nvidia.
+NVIDIA_ICD = Path("/usr/share/glvnd/egl_vendor.d/10_nvidia.json")
+if not NVIDIA_ICD.exists():
+    NVIDIA_ICD.parent.mkdir(parents=True, exist_ok=True)
+    NVIDIA_ICD.write_text('{"file_format_version": "1.0.0", "ICD": {"library_path": "libEGL_nvidia.so.0"}}\n')
+os.environ["MUJOCO_GL"] = os.environ["PYOPENGL_PLATFORM"] = "egl"  # и для прогона ниже
 # Сначала — только MuJoCo и проверка видеокарты: промах стоит минуту, а не полчаса установки.
 subprocess.run([sys.executable, "-m", "pip", "install", "-q", "mujoco>=3.3", "PyOpenGL"], check=True)
 probe = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, check=False)
 renderer = probe.stdout.strip() or probe.stderr.strip()[-300:]
 gpus = _sh("nvidia-smi", "-L") or "nvidia-smi: нет"
 egl = _sh("ls", "/usr/share/glvnd/egl_vendor.d") or "egl_vendor.d: пусто"
+egl += " | " + (_sh("sh", "-c", "ldconfig -p | grep -m1 libEGL_nvidia") or "libEGL_nvidia: нет")
 (OUT / "renderer.txt").write_text(f"{renderer} | {gpus} | EGL: {egl}\n")
 print("renderer:", renderer, "|", gpus, "|", egl, flush=True)
 if probe.returncode or "llvmpipe" in renderer.lower():  # без видеокарты не тратим часы
