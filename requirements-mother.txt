@@ -2,3 +2,4 @@
 -r requirements.txt
 sounddevice>=0.5  # микрофон
 faster-whisper>=1.2  # Whisper large-v3, слова с метками времени
+rerun-sdk>=0.47  # окно живого разговора: что видит, что услышал, какое слово ждёт (python -m runs.live)
