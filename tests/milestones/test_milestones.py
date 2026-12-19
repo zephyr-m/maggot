@@ -8,7 +8,7 @@
 import numpy as np
 import pytest
 
-from milestones import seeds
+from milestones import seeds, thresholds
 from milestones.baselines.rivals import CopyLast, OnlineAutoencoder, PixelEmbed
 from milestones.baselines.toys import MemoryPredictor, PhysicsProbeEmbed, ToySleeper
 from milestones.stage1 import m1_0_nest as m10
@@ -178,6 +178,14 @@ def test_m2_4_what_verdicts():
     assert not m24.check({**good, "vision": 0.6}).passed
     assert not m24.check({**good, "eyes": 0.75}).passed
     assert not m24.check({**good, "shuffled": 0.7}).passed  # контроль подсказывает
+
+
+def test_m2_4_prime_same_criteria():
+    """2.4′: те же пороги, что у 2.4, своё имя; день длиннее, чем у 2.4."""
+    good = {"vision": 0.8, "eyes": 0.55, "shuffled": 0.5}
+    assert m24.check(good, m24.NAME_PRIME).name == m24.NAME_PRIME
+    assert m24.check(good, m24.NAME_PRIME).passed == m24.check(good).passed
+    assert thresholds.WHAT_PRIME_DAY_MINUTES > thresholds.WHAT_DAY_MINUTES
 
 
 def test_m2_6_heavy_verdicts():
