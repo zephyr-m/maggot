@@ -59,15 +59,17 @@ def _copy(parent, _seed=None):
 def h3(cfg, ck, log_path):
     diffs = []
     for seed in cfg.seed:
-        acc = {}
+        acc, fresh = {}, False  # fresh: сид считали сейчас, а не взяли из чекпоинта (журнал без повторов)
         for name, channels in (("3", womb.CHANNELS), ("1", ("waves",))):
             unit = f"{seed}/H3/{name}"
             if not ck.done(unit):
+                fresh = True
                 parent = born(seed, womb_of(seed, channels=channels))
                 ck.finish(unit, m13.check(partial(_copy, parent), seed))
             acc[name] = ck.result(unit).metrics["pair_acc_pp"]
         diffs.append(acc["3"] - acc["1"])
-        journal.append(log_path, cfg, seed, "H3 1.3: 3 канала − 1", {"diff_pp": diffs[-1], **acc}, None)
+        if fresh:
+            journal.append(log_path, cfg, seed, "H3 1.3: 3 канала − 1", {"diff_pp": diffs[-1], **acc}, None)
     lo, hi = bootstrap_ci(np.array(diffs))
     ok = float(np.mean(diffs)) >= H3_MIN_PP and lo > 0
     journal.append(
@@ -83,10 +85,12 @@ def h2(cfg, ck, log_path):
     rs = []
     for seed in cfg.seed:
         unit = f"{seed}/H2"
-        if not ck.done(unit):
+        fresh = not ck.done(unit)
+        if fresh:
             ck.finish(unit, budding(born(seed, womb_of(seed)), seed))
         rs.append(ck.result(unit))
-        journal.append(log_path, cfg, seed, rs[-1].name, stage1.plain(rs[-1].metrics), rs[-1].passed)
+        if fresh:
+            journal.append(log_path, cfg, seed, rs[-1].name, stage1.plain(rs[-1].metrics), rs[-1].passed)
     agg = aggregate(rs)
     journal.append(log_path, cfg, cfg.seed, "H2", stage1.plain(agg.metrics), agg.passed)
     print(f"H2: {agg} → {'успех' if agg.passed else 'нет'}")
