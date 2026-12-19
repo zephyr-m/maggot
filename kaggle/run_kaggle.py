@@ -32,6 +32,18 @@ subprocess.run(["apt-get", "install", "-y", "-q", "libegl1"], check=False)  # р
 for mod in ("worlds.room3d.body", "worlds.room3d.scans"):  # модели 3D-комнаты (если код их знает)
     if (src / (mod.replace(".", "/") + ".py")).exists():
         subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)
+PROBE = (  # кто рисует глаза: видеокарта (NVIDIA) или процессор (llvmpipe) — ZEP-108
+    "import os; os.environ.setdefault('MUJOCO_GL', 'egl'); os.environ.setdefault('PYOPENGL_PLATFORM', 'egl');"
+    "import mujoco; from OpenGL import GL; c = mujoco.GLContext(64, 64); c.make_current();"
+    "print(GL.glGetString(GL.GL_RENDERER).decode())"
+)
+probe = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, check=False)
+renderer = probe.stdout.strip() or probe.stderr.strip()[-300:]
+(OUT / "renderer.txt").write_text(renderer + "\n")
+print("renderer:", renderer, flush=True)
+if probe.returncode or "llvmpipe" in renderer.lower():  # без видеокарты не тратим часы
+    (OUT / "returncode.txt").write_text("gpu\n")
+    sys.exit(0)
 inputs = Path("/kaggle/input")
 for ck in [*inputs.glob("*/*.ckpt"), *inputs.glob("*/journal.csv")]:
     dst = OUT / ck.name
