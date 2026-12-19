@@ -59,7 +59,11 @@ jobs:
             echo "::error::Нет ключа Kaggle в секретах репозитория (KAGGLE_API_TOKEN или KAGGLE_USERNAME + KAGGLE_KEY)"
             exit 1
           fi
-          [ -n "$KAGGLE_API_TOKEN" ] || unset KAGGLE_API_TOKEN
+          # Новый ключ Kaggle (KGAT_…) — KAGGLE_API_TOKEN, старый (32 символа) — KAGGLE_USERNAME + KAGGLE_KEY.
+          if [ -z "$KAGGLE_API_TOKEN" ] && [[ "$KAGGLE_KEY" == KGAT_* ]]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; fi
+          if [ -n "$KAGGLE_API_TOKEN" ]; then unset KAGGLE_KEY KAGGLE_USERNAME; else unset KAGGLE_API_TOKEN; export KAGGLE_USERNAME="${KAGGLE_USERNAME:-zephyrmuldash}"; fi
+          kind() { if [ -z "$1" ]; then echo нет; elif [[ "$1" == KGAT_* ]]; then echo "новый (KGAT_)"; else echo "старый, ${#1} симв."; fi; }
+          echo "::notice::Ключ Kaggle: KAGGLE_API_TOKEN — $(kind "${KAGGLE_API_TOKEN:-}"), KAGGLE_KEY — $(kind "${KAGGLE_KEY:-}"), KAGGLE_USERNAME — ${KAGGLE_USERNAME:+задан}"
           for c in $CONFIGS; do
             python tools/kaggle_run.py "$c" --ref "$REF" --out "kaggle-out/$(basename "$c" .json)" | tee -a "$GITHUB_STEP_SUMMARY"
           done
