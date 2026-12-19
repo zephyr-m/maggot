@@ -5,7 +5,8 @@
 Ноутбук на Kaggle: клонирует репозиторий на нужной ревизии, ставит зависимости и
 гоняет прогон по конфигу. Чекпоинт пишется в /kaggle/working (это вывод ноутбука).
 С GitHub — кнопкой (ZEP-108): Actions → kaggle → Run workflow, или tools/kaggle_run.py: там же
-GPU, ожидание и скачивание вывода. 3D-комнате нужны EGL и модели (ToddlerBot, сканы): ставятся здесь.
+GPU, ожидание и скачивание вывода. Сначала проверка видеокарты (без неё прогон не идёт), потом
+зависимости и модели 3D-комнаты (ToddlerBot, сканы).
 Сессия рвётся ~ через 12 часов: подключите вывод прошлой версии ноутбука как входные
 данные (Add data → Notebook output), и прогон продолжится с чекпоинта, а не с нуля.
 """
@@ -25,25 +26,43 @@ OUT = Path("/kaggle/working")
 src = Path("/kaggle/temp/maggot")
 if not src.is_dir():
     subprocess.run(["git", "clone", "--depth", "50", "--branch", REF, REPO, str(src)], check=True)
-subprocess.run(
-    [sys.executable, "-m", "pip", "install", "-q", "-r", str(src / "requirements.txt")], check=True
-)
-subprocess.run(["apt-get", "install", "-y", "-q", "libegl1"], check=False)  # рендер MuJoCo без экрана
-for mod in ("worlds.room3d.body", "worlds.room3d.scans"):  # модели 3D-комнаты (если код их знает)
-    if (src / (mod.replace(".", "/") + ".py")).exists():
-        subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)
 PROBE = (  # кто рисует глаза: видеокарта (NVIDIA) или процессор (llvmpipe) — ZEP-108
     "import os; os.environ.setdefault('MUJOCO_GL', 'egl'); os.environ.setdefault('PYOPENGL_PLATFORM', 'egl');"
     "import mujoco; from OpenGL import GL; c = mujoco.GLContext(64, 64); c.make_current();"
     "print(GL.glGetString(GL.GL_RENDERER).decode())"
 )
+
+
+def _sh(*cmd):
+    out = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    return (out.stdout + out.stderr).strip()
+
+
+# EGL через драйвер NVIDIA: на Kaggle прописан только Mesa (процессор). Готовый рецепт —
+# официальный Colab-туториал MuJoCo: файл вендора glvnd, указывающий на libEGL_nvidia.
+NVIDIA_ICD = Path("/usr/share/glvnd/egl_vendor.d/10_nvidia.json")
+if not NVIDIA_ICD.exists():
+    NVIDIA_ICD.parent.mkdir(parents=True, exist_ok=True)
+    NVIDIA_ICD.write_text('{"file_format_version": "1.0.0", "ICD": {"library_path": "libEGL_nvidia.so.0"}}\n')
+os.environ["MUJOCO_GL"] = os.environ["PYOPENGL_PLATFORM"] = "egl"  # и для прогона ниже
+# Сначала — только MuJoCo и проверка видеокарты: промах стоит минуту, а не полчаса установки.
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "mujoco>=3.3", "PyOpenGL"], check=True)
 probe = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, check=False)
 renderer = probe.stdout.strip() or probe.stderr.strip()[-300:]
-(OUT / "renderer.txt").write_text(renderer + "\n")
-print("renderer:", renderer, flush=True)
+gpus = _sh("nvidia-smi", "-L") or "nvidia-smi: нет"
+egl = _sh("ls", "/usr/share/glvnd/egl_vendor.d") or "egl_vendor.d: пусто"
+egl += " | " + (_sh("sh", "-c", "ldconfig -p | grep -m1 libEGL_nvidia") or "libEGL_nvidia: нет")
+(OUT / "renderer.txt").write_text(f"{renderer} | {gpus} | EGL: {egl}\n")
+print("renderer:", renderer, "|", gpus, "|", egl, flush=True)
 if probe.returncode or "llvmpipe" in renderer.lower():  # без видеокарты не тратим часы
     (OUT / "returncode.txt").write_text("gpu\n")
     sys.exit(0)
+subprocess.run(
+    [sys.executable, "-m", "pip", "install", "-q", "-r", str(src / "requirements.txt")], check=True
+)
+for mod in ("worlds.room3d.body", "worlds.room3d.scans"):  # модели 3D-комнаты (если код их знает)
+    if (src / (mod.replace(".", "/") + ".py")).exists():
+        subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)
 inputs = Path("/kaggle/input")
 for ck in [*inputs.glob("*/*.ckpt"), *inputs.glob("*/journal.csv")]:
     dst = OUT / ck.name
