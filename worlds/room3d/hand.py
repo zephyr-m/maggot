@@ -23,6 +23,7 @@ CURL = 1.6  # предел сгиба сустава, рад
 SPRING = 0.004  # жёсткость, раскрывающая пальцы, Н·м/рад
 ARMATURE = 5e-5  # инерция привода сустава: устойчивость лёгких фаланг на шаге 2 мс
 GRIP_KP = 0.6  # сила тяги «сжать» (позиционное управление тендоном)
+GRIP_FORCE = 3.0  # предел тяги, Н·м
 ALONE = 0.02  # предел момента пальца по отдельности, Н·м (пока 0: учится позже сам)
 GRIP_RANGE = (0.0, CURL * 11)  # тендон = сумма 11 сгибов: 0 — раскрыта, максимум — кулак
 
@@ -78,6 +79,8 @@ def grip(spec, prefix):
     )
     act.set_to_position(kp=GRIP_KP)
     act.ctrlrange = GRIP_RANGE
+    act.forcelimited = True
+    act.forcerange = [0.0, GRIP_FORCE]  # тяга только сжимает; раскрывает пружина, без рывка
     for name, count in [(f"палец{i}", len(PHALANX)) for i in range(len(FINGERS))] + [("большой", len(THUMB))]:
         own = spec.add_tendon(name=f"{prefix}{name}")
         for k in range(count):

@@ -23,6 +23,7 @@ _.forcelimited  # MjSpec.forcelimited: читает компилятор MuJoCo 
 _.ctrlrange  # MjSpec.ctrlrange: читает компилятор MuJoCo (worlds/room3d/body.py, hand.py)
 _.targetbody  # MjSpec.targetbody: читает компилятор MuJoCo (worlds/room3d/body.py, hand.py)
 _.fovy  # MjSpec.fovy: читает компилятор MuJoCo (worlds/room3d/body.py, hand.py)
+_.userdata  # MjsHField.userdata: читает компилятор MuJoCo (worlds/room3d/room.py, пруд)
 source  # поле dataclass Step: ссылка на источник ступени (milestones/mental_age.py)
 
 _.__new__  # конструктор подкласса ndarray: зовёт Python (worlds/prenatal/womb.py, клип с телом)
