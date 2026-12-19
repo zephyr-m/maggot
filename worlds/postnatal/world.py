@@ -10,7 +10,8 @@
   лежит — на полу; катится — толчок вбок по полу; падает — с высоты, отскок по материалу;
   прыгает — подскоки; едет, появляется, прячется, выглядывает — ведомые (кинематические)
   движения по полу; прячется/выглядывает — за ширму / из-за ширмы.
-Удары (контакты с импульсом) записываются: из них звук (следующий шаг, ZEP-22).
+Удары (контакты с импульсом) записываются: из них звук (sound.py). Форма — поле
+расстояний сцены (shape.py). Три грани идут в один такт (ZEP-75).
 Сид — dev; запечатанные 2001–2010 не принимаются.
 """
 
@@ -20,7 +21,7 @@ import numpy as np
 import pymunk
 
 from prereg.sealed import CONFIRM_SEEDS
-from worlds.postnatal import picture
+from worlds.postnatal import picture, shape, sound
 from worlds.postnatal.concepts import CONCEPTS
 
 ROOM = 400.0  # сторона комнаты, единицы Pymunk
@@ -35,7 +36,8 @@ KINEMATIC = ("едет", "появляется", "прячется", "выгля
 
 @dataclass
 class Scene:
-    """Прожитый эпизод: кадры (T, 16, 16), позиции понятий по кадрам, удары, ширма."""
+    """Прожитый эпизод: три грани в один такт — кадры (T, 16, 16), звук (T, BANDS), форма
+    (T, 16, 16); позиции понятий по кадрам, удары, ширма."""
 
     concepts: tuple
     event: str
@@ -43,6 +45,13 @@ class Scene:
     track: np.ndarray  # (T, n понятий, 3): x, y, угол
     hits: list = field(default_factory=list)  # (кадр, импульс, понятие, обо что)
     screens: tuple = ()
+    sound: np.ndarray = None
+    shape: np.ndarray = None
+
+    def channels(self, drop=()):
+        """Три грани такта; выключенный канал (ModDrop, как в утробе) — нули, остальные те же."""
+        out = {"picture": self.frames, "sound": self.sound, "shape": self.shape}
+        return {k: np.zeros_like(v) if k in drop else v for k, v in out.items()}
 
 
 def _path(event, t, dur):
@@ -119,7 +128,7 @@ def scene(episode_or_concepts, event=None, seconds=None, seed=0):
 
     space.on_collision(post_solve=post_solve)
     n = round(seconds * FPS)
-    frames, track = [], []
+    frames, track, forms = [], [], []
     screens = (SCREEN,) if event in ("прячется", "выглядывает") else ()
     for k[0] in range(n):
         t = k[0] / FPS
@@ -136,4 +145,8 @@ def scene(episode_or_concepts, event=None, seconds=None, seed=0):
             picture.Thing(c, x, y, a, RADIUS * c.size) for c, (x, y, a) in zip(concepts, row, strict=True)
         ]
         frames.append(picture.frame(things, screens, rng=rng))
-    return Scene(tuple(names), event, np.array(frames), np.array(track), hits, screens)
+        forms.append(shape.field(things))
+    heard = sound.hear(hits, n, FPS)
+    return Scene(
+        tuple(names), event, np.array(frames), np.array(track), hits, screens, heard, np.array(forms)
+    )
