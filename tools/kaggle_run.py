@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 USER = "zephyrmuldash"  # владелец ноутбуков Kaggle (kaggle/kernel-metadata.json)
+ACCELERATOR = "NvidiaTeslaT4"  # видеокарту просим явно: флаг enable_gpu новый CLI не смотрит
 POLL = 60  # с между проверками статуса
 DONE = ("complete", "error", "cancel")
 
@@ -60,7 +61,7 @@ def main(argv=None):
     work, out = Path(a.out) / "kernel", Path(a.out)
     shutil.rmtree(work, ignore_errors=True)
     kid = kernel(a.config, a.ref, work)
-    _kaggle("kernels", "push", "-p", str(work))
+    _kaggle("kernels", "push", "-p", str(work), "--accelerator", ACCELERATOR)
     end, status = time.time() + a.hours * 3600, ""
     while time.time() < end:
         time.sleep(POLL)
@@ -76,14 +77,39 @@ def main(argv=None):
             flush=True,
         )
         sys.exit(1)
-    code = (out / "returncode.txt").read_text().strip() if (out / "returncode.txt").exists() else "?"
-    gl = (out / "renderer.txt").read_text().strip() if (out / "renderer.txt").exists() else "?"
+    _report(kid, out, a)
+
+
+def _find(out, name):
+    """Файл вывода ноутбука (kaggle кладёт его в out или глубже); текст или «?»."""
+    hits = sorted(out.rglob(name))
+    return hits[0].read_text(encoding="utf-8").strip() if hits else "?"
+
+
+def _note(kind, text):
+    """Аннотация GitHub (видна в проверке PR без логов); переводы строк — %0A."""
+    print(f"::{kind}::" + text.replace("%", "%25").replace("\n", "%0A"), flush=True)
+
+
+def _report(kid, out, a):
+    """Итог в проверку PR: кто рисовал, вердикт, сводки results/, файлы и хвост лога Kaggle."""
+    code, gl = _find(out, "returncode.txt"), _find(out, "renderer.txt")
+    files = [
+        str(f.relative_to(out)) for f in sorted(out.rglob("*")) if f.is_file() and "kernel" not in f.parts
+    ]
+    log = subprocess.run(["kaggle", "kernels", "logs", kid], capture_output=True, text=True, check=False)
+    _note("notice", f"Kaggle {a.config} на {a.ref}: глаза рисует {gl}; файлы: {', '.join(files) or 'нет'}")
+    for f in sorted(out.rglob("*.json")):
+        if "kernel" not in f.parts:
+            _note("notice", f"{f.name}: {f.read_text(encoding='utf-8')[:1500]}")
+    tail = "\n".join(log.stdout.strip().splitlines()[-15:])
     if code == "gpu":
-        print(f"::error::Kaggle без видеокарты: глаза рисует {gl}; прогон не запускался", flush=True)
+        _note("error", f"Kaggle без видеокарты: глаза рисует {gl}; прогон не запускался")
         sys.exit(1)
-    print(f"::notice::Kaggle: глаза рисует {gl}", flush=True)
-    verdict = "пройдены" if code == "0" else "не пройдены или сбой (лог — в артефакте)"
-    print(f"::notice::Kaggle {a.config} на {a.ref}: вехи {verdict}", flush=True)
+    if code != "0":
+        _note("warning", f"вехи не пройдены или сбой (код {code}); хвост лога Kaggle:\n{tail}")
+    else:
+        _note("notice", "вехи пройдены")
 
 
 if __name__ == "__main__":
