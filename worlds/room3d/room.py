@@ -20,7 +20,7 @@ from prereg.sealed import SEALED
 from worlds.postnatal import picture
 from worlds.postnatal.concepts import CONCEPTS
 from worlds.room3d import body as toddler
-from worlds.room3d import fovea, scans
+from worlds.room3d import fovea, scans, water
 
 FPS = 20
 SUB = 25  # шагов физики на кадр (timestep 2 мс)
@@ -31,6 +31,7 @@ HALF = 1.5  # полкомнаты, м
 RADIUS = 0.05  # радиус шара понятия size=1, м
 FAR = (0.45, 1.2)  # расстояние предметов от головы по полу, м
 IMPULSE = 1000.0  # Н·с → единицы импульса 2D-мира (громкость в sound.py)
+POND = water.Pond()  # пруд на поляне по умолчанию (Zephyr 19.12)
 SETTLE = 0.5  # с физики до первого кадра: сканы оседают на пол без звука
 QUIET = 1e-3  # импульс ниже — не удар (в единицах 2D, как sound.QUIET)
 RGB = {  # цвет материала, сырые пиксели (сканы с текстурами — ZEP-98)
@@ -61,7 +62,7 @@ def _thing(i, concept, pos):
     )
 
 
-def xml(concepts, places, head=True):
+def xml(concepts, places, head=True, pond=None):
     """MJCF комнаты: пол, стены, свет, голова с двумя глазами, шары понятий на местах (None — пропуск)."""
     walls = "".join(
         f'<geom name="стена{k}" type="box" pos="{x} {y} 0.5" size="{sx} {sy} 0.5" rgba="0.8 0.78 0.72 1"/>'
@@ -70,12 +71,16 @@ def xml(concepts, places, head=True):
         )
     )
     things = "".join(_thing(i, c, p) for i, (c, p) in enumerate(zip(concepts, places, strict=True)) if c)
+    asset, floor = "", f'<geom name="пол" type="plane" size="{HALF} {HALF} 0.1" rgba="0.55 0.5 0.45 1"/>'
+    if pond is not None:
+        asset, floor = water.xml(pond, HALF)
     return f"""<mujoco model="room3d">
+  <asset>{asset}</asset>
   <option timestep="{1 / (FPS * SUB):.4f}" integrator="implicitfast"/>
   <visual><global offwidth="{SIZE}" offheight="{SIZE}"/><quality shadowsize="0"/></visual>
   <worldbody>
     <light pos="0 0 2.5" dir="0 0 -1" diffuse="0.9 0.9 0.9"/>
-    <geom name="пол" type="plane" size="{HALF} {HALF} 0.1" rgba="0.55 0.5 0.45 1"/>
+    {floor}
     {walls}
     <body name="взгляд" mocap="true" pos="0 0.5 0"/>
     {_head() if head else ""}
@@ -98,14 +103,17 @@ def _reach(concept, child):
     return RADIUS * concept.size if child is None else 0.5 * float(child.compile().stat.extent)
 
 
-def _place(rng, reaches):
+def _place(rng, reaches, pond=None):
     """Места на полу перед головой без наложений (выборка с отказами)."""
     places = []
     for r in reaches:
         for _ in range(1000):
             d, a = rng.uniform(*FAR), rng.uniform(-1.2, 1.2)
             xy = np.array([HEAD[0] + d * np.sin(a), HEAD[1] + d * np.cos(a)])
-            if all(np.linalg.norm(xy - p[:2]) > r + q + 0.02 for p, q in zip(places, reaches, strict=False)):
+            dry = pond is None or not pond.inside(*xy, margin=r)
+            if dry and all(
+                np.linalg.norm(xy - p[:2]) > r + q + 0.02 for p, q in zip(places, reaches, strict=False)
+            ):
                 places.append((*xy, r))
                 break
         else:
@@ -138,10 +146,11 @@ def to_parent(eyes):
 class Room:
     """Комната с понятиями names; голова смотрит на первое. День жизни — для сетчатки.
 
-    real — настоящие сканы (иначе шары); body — сидит ToddlerBot (иначе голова без тела).
+    real — настоящие сканы (иначе шары); body — сидит ToddlerBot (иначе голова без тела);
+    pond — пруд (water.Pond) или None — ровный пол.
     """
 
-    def __init__(self, names, seed=0, day=0, real=True, body=True):
+    def __init__(self, names, seed=0, day=0, real=True, body=True, pond=POND):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
         self.mj, self.names, self.day = mujoco, tuple(names), day
@@ -151,9 +160,14 @@ class Room:
             mujoco.MjSpec.from_file(str(scans.model(n))) if real and n in scans.SCANS else None
             for n in self.names
         ]
-        places = _place(rng, [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)])
+        places = _place(rng, [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)], pond)
         spheres = [c if ch is None else None for c, ch in zip(concepts, children, strict=True)]
-        spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body))
+        spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body, pond=pond))
+        if pond is not None:
+            spec.hfield("пол").userdata = water.heights(pond, HALF)
+        self.pond = pond
+        self._density = np.array([c.mat.density * water.RHO for c in concepts])
+        self._wet = [False] * len(concepts)
         prefix = toddler.build(spec) if body else ""
         self._cams = (f"{prefix}левый", f"{prefix}правый")
         for i, (c, ch, p) in enumerate(zip(concepts, children, places, strict=True)):
@@ -209,10 +223,12 @@ class Room:
         """Моторный лепет на n кадров (body.babble): цели приводов (n, len(motors))."""
         return toddler.babble(rng, self.model, self.data, self.prefix, n)
 
-    def drop(self, name, height):
-        """Поднять понятие на высоту (м) над полом и отпустить."""
+    def drop(self, name, height, x=None, y=None):
+        """Поднять понятие на высоту (м) над полом (и перенести в x, y) и отпустить."""
         q, v = self._joint(name)
         self.data.qpos[q + 2] = height
+        if x is not None:
+            self.data.qpos[q : q + 2] = x, y
         self.data.qvel[v : v + 6] = 0
         self.mj.mj_forward(self.model, self.data)
 
@@ -244,9 +260,27 @@ class Room:
                 now.setdefault(tuple(sorted(labels)), con)
         return now
 
+    def _water(self):
+        """Силы пруда на понятия и плеск: тело впервые коснулось глади — удар «обо что» = вода."""
+        if self.pond is None or not self.names:
+            return
+        d, b = self.data, self._bodies
+        vel = np.zeros((len(b), 6))
+        for k, body in enumerate(b):
+            self.mj.mj_objectVelocity(self.model, d, self.mj.mjtObj.mjOBJ_BODY, body, vel[k], 0)
+        mass = self.model.body_mass[b]
+        d.xfrc_applied[b] = water.forces(self.pond, d.xipos[b], vel[:, 3:], vel[:, :3], mass, self._density)
+        for k, name in enumerate(self.names):
+            c, r = d.xipos[b[k]], (3 * mass[k] / (4 * np.pi * self._density[k])) ** (1 / 3)
+            wet = bool(self.pond.inside(c[0], c[1]) and c[2] - r < 0)
+            if wet and not self._wet[k] and IMPULSE * mass[k] * abs(vel[k, 5]) > QUIET:
+                self.hits.append((self.frame, IMPULSE * mass[k] * abs(vel[k, 5]), name, "вода"))
+            self._wet[k] = wet
+
     def step(self):
-        """Один кадр мира: SUB шагов физики; новые контакты понятий — удары."""
+        """Один кадр мира: SUB шагов физики; новые контакты понятий — удары, пруд — плеск."""
         for _ in range(SUB):
+            self._water()
             self.mj.mj_step(self.model, self.data)
             now = self._contacts()
             for pair in now.keys() - self._touching:

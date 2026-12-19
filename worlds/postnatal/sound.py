@@ -27,7 +27,9 @@ TIMBRE = {  # материал: (основной тон при size=1, Гц; з
     "еда": (230.0, 55.0),
     "бумага": (520.0, 65.0),
     "живое": (300.0, 45.0),
+    "вода": (160.0, 18.0),  # плеск о гладь пруда (worlds/room3d/water.py, ZEP-104)
 }
+WATER = "вода"
 QUIET = 1e-3  # импульс ниже — не слышно
 
 
@@ -49,7 +51,7 @@ def wave(hits, n_frames, fps):
         c = CONCEPTS[who]
         out[start:] += _tone(c.mat.name, c.size, loud, n)
         mat, size = (
-            (FLOOR_MATERIAL, 3.0)
+            (WATER if other == WATER else FLOOR_MATERIAL, 3.0)
             if other not in CONCEPTS
             else (CONCEPTS[other].mat.name, CONCEPTS[other].size)
         )
