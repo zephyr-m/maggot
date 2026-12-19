@@ -18,6 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 USER = "zephyrmuldash"  # владелец ноутбуков Kaggle (kaggle/kernel-metadata.json)
+ACCELERATOR = "NvidiaTeslaT4"  # видеокарту просим явно: флаг enable_gpu новый CLI не смотрит
 POLL = 60  # с между проверками статуса
 DONE = ("complete", "error", "cancel")
 
@@ -60,7 +61,7 @@ def main(argv=None):
     work, out = Path(a.out) / "kernel", Path(a.out)
     shutil.rmtree(work, ignore_errors=True)
     kid = kernel(a.config, a.ref, work)
-    _kaggle("kernels", "push", "-p", str(work))
+    _kaggle("kernels", "push", "-p", str(work), "--accelerator", ACCELERATOR)
     end, status = time.time() + a.hours * 3600, ""
     while time.time() < end:
         time.sleep(POLL)
