@@ -160,7 +160,8 @@ class Room:
         pond — пруд (water.Pond) или None — ровный пол; glade — поляна (meadow.py: небо, солнце, трава,
         дерево), иначе комната со стенами; mobile — первое понятие висит на нити над ногами, к нему идёт
         лента от правой ручки (ribbon.py; привязать — self.tie); pivot — точка подвеса (по умолчанию над ногами,
-    вне досягаемости; для 2.7 — перед ручкой).
+    вне досягаемости; для 2.7 — перед ручкой); cover(spec, место, радиус) — добавить тело над местом
+    первого понятия до сборки (тряпка пряток, hide.add, ZEP-121).
     """
 
     def __init__(
@@ -174,6 +175,7 @@ class Room:
         glade=True,
         mobile=False,
         pivot=ribbon.PIVOT,
+        cover=None,
     ):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
@@ -201,6 +203,8 @@ class Room:
         for i, (c, ch, p) in enumerate(zip(concepts, children, places, strict=True)):
             if ch is not None:
                 _attach(spec, i, c, ch, p, p[2] - reaches[i])
+        if cover is not None:
+            cover(spec, places[0], reaches[0])
         if mobile:
             ribbon.add(spec, "t0" if children[0] is None else "t0_model", prefix, pivot)
         self.model = spec.compile()
