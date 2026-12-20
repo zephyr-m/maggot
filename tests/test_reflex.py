@@ -148,3 +148,15 @@ def test_without_pushes_womb_is_as_before():
     for c, b in zip(womb_of(1001, **kw), womb.womb_clips(1001, **kw), strict=True):
         assert np.array_equal(np.asarray(c), np.asarray(b)) and np.array_equal(c.body, b.body)
         assert c.felt is None or not c.felt.any()
+
+
+def test_grasp_reflex_closes_on_palm_touch_and_holds_then_releases():
+    """Хватательный рефлекс (ZEP-101): касание ладони → «сжать» до упора, команда сверху подавлена."""
+    from spine.reflex import GRASP_HOLD, Grasp  # noqa: PLC0415
+
+    g = Grasp(close=17.6)
+    assert g(False, 0.3) == 0.3 and not g.holding  # без касания — команда сверху
+    assert g(True, 0.0) == 17.6 and g.holding
+    for _ in range(GRASP_HOLD - 1):
+        assert g(False, 0.0) == 17.6  # держит ещё GRASP_HOLD кадров
+    assert g(False, 0.0) == 0.0 and not g.holding

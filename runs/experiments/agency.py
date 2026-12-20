@@ -78,8 +78,9 @@ def agency(seed):
     return m25.check(tied, yoked)
 
 
-def run(cfg, ck, log_path, fn=agency, key="2.5"):
-    """Веха по сидам: fn(seed) — итог сида, key — имя вехи в чекпоинте и сводке (2.5h — на руках)."""
+def run(cfg, ck, log_path, fn=agency, key="2.5", detail="kick_rate"):
+    """Веха по сидам: fn(seed) — итог сида, key — имя вехи в чекпоинте и сводке (2.5h — на руках),
+    detail — что из итога сида класть в сводку (2.7 — доля захватов по дням)."""
     seeds = seeds_of(cfg)
     todo = [s for s in seeds if not ck.done(f"{s}/{key}")]
     for seed, res in zip(
@@ -96,7 +97,7 @@ def run(cfg, ck, log_path, fn=agency, key="2.5"):
             "passed": agg.passed,
             "metrics": plain(agg.metrics),
             "per_criterion": plain(agg.details.get("per_criterion", {})),
-            "kick_rate": plain([r.details["kick_rate"] for r in per]),
+            detail: plain([r.details[detail] for r in per]),
         }
     }
     if "results" in cfg.params:

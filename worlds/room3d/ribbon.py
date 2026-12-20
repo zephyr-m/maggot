@@ -19,14 +19,14 @@ HAND = "right_кисть"  # лента на правой ручке
 AIR = 0.05  # доля скорости игрушки, что остаётся за секунду (воздух и трение подвеса)
 
 
-def hang():
-    """Где висит игрушка в покое: под точкой подвеса на длину нити."""
-    return PIVOT[0], PIVOT[1], PIVOT[2] - STRING
+def hang(pivot=PIVOT):
+    """Где висит игрушка в покое: под точкой подвеса pivot на длину нити."""
+    return pivot[0], pivot[1], pivot[2] - STRING
 
 
-def add(spec, toy, prefix):
+def add(spec, toy, prefix, pivot=PIVOT):
     """Нить от подвеса к игрушке (тело toy) и лента от запястья к ней (пока не привязана)."""
-    spec.worldbody.add_site(name="подвес", pos=list(PIVOT))
+    spec.worldbody.add_site(name="подвес", pos=list(pivot))
     spec.body(toy).add_site(name="игрушка")
     spec.body(f"{prefix}{HAND}").add_site(name="запястье")
     for name, a, rgba in (("нить", "подвес", [0.9, 0.9, 0.9, 1]), ("лента", "запястье", [0.9, 0.2, 0.3, 1])):

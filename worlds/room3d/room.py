@@ -156,13 +156,25 @@ def to_parent(eyes):
 class Room:
     """Комната с понятиями names; голова смотрит на первое. День жизни — для сетчатки.
 
-    real — настоящие сканы (иначе шары); body — сидит ToddlerBot (иначе голова без тела);
-    pond — пруд (water.Pond) или None — ровный пол; glade — поляна (meadow.py: небо, солнце, трава,
-    дерево), иначе комната со стенами; mobile — первое понятие висит на нити над ногами, к нему идёт
-    лента от правой ручки (ribbon.py; привязать — self.tie).
+        real — настоящие сканы (иначе шары); body — сидит ToddlerBot (иначе голова без тела);
+        pond — пруд (water.Pond) или None — ровный пол; glade — поляна (meadow.py: небо, солнце, трава,
+        дерево), иначе комната со стенами; mobile — первое понятие висит на нити над ногами, к нему идёт
+        лента от правой ручки (ribbon.py; привязать — self.tie); pivot — точка подвеса (по умолчанию над ногами,
+    вне досягаемости; для 2.7 — перед ручкой).
     """
 
-    def __init__(self, names, seed=0, day=0, real=True, body=True, pond=POND, glade=True, mobile=False):
+    def __init__(
+        self,
+        names,
+        seed=0,
+        day=0,
+        real=True,
+        body=True,
+        pond=POND,
+        glade=True,
+        mobile=False,
+        pivot=ribbon.PIVOT,
+    ):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
         self.mj, self.names, self.day = mujoco, tuple(names), day
@@ -175,7 +187,7 @@ class Room:
         reaches = [_reach(c, ch) for c, ch in zip(concepts, children, strict=True)]
         places = _place(rng, reaches, pond)
         if mobile:  # первое понятие висит перед глазами
-            places[0] = ribbon.hang()
+            places[0] = ribbon.hang(pivot)
         spheres = [c if ch is None else None for c, ch in zip(concepts, children, strict=True)]
         paths = meadow.ready() if glade else None
         spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body, pond=pond, glade=paths))
@@ -190,7 +202,7 @@ class Room:
             if ch is not None:
                 _attach(spec, i, c, ch, p, p[2] - reaches[i])
         if mobile:
-            ribbon.add(spec, "t0" if children[0] is None else "t0_model", prefix)
+            ribbon.add(spec, "t0" if children[0] is None else "t0_model", prefix, pivot)
         self.model = spec.compile()
         self.data = mujoco.MjData(self.model)
         kind = mujoco.mjtObj.mjOBJ_BODY
@@ -246,6 +258,10 @@ class Room:
         eyes = [(self.data.cam_xpos[i].copy(), self.data.cam_xmat[i].reshape(3, 3).copy()) for i in ids]
         target = self.model.body_mocapid[self.mj.mj_name2id(self.model, self.mj.mjtObj.mjOBJ_BODY, "взгляд")]
         return eyes, eyes[0][0] / 2 + eyes[1][0] / 2, self.data.mocap_pos[target].copy()
+
+    def touching(self, name):
+        """Чего касается понятие name сейчас: имена кусков (части тела, другие понятия, пол)."""
+        return {a if b == name else b for a, b in self._contacts() if name in (a, b)}
 
     def push(self, name, velocity):
         """Толкнуть понятие: задать скорость центра (м/с)."""

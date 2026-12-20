@@ -69,6 +69,7 @@ EXPERIMENTS = (
     "heavy",
     "words",
     "hands",
+    "reach",
 )  # исполняет runs/run.py
 
 
