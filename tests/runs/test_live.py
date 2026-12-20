@@ -182,14 +182,15 @@ def test_live_repeats_heard_word_aloud(tmp_path, monkeypatch):
     )
     named = [w for w, _ in view.log["bond"]]
     assert named and len(played) == len(named) and all(r == tract.SR for _, r in played)
-    assert len(view.log["said"]) == len(named) and all("криво-косо" in t for t in view.log["said"])
+    repeats = [t for t in view.log["said"] if "криво-косо" in t]
+    assert len(repeats) == len(named) and all("криво-косо" in t or "похвала" in t for t in view.log["said"])
     again = live.Speaker(live.Life.open(tmp_path, 1001), 1001, view, play=lambda s, r: None, babble=0)
     assert len(again.skill.poses) == 4 + len(named)  # свои повторы — в карту «поза → звук»
 
 
 def test_own_voice_not_heard_by_whisper():
     """Пока он говорит, микрофон для Whisper молчит; звук мамы помнится для повтора."""
-    speaker = SimpleNamespace(speaking=threading.Event())
+    speaker = SimpleNamespace(speaking=threading.Event(), answered=lambda: None)
     mind = live.Mind(None, [], None, _View(), speaker)
     mind.tick = lambda t: None
     tone = np.full(record.BLOCK, 1000, np.int16)

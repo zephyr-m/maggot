@@ -32,6 +32,7 @@ import pickle
 import queue
 import sys
 import threading
+import time
 from itertools import pairwise
 from pathlib import Path
 
@@ -59,6 +60,7 @@ TRIES = 4  # проб подстройки на слух на слово (VOICE_
 RECENT = 30.0  # с звука мамы, из которых берётся слово для повтора
 WORD_SECONDS = (0.3, 1.2)  # с: повтор длиной как слово мамы, в этих пределах (ZEP-125)
 BANDS = 32  # полос спектра голоса
+PRAISE = (0.2, 2.0)  # с после конца повтора: голос мамы в этом окне — похвала (ZEP-127, Goldstein 2003)
 VOICE_RMS = 0.02  # громкость блока, с которой «мама говорит» (тоска утихает, ZEP-115)
 
 
@@ -201,8 +203,9 @@ class Speaker:
 
     Трактом говорит в своём потоке: синтез ~1 с на пробу, а микрофон ждать не может."""
 
-    def __init__(self, life, seed, view, play=_play, babble=BABBLE):
-        self.view, self.play, self.lock = view, play, life.lock
+    def __init__(self, life, seed, view, play=_play, babble=BABBLE, clock=time.monotonic):
+        self.view, self.play, self.lock, self.clock = view, play, life.lock, clock
+        self.last = None  # (слово, позы, когда договорил) — ждёт отклика мамы (ZEP-127)
         self.rng = np.random.default_rng([seed * 100 + 81, len(life.days)])  # своя случайность у каждого дня
         self.speaking, self.jobs = threading.Event(), queue.Queue()
         self.heard = {}  # слово → расстояние последнего повтора до слова мамы (панель «Жизнь»)
@@ -253,15 +256,30 @@ class Speaker:
         def hear(poses):
             return tract.hear(poses, seconds)
 
-        start = self.skill.best.get(word)
-        poses, heard, first = self.skill.repeat(target, hear, tract.nudge, self.rng, TRIES, start)
+        start, praised = self.skill.best.get(word), self.skill.praised.get(word)
+        poses, heard, first = self.skill.repeat(target, hear, tract.nudge, self.rng, TRIES, start, praised)
         with self.lock:
             self.skill.babbled(poses, heard)  # свой повтор — тоже в карту: через сессии ближе
             self.skill.best[word] = poses  # следующий повтор этого слова — с этого места
         self._play(poses, seconds)
+        self.last = (word, poses, self.clock())
         d = distance(heard, target)
         self.heard[word] = d
         self.view.said(f"«{word}» — криво-косо: {d:.2f} до твоего (с первой попытки {first:.2f})")
+
+    def answered(self):
+        """Мама заговорила: если сразу после повтора (окно PRAISE) — это похвала, попытка запомнена."""
+        if self.last is None or self.speaking.is_set():
+            return
+        word, poses, end = self.last
+        late = self.clock() - end
+        if late > PRAISE[1]:
+            self.last = None
+        elif late >= PRAISE[0]:
+            with self.lock:
+                self.skill.praise(word, poses)
+            self.last = None
+            self.view.said(f"😊 похвала дошла: «{word}» — так и буду")
 
     def _play(self, poses, seconds):
         self.speaking.set()
@@ -295,6 +313,8 @@ class Mind:
         self.view.longing(self.longing.step(dt, voice, self.longing.held))
         if self.longing.calls() and self.speaker is not None:
             self.speaker.call()
+        if voice and self.speaker is not None:
+            self.speaker.answered()  # отклик сразу после повтора — похвала (ZEP-127)
 
     def clip(self, t0, t1):
         """Звук мамы между t0 и t1 с сессии (что ещё в памяти)."""
