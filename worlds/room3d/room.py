@@ -162,7 +162,8 @@ class Room:
         дерево), иначе комната со стенами; mobile — первое понятие висит на нити над ногами, к нему идёт
         лента от правой ручки (ribbon.py; привязать — self.tie); pivot — точка подвеса (по умолчанию над ногами,
     вне досягаемости; для 2.7 — перед ручкой); cover(spec, место, радиус) — добавить тело над местом
-    первого понятия до сборки (тряпка пряток, hide.add, ZEP-121).
+    первого понятия до сборки (тряпка пряток, hide.add, ZEP-121); near — первое понятие прямо перед
+    головой на near м.
     """
 
     def __init__(
@@ -177,6 +178,7 @@ class Room:
         mobile=False,
         pivot=ribbon.PIVOT,
         cover=None,
+        near=None,
     ):
         if seed in SEALED:
             raise ValueError(f"сид {seed} запечатан для подтверждения (prereg/sealed.py)")
@@ -191,6 +193,8 @@ class Room:
         places = _place(rng, reaches, pond)
         if mobile:  # первое понятие висит перед глазами
             places[0] = ribbon.hang(pivot)
+        if near is not None:  # первое понятие прямо перед головой на near м (прятки, ZEP-121)
+            places[0] = (HEAD[0], HEAD[1] + near, reaches[0])
         spheres = [c if ch is None else None for c, ch in zip(concepts, children, strict=True)]
         paths = meadow.ready() if glade else None
         spec = mujoco.MjSpec.from_string(xml(spheres, places, head=not body, pond=pond, glade=paths))

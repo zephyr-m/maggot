@@ -21,6 +21,8 @@ CLOTH = (0.8, 0.7, 0.85)  # цвет ткани (как «ткань» в room.R
 WALL = 0.004  # толщина ткани, м
 UP = 0.45  # высота тряпки над полом, когда игрушка видна, м
 PHASES = {"show": 1.0, "cover": 0.5, "wait": 3.0, "lift": 0.5, "look": 2.0}  # с (Г1 питча: ждать 3 с)
+NEAR = 0.3  # м: игрушка прямо перед малышом, на расстоянии руки (у Baillargeon — на столике перед ним)
+DAY = 120  # день жизни: сетчатка 4 мес — возраст вехи (spec/mental_age.md)
 AWAY = (room3d.HALF * 0.9, -room3d.HALF * 0.9)  # куда убирают игрушку: за спину, глаза туда не видят
 
 
@@ -64,7 +66,7 @@ def trial(kind, seed, thing="чашка", **room):
     room — как у room3d.Room (real, body, glade…); тряпка — над местом игрушки."""
     if kind not in KINDS:
         raise ValueError(f"проба {kind!r}: есть только {KINDS}")
-    r = room3d.Room([thing], seed=seed, cover=add, **room)
+    r = room3d.Room([thing], seed=seed, cover=add, **{"near": NEAR, "day": DAY} | room)
     spot = r.where(thing)
     if kind == "control":
         vanish(r, thing)
