@@ -33,7 +33,7 @@ import numpy as np
 from heads.bud import bud
 from heads.meta import ConfidenceHead
 from heads.nest import Nest
-from heads.subconscious import Dreamer, Longing
+from heads.subconscious import Dreamer, Longing, Sleep
 from heads.vision import Vision
 from parent.gestation import heldout_womb
 from parent.parent import Parent
@@ -271,7 +271,7 @@ class Life:
         """Записать в журнал прожитую сессию."""
         self.days.append({"day": len(self.days) + 1, "session": str(session), "minutes": float(minutes)})
 
-    def night(self, steps=NIGHT_STEPS):
+    def night(self, steps=NIGHT_STEPS, log=True):
         """Ночь после сессии (ZEP-120, Г1 питча): подсознание учит образ дня (сны комнаты) и отпускает
         кадры, связка слов проигрывает пары дня (Г4); тяга не держит объятие. Пишется в журнал дня."""
         dreamer = self.parts.get("subconscious/dreamer")
@@ -283,7 +283,7 @@ class Life:
         words = self.parts.get("consciousness/words")
         if words is not None:
             words.replay(steps)
-        if self.days:
+        if log and self.days:  # дневной сон посреди сессии (ZEP-134) — не ночь прошлого дня
             self.days[-1]["night"] = {"frames": frames, "replay": steps if words is not None else 0}
 
     def begin(self, session):
@@ -340,6 +340,7 @@ def birth(life, seed):
         life.parts["consciousness/scene"] = Scene(vision.see(frames))
     life.grow("subconscious/longing", Longing, fresh=Longing)
     life.grow("subconscious/dreamer", Dreamer, fresh=Dreamer)
+    life.grow("subconscious/sleep", Sleep, fresh=Sleep)
     return life
 
 

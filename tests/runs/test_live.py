@@ -183,7 +183,9 @@ def test_live_repeats_heard_word_aloud(tmp_path, monkeypatch):
     named = [w for w, _ in view.log["bond"]]
     assert named and len(played) == len(named) and all(r == tract.SR for _, r in played)
     repeats = [t for t in view.log["said"] if "криво-косо" in t]
-    assert len(repeats) == len(named) and all("криво-косо" in t or "похвала" in t for t in view.log["said"])
+    assert len(repeats) == len(named) and all(
+        any(k in t for k in ("криво-косо", "похвала", "уснул", "проснулся")) for t in view.log["said"]
+    )
     again = live.Speaker(live.Life.open(tmp_path, 1001), 1001, view, play=lambda s, r: None, babble=0)
     assert len(again.skill.poses) == 4 + len(named)  # свои повторы — в карту «поза → звук»
 

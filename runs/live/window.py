@@ -162,6 +162,11 @@ class Rerun:
         for name, where in things.items():  # каждый предмет — своя сущность: клик даёт его имя
             rr.log(f"{THINGS}/{name}", rr.Points3D([where], labels=[name], radii=0.06))
 
+    def dream(self, eyes):
+        """Сон (ZEP-134): кадр сна обоих глаз — в окна глаз, пока он спит."""
+        for side, img in zip(("левый", "правый"), eyes, strict=True):
+            self.rr.log(f"комната/{side}", self.rr.Image(img))
+
     def longing(self, level):
         self.rr.log("тяга", self.rr.Scalars(level))
 

@@ -12,6 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from heads.binding import TAU
+from heads.subconscious import UPPER
 from runs.live.life import Life, LifeError
 from worlds.postnatal.mother.words import WORDS
 
@@ -35,6 +36,15 @@ def known(head):
             if w in WORDS:
                 seen.setdefault(w, []).append(float(p[WORDS.index(w)]))
     return {w: float(np.mean(v)) for w, v in sorted(seen.items(), key=lambda kv: -np.mean(kv[1]))}
+
+
+def _sleep(sleep):
+    """Строка сна (ZEP-134): спит или давление и порог."""
+    if sleep is None:
+        return ""
+    if sleep.asleep:
+        return "**Спит 😴**"
+    return f"**Давление сна:** {sleep.level:.2f} (уснёт у {UPPER:.2f}; поспал днём: {sleep.naps})"
 
 
 def feels(now):
@@ -63,6 +73,7 @@ def vitals(life, voice=None, now=None):
         f"**День жизни:** {len(life.days) + (1 if life.session else 0)}",
         f"**Записано:** {life.saved or 'ещё нет'}",
         f"**Тяга к маме:** {longing.level:.2f}" if longing is not None else "",
+        _sleep(parts.get("subconscious/sleep")),
         *feels(now),
         f"**Слов узнаёт:** {len(words)} из {len(WORDS)} (случайно — {100 / len(WORDS):.0f} %)",
         *(f"- {w} — {p * 100:.0f} %" for w, p in list(words.items())[:8]),

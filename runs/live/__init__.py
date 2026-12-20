@@ -37,7 +37,8 @@ from pathlib import Path
 import numpy as np
 
 from heads.binding import TAU, WORD_STEPS, Words
-from heads.subconscious import Longing
+from heads.subconscious import Longing, Sleep
+from runs.live import doze
 from runs.live.game import Game
 from runs.live.life import SEEN_EVERY, Life, birth, seeing
 from runs.live.pulse import Pulse
@@ -56,6 +57,7 @@ HEAD = "words_head.pkl"  # голова слов до одной жизни: п�
 RECENT = 30.0  # с звука мамы, из которых берётся слово для повтора
 BANDS = 32  # полос спектра голоса
 EDGE = 0.15  # с запаса по краям слова: метки слов Whisper режут его конец (как поправляет WhisperX)
+DAY = 20 * 60.0  # с: сессия по умолчанию — его день бодрствования (ZEP-134)
 VITALS_EVERY = 2.0  # с: панель «Жизнь» обновляется на ходу, не только после слова
 VOICE_RMS = 0.02  # громкость блока, с которой «мама говорит» (тоска утихает, ZEP-115)
 STOP_WAIT = 60.0  # с: столько при выходе ждём, пока разговор допишет сессию (ZEP-132)
@@ -212,10 +214,15 @@ class Room3D:
 class Mind:
     """Что Опарыш делает во время разговора: смотрит эпизод, слышит слово, учит связь, повторяет."""
 
-    def __init__(self, source, episodes, head, view, speaker=None, rate=record.RATE, longing=None, life=None):
+    def __init__(
+        self, source, episodes, head, view, speaker=None, rate=record.RATE, longing=None, life=None, day=None
+    ):
         self.source, self.eps, self.head, self.view, self.life = source, episodes, head, view, life
         self.longing = longing or Longing()  # тоска по маме (ZEP-115)
         self.shown, self.muted, self.pulsed = -1, False, 0.0
+        self.day = day or DAY  # с: его день бодрствования — сессия (ZEP-134)
+        self.awake, self.heard_word = 0.0, False  # с какого t копится сон; слово с прошлого такта
+        self.rng = np.random.default_rng(len(life.days) if life is not None else 0)
         self.speaker, self.rate, self.sound, self.start = speaker, rate, [], 0  # звук мамы за RECENT с
 
     def listen(self, block):
@@ -247,6 +254,19 @@ class Mind:
             return
         self.view.at(t)
         self.source.show(ep, t, self.view)
+        if self.life is not None and "subconscious/sleep" in self.life.parts:  # давление сна (ZEP-134)
+            now = self.source.now() if hasattr(self.source, "now") else None
+            doze.tire(
+                self.life,
+                self.life.parts["subconscious/sleep"],
+                t - self.awake,
+                self.day,
+                now,
+                self.heard_word,
+            )
+            self.awake, self.heard_word = t, False
+            if doze.sleepy(self.life, self.longing):
+                doze.doze(self.life, self.view, self.rng, getattr(self.source, "game", None))
         if self.life is not None and t - self.pulsed >= VITALS_EVERY:
             self.pulsed = t
             self.vitals()
@@ -270,6 +290,7 @@ class Mind:
             return
         x = self.source.vec(ep)
         said = [concept(w) or w for w in tokenize(word.text)]
+        self.heard_word = True  # новое слово — нагрузка дня (ZEP-134)
         lock = self.life.lock if self.life is not None else threading.RLock()
         with lock:
             self.head.learn(said, x, self.longing.steps(WORD_STEPS))  # спокойный учит полным шагом
@@ -349,7 +370,8 @@ def talk(
         fresh=lambda: Words(dim, seed),
     )
     longing = longing or life.grow("subconscious/longing", Longing, fresh=Longing)
-    mind = Mind(source, eps, head, view, speaker, longing=longing, life=life)
+    life.grow("subconscious/sleep", Sleep, fresh=Sleep)  # давление сна (ZEP-134)
+    mind = Mind(source, eps, head, view, speaker, longing=longing, life=life, day=minutes * 60)
     heard = record.Listener(model, hear=mind.hear, speech=speech)
     life.begin(Path(session_dir).name)
     try:
