@@ -4,7 +4,7 @@ matplotlib
 pymunk>=7.4.0
 gymnasium>=1.4.0
 rliable>=1.2
-pandas<4  # arch (зависимость rliable) ещё не дружит с pandas 3
+pandas<3  # arch (зависимость rliable) ещё не дружит с pandas 3
 pytest
 pytest-xdist>=3.9.0  # параллельный быстрый CI: pytest -n auto (ZEP-51)
 pymorphy3>=2.0.6  # леммы русской речи матери (worlds/postnatal/mother, ZEP-33)
