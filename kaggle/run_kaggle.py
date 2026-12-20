@@ -21,6 +21,7 @@ from pathlib import Path
 REPO = "https://github.com/zephyr-m/maggot.git"
 REF = os.environ.get("MAGGOT_REF", "main")
 CONFIG = os.environ.get("MAGGOT_CONFIG", "runs/stage1.json")
+DEPS = os.environ.get("MAGGOT_DEPS", "")  # ключ готовых зависимостей (kaggle/deps_kaggle.py)
 OUT = Path("/kaggle/working")
 
 src = Path("/kaggle/temp/maggot")
@@ -45,8 +46,27 @@ if not NVIDIA_ICD.exists():
     NVIDIA_ICD.parent.mkdir(parents=True, exist_ok=True)
     NVIDIA_ICD.write_text('{"file_format_version": "1.0.0", "ICD": {"library_path": "libEGL_nvidia.so.0"}}\n')
 os.environ["MUJOCO_GL"] = os.environ["PYOPENGL_PLATFORM"] = "egl"  # и для прогона ниже
+# Готовые зависимости (kaggle/deps_kaggle.py): распаковать за секунды вместо ~8 мин установки.
+ready = next(
+    (
+        k.parent
+        for k in Path("/kaggle/input").rglob("key.txt")
+        if k.read_text().split() == [DEPS, f"{sys.version_info.major}.{sys.version_info.minor}"]
+    ),
+    None,
+)
+if ready:
+    for tar in ("site.tar", "cache.tar"):
+        dst = Path("/kaggle/temp") if tar == "site.tar" else src
+        subprocess.run(["tar", "-xf", str(ready / tar), "-C", str(dst)], check=True)
+    site = "/kaggle/temp/site"
+    sys.path.insert(0, site)
+    os.environ["PYTHONPATH"] = site + os.pathsep + os.environ.get("PYTHONPATH", "")
+    os.environ["PATH"] = f"{site}/bin:{os.environ['PATH']}"  # команды пакетов (obj2mjcf)
+    print("deps ready:", ready, flush=True)
 # Сначала — только MuJoCo и проверка видеокарты: промах стоит минуту, а не полчаса установки.
-subprocess.run([sys.executable, "-m", "pip", "install", "-q", "mujoco>=3.3", "PyOpenGL"], check=True)
+if not ready:
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "mujoco>=3.3", "PyOpenGL"], check=True)
 probe = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, check=False)
 renderer = probe.stdout.strip() or probe.stderr.strip()[-300:]
 gpus = _sh("nvidia-smi", "-L") or "nvidia-smi: нет"
@@ -57,10 +77,11 @@ print("renderer:", renderer, "|", gpus, "|", egl, flush=True)
 if probe.returncode or "llvmpipe" in renderer.lower():  # без видеокарты не тратим часы
     (OUT / "returncode.txt").write_text("gpu\n")
     sys.exit(0)
-subprocess.run(
-    [sys.executable, "-m", "pip", "install", "-q", "-r", str(src / "requirements.txt")], check=True
-)
-for mod in ("worlds.room3d.body", "worlds.room3d.scans"):  # модели 3D-комнаты (если код их знает)
+if not ready:
+    subprocess.run(
+        [sys.executable, "-m", "pip", "install", "-q", "-r", str(src / "requirements.txt")], check=True
+    )
+for mod in ("worlds.room3d.body", "worlds.room3d.scans"):  # модели 3D-комнаты (готовые — не качаются)
     if (src / (mod.replace(".", "/") + ".py")).exists():
         subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)
 inputs = Path("/kaggle/input")

@@ -35,3 +35,26 @@ def test_report_puts_verdict_renderer_and_results_into_annotations(tmp_path, mon
     assert '::notice::hands.json: {"2.5h": {"passed": false}}' in out
     assert "::warning::вехи не пройдены или сбой (код 1)" in out
     assert "seed 1001 2.5h: done%0AFAIL" in out
+
+
+def test_deps_kernel_keyed_by_requirements_and_run_mounts_it(tmp_path):
+    did = kaggle_run.deps_kernel("claude/x", tmp_path / "deps")
+    key = kaggle_run.deps_key()
+    assert did == f"zephyrmuldash/maggot-deps-{key}"
+    code = (tmp_path / "deps" / "deps_kaggle.py").read_text(encoding="utf-8")
+    assert f"KEY = '{key}'" in code and "REF = 'claude/x'" in code
+    meta = json.loads((tmp_path / "deps" / "kernel-metadata.json").read_text(encoding="utf-8"))
+    assert meta["code_file"] == "deps_kaggle.py" and meta["enable_gpu"] is False
+    kaggle_run.kernel("runs/hands.json", "claude/x", tmp_path / "run", did)
+    run = json.loads((tmp_path / "run" / "kernel-metadata.json").read_text(encoding="utf-8"))
+    assert run["kernel_sources"] == [did]
+    assert f"DEPS = '{key}'" in (tmp_path / "run" / "run_kaggle.py").read_text(encoding="utf-8")
+
+
+def test_deps_reused_when_already_built(tmp_path, monkeypatch):
+    done = type("R", (), {"stdout": 'status "KernelWorkerStatus.COMPLETE"', "returncode": 0})()
+    monkeypatch.setattr(kaggle_run.subprocess, "run", lambda *a, **k: done)
+    pushed = []
+    monkeypatch.setattr(kaggle_run, "_kaggle", lambda *a: pushed.append(a))
+    assert kaggle_run._deps("main", tmp_path, 0).endswith(kaggle_run.deps_key())
+    assert pushed == []
