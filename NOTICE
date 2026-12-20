@@ -1,0 +1,20 @@
+Maggot
+Copyright 2026 Zephyr (github.com/zephyr-m)
+
+Код этого репозитория — под Apache License 2.0 (файл LICENSE).
+
+Сторонние модели и ассеты в репозиторий не входят: их скачивают при первом запуске в .cache/
+(не в git), и у каждого своя лицензия, которую Apache 2.0 не заменяет.
+
+- ToddlerBot (тело, worlds/room3d/body.py): github.com/hshi74/toddlerbot — код MIT, модель и
+  чертежи CC BY-NC-SA 4.0 (только некоммерческое использование, с указанием авторства).
+- Google Scanned Objects (сканы вещей, worlds/room3d/scans.py): CC BY 4.0, Google Research;
+  перевод в MJCF — github.com/kevinzakka/mujoco_scanned_objects (MIT).
+- Objaverse (12 моделей, worlds/room3d/scans.py, OBJAVERSE): каждая под CC BY своего автора на
+  Sketchfab (автор указан рядом с моделью); набор — Deitke et al. 2023.
+- Poly Haven (небо, трава, дерево; worlds/room3d/meadow.py): CC0.
+
+Зависимости ставятся отдельно (uv.lock), в репозиторий не входят. Под копилефтом:
+- vocaltractlab-cython / VocalTractLab (голос, worlds/room3d/voice.py): GPL-3.0;
+- espeak-ng (голос мамы, отдельная программа): GPL-3.0.
+Кто распространяет Maggot вместе с ними одной программой, соблюдает и GPL-3.0.
