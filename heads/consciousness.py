@@ -96,3 +96,35 @@ class Agency:
         self.err_self += EMA_SELF * (e * e - self.err_self)
         self.err_level += EMA_SELF * (e0 * e0 - self.err_level)
         self.contingency = max(0.0, 1.0 - self.err_self / max(self.err_level, 1e-12))
+
+
+# ---------- После рождения: тянуться (ZEP-101, питч world3d шаг 5, Г4) ----------
+# Готовое: лепет к цели (goal babbling, Rolf, Steil & Gienger 2010) — младенец тянется к тому,
+# на что смотрит, и каждый взмах учит «куда идёт моя рука от такой команды»: обратная модель
+# команда = W·[цель, 1] по парам (где оказалась рука, какая была команда), рекурсивные наименьшие
+# квадраты с забыванием (RLS). Шум движений с возрастом меньше (созревание; von Hofsten 1991:
+# путь руки к 4–5 мес из многих кусков становится одним). Награды нет: учит само «это сделала я-рука».
+REACH_NOISE = 0.4  # шум команды взмаха в день рождения, рад (лепет)
+REACH_MATURE = 0.8  # во сколько раз шум меньше с каждым днём
+REACH_FORGET = 0.98  # забывание RLS: старые пары весят меньше
+
+
+class Reach:
+    """Обратная модель руки: к какой команде суставов приводит взмах в точку goal (м)."""
+
+    def __init__(self, joints, prior=10.0):
+        self.W = np.zeros((joints, 4))
+        self.P = np.eye(4) * prior
+
+    def aim(self, goal, rng, day):
+        """Команда взмаха к цели: по модели плюс лепет, который с днями тише."""
+        noise = REACH_NOISE * REACH_MATURE**day
+        return self.W @ np.r_[goal, 1.0] + rng.normal(0.0, noise, len(self.W))
+
+    def learn(self, hand, command):
+        """Пара «рука оказалась в hand (м) от команды command» — шаг RLS."""
+        z = np.r_[hand, 1.0]
+        pz = self.P @ z
+        k = pz / (REACH_FORGET + z @ pz)
+        self.W += np.outer(command - self.W @ z, k)
+        self.P = (self.P - np.outer(k, pz)) / REACH_FORGET

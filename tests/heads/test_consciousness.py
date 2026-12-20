@@ -84,3 +84,21 @@ def test_agency_feels_own_kicks_not_yoked():
     assert other.contingency < 0.15  # шум 12 весов NLMS, не связь
     starts = [np.mean([a.start(rng) for _ in range(5000)]) for a in (other, own)]
     assert starts[1] > 2 * starts[0]  # своя ножка объясняет мир — толчков чаще
+
+
+def test_reach_learns_where_its_hand_goes():
+    """Тянуться (ZEP-101): обратная модель по своим взмахам находит команду к цели."""
+    from heads.consciousness import Reach  # noqa: PLC0415
+
+    rng = np.random.default_rng(0)
+    A = rng.normal(size=(3, 4)) * 0.1  # «рука»: где кисть от команды, м
+    hand = lambda q: A @ q + np.array([0.1, 0.1, 0.2])  # noqa: E731
+    goal = hand(np.array([0.5, -0.3, 0.2, 0.4]))
+    reach = Reach(4)
+    miss = []
+    for day in range(8):
+        for _ in range(30):
+            q = reach.aim(goal, rng, day)
+            reach.learn(hand(q), q)
+        miss.append(np.linalg.norm(hand(reach.aim(goal, np.random.default_rng(1), 20)) - goal))
+    assert miss[-1] < 0.25 * miss[0]

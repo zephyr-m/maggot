@@ -24,6 +24,12 @@ worlds/prenatal/babbling.py): ощущение не совпало с тем, ч
 выученный на своём лепете (что тело делает само, то не стимул): рефлекс
 ловит только сильное чужое (толчок, удар), лёгкое касание до него не доходит.
 
+Хватательный рефлекс ладони (ZEP-101, решение Zephyr 20.12): второй рефлекс того же слоя.
+Ладонь коснулась предмета → пальцы сжимаются сами, вместе (синергия), пока касание есть, и ещё
+HOLD кадров; команда «сжать» сверху в это время подавлена. Так у новорождённого (palmar grasp,
+Twitchell 1965; гаснет к 4–6 мес). Тянуться учится сознание (heads.consciousness.Reach), хват —
+рефлекс: голова его видит, но не запускает.
+
 Подключение (ZEP-44). Дуга — петля тела мира (порт в worlds/prenatal/babbling.py):
 спинной мозг плода (fetal_arc) встаёт в тело в пути вынашивания (parent.gestation.womb_of),
 и на каждом кадре отдаёт наверх вектор FELT — что почувствовал: сработал ли рефлекс,
@@ -192,3 +198,23 @@ def live(arc, rng, actions, pushes=None, n_objects=0):
         out.append(c)
     body.close()
     return np.array(out)
+
+
+GRASP_HOLD = 10  # кадров (0,5 с) рефлекс держит хват после того, как касание пропало
+
+
+class Grasp:
+    """Хватательный рефлекс ладони: касание ладони → «сжать» до упора, команда сверху подавлена."""
+
+    def __init__(self, close, hold=GRASP_HOLD):
+        self.close, self.hold, self.left = close, hold, 0
+
+    def __call__(self, touched, command):
+        """Касание ладони на этом кадре и команда «сжать» сверху → команда в кисть."""
+        self.left = self.hold if touched else max(self.left - 1, 0)
+        return self.close if self.left else command
+
+    @property
+    def holding(self):
+        """Держит ли рефлекс хват сейчас."""
+        return self.left > 0
