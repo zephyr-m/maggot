@@ -16,10 +16,15 @@
 глаз; признак эпизода для связки слов — среднее увиденного с начала эпизода (гипотеза: в 2D — среднее
 всех кадров эпизода). --flat — прежний 2D-мир.
 Голова слов живёт между сессиями: data/mother/words_head.pkl (data/ не в git).
+Отвечает голосом (ZEP-113): узнал одно из 22 слов — повторяет его своим трактом, как в вехе 2.8
+(навык сознания heads.consciousness.Voice, тракт worlds.room3d.voice), в колонки; цель — сам звук
+слова мамы из микрофона. Пока он говорит, микрофон молчит (себя он слышит своим ухом, а не Whisper).
+Карта «поза → звук» живёт между сессиями: data/mother/voice_memory.pkl; повторы её пополняют.
 """
 
 import argparse
 import pickle
+import queue
 import sys
 import threading
 from itertools import pairwise
@@ -28,6 +33,7 @@ from pathlib import Path
 import numpy as np
 
 from heads.binding import TAU, Words
+from heads.consciousness import Voice, distance
 from runs.experiments.vision import grown
 from worlds.postnatal import world
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
@@ -36,8 +42,13 @@ from worlds.postnatal.mother.words import WORDS, concept, tokenize
 from worlds.room3d import body as toddler
 from worlds.room3d import meadow, scans
 from worlds.room3d import room as room3d
+from worlds.room3d import voice as tract
 
 HEAD = "words_head.pkl"  # голова слов рядом с сессиями
+VOICE_MEMORY = "voice_memory.pkl"  # карта «поза → звук» рядом с сессиями (ZEP-113)
+BABBLE = 150  # слов лепета перед первой сессией, как в вехе 2.8 (VOICE_BABBLE)
+TRIES = 4  # проб подстройки на слух на слово (VOICE_TRIES)
+RECENT = 30.0  # с звука мамы, из которых берётся слово для повтора
 
 
 HINT = "Говори про предмет на экране, как с малышом. Enter в терминале — выключить или включить микрофон."
@@ -66,6 +77,7 @@ class Rerun:
                         rrb.BarChartView(origin="спектр", name="Он слышит: спектр твоего голоса"),
                         rrb.TimeSeriesView(origin="голос", name="Твой голос: громкость"),
                         rrb.TextLogView(origin="услышал", name="Ты сказал"),
+                        rrb.TextLogView(origin="повторил", name="Он повторил"),
                     ),
                     rrb.Vertical(
                         rrb.TextDocumentView(origin="ждёт", name="Какое слово он ждёт"),
@@ -125,6 +137,9 @@ class Rerun:
 
     def heard(self, text):
         self.rr.log("услышал", self.rr.TextLog(text))
+
+    def said(self, text):
+        self.rr.log("повторил", self.rr.TextLog(text))
 
     def expects(self, probs):
         top = np.argsort(probs)[::-1][:3]
@@ -245,12 +260,74 @@ class Room3D:
         view.room(eyes, poses, origin, point, {n: room.where(n) for n in ep.concepts})
 
 
-class Mind:
-    """Что Опарыш делает во время разговора: смотрит эпизод, слышит слово, учит связь."""
+def _play(sound, rate):
+    """В колонки и дождаться конца (sounddevice из группы mother)."""
+    record.sounddevice.play(sound, rate)
+    record.sounddevice.wait()
 
-    def __init__(self, source, episodes, head, view):
+
+class Speaker:
+    """Повтор вслух (ZEP-113): слово мамы → повтор своим трактом с подстройкой на слух → колонки.
+
+    Трактом говорит в своём потоке: синтез ~1 с на пробу, а микрофон ждать не может."""
+
+    def __init__(self, root, seed, view, play=_play, babble=BABBLE):
+        self.path, self.view, self.play = Path(root) / VOICE_MEMORY, view, play
+        self.rng = np.random.default_rng(seed * 100 + 81)
+        self.speaking, self.jobs = threading.Event(), queue.Queue()
+        if self.path.exists():
+            self.skill = pickle.loads(self.path.read_bytes())
+        else:
+            print(f"лепет: {babble} слов своим трактом (один раз, ~{babble // 60 + 1} мин)…", flush=True)
+            self.skill = Voice()
+            for _ in range(babble):
+                poses = tract.babble(self.rng)
+                self.skill.babbled(poses, tract.hear(poses))
+        threading.Thread(target=self._work, daemon=True).start()
+
+    def say(self, word, audio, rate):
+        """Повторить слово word по его звуку audio (int16 или float, rate Гц)."""
+        self.jobs.put((word, np.asarray(audio, float), rate))
+
+    def _work(self):
+        while True:
+            word, audio, rate = self.jobs.get()
+            target = tract.ear(audio, rate)
+            poses, heard, first = self.skill.repeat(target, tract.hear, tract.nudge, self.rng, TRIES)
+            self.skill.babbled(poses, heard)  # свой повтор — тоже в карту: через сессии ближе
+            self.speaking.set()
+            self.play(tract.say(poses), tract.SR)
+            self.speaking.clear()
+            d = distance(heard, target)
+            self.view.said(f"«{word}» — криво-косо: {d:.2f} до твоего (с первой попытки {first:.2f})")
+            self.jobs.task_done()
+
+    def close(self):
+        """Договорить очередь и сохранить карту."""
+        self.jobs.join()
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_bytes(pickle.dumps(self.skill))
+
+
+class Mind:
+    """Что Опарыш делает во время разговора: смотрит эпизод, слышит слово, учит связь, повторяет."""
+
+    def __init__(self, source, episodes, head, view, speaker=None, rate=record.RATE):
         self.source, self.eps, self.head, self.view = source, episodes, head, view
         self.shown, self.muted = -1, False
+        self.speaker, self.rate, self.sound, self.start = speaker, rate, [], 0  # звук мамы за RECENT с
+
+    def listen(self, block):
+        """Блок микрофона — в память уха (последние RECENT с)."""
+        self.sound.append(block)
+        while len(self.sound) > 1 and sum(map(len, self.sound)) - len(self.sound[0]) >= RECENT * self.rate:
+            self.start += len(self.sound.pop(0))
+
+    def clip(self, t0, t1):
+        """Звук мамы между t0 и t1 с сессии (что ещё в памяти)."""
+        audio = np.concatenate(self.sound) if self.sound else np.zeros(0)
+        a, b = (max(int(t * self.rate) - self.start, 0) for t in (t0, t1))
+        return audio[a:b]
 
     def tick(self, t):
         """Блок микрофона: показать кадр сцены, которую он видит сейчас."""
@@ -280,6 +357,8 @@ class Mind:
         for w in said:
             if w in WORDS:
                 self.view.bond(w, float(p[WORDS.index(w)]))
+                if self.speaker is not None:
+                    self.speaker.say(w, self.clip(word.t0, word.t1), self.rate)
 
 
 class _Tap:
@@ -293,8 +372,10 @@ class _Tap:
             muted = self.mute is not None and self.mute.on
             if muted != self.mind.muted:
                 self.mind.muted, self.mind.shown = muted, -1  # перерисовать «сейчас»
-            heard = np.zeros_like(block) if muted else block
+            speaking = self.mind.speaker is not None and self.mind.speaker.speaking.is_set()
+            heard = np.zeros_like(block) if muted or speaking else block  # свой голос — не в Whisper
             self.n += len(heard)
+            self.mind.listen(heard)
             self.mind.tick(self.n / self.rate)
             self.mind.view.level(float(np.sqrt(np.mean((heard / 32768.0) ** 2))), spectrum(heard, self.rate))
             yield heard
@@ -306,20 +387,34 @@ def load_head(root, dim, seed):
 
 
 def talk(
-    session_dir, seed, minutes, mic, screen, model, view, see, speech=record.silero, mute=None, source=None
+    session_dir,
+    seed,
+    minutes,
+    mic,
+    screen,
+    model,
+    view,
+    see,
+    speech=record.silero,
+    mute=None,
+    source=None,
+    speaker=None,
 ):
     """Живая сессия с окном; голова слов загружается и сохраняется рядом с сессиями.
 
     source — откуда сцена: Flat (2D-мир, по умолчанию здесь) или Room3D (3D-комната).
+    speaker — повтор вслух (Speaker, ZEP-113); без него молчит.
     """
     root = Path(session_dir).parent
     eps = schedule.make(seed, minutes)
     source = source or Flat(seed, see)
-    mind = Mind(source, eps, load_head(root, len(source.vec(eps[0])), seed), view)
+    mind = Mind(source, eps, load_head(root, len(source.vec(eps[0])), seed), view, speaker)
     heard = record.Listener(model, hear=mind.hear, speech=speech)
     path = live(session_dir, seed, minutes, _Tap(mic, mind, mute), screen, heard)
     root.mkdir(parents=True, exist_ok=True)
     (root / HEAD).write_bytes(pickle.dumps(mind.head))
+    if speaker is not None:
+        speaker.close()
     return path
 
 
@@ -330,6 +425,7 @@ def main(argv=None):
     ap.add_argument("--minutes", type=float, default=20.0)
     ap.add_argument("--model", default=transcribe.LIVE_MODEL)
     ap.add_argument("--flat", action="store_true", help="прежний 2D-мир вместо 3D-комнаты")
+    ap.add_argument("--quiet", action="store_true", help="не повторять слова вслух")
     a = ap.parse_args(argv)
     left = journal.check_budget(Path(a.dir).parent, a.minutes)
     see = grown(a.seed).see
@@ -341,8 +437,9 @@ def main(argv=None):
         source = Room3D(a.seed, see)
     print(HINT, flush=True)
     view, mute = Rerun(room=not a.flat), Mute()
+    speaker = None if a.quiet else Speaker(Path(a.dir).parent, a.seed, view)
     mic, screen = record.microphone(), record.Screen()
-    talk(a.dir, a.seed, a.minutes, mic, screen, model, view, see, mute=mute, source=source)
+    talk(a.dir, a.seed, a.minutes, mic, screen, model, view, see, mute=mute, source=source, speaker=speaker)
     print(f"{a.dir}: живая сессия с окном сохранена, бюджета останется {left:.2f} ч")
     return 0
 
