@@ -72,6 +72,7 @@ EXPERIMENTS = (
     "reach",
     "reach_prime",
     "voice",
+    "dreams3d",
 )  # исполняет runs/run.py
 
 

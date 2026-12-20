@@ -124,3 +124,43 @@ class Longing:
     def steps(self, full):
         """Сколько шагов учёбы на слово: full у спокойного, 1 у тоскующего (линейно)."""
         return max(1, round(full - (full - 1) * self.level))
+
+
+# ---------- Сны 3D-комнаты (решение Zephyr 20.12: «Подсознание учит образ дня, снит из него») ----------
+# Днём подсознание копит то, что видят оба глаза (стереокадр 2 × 64 × 64 RGB), ночью учит его сжатый
+# образ — главные оси (PCA, готовое: sklearn) — и снит из него: сон — смесь двух пережитых кадров в
+# образе (сон перемешивает пережитое в новое, Stickgold 2005; Wamsley 2014), развёрнутая обратно в
+# пиксели двумя глазами. Размыто, как сон: образ помнит главное, не всё.
+DREAM_AXES = 32  # осей образа дня
+
+
+class Dreamer:
+    """Сны комнаты: see(глаза) днём, night() учит образ, dream(n) — сны (n, 2, 64, 64, 3) uint8."""
+
+    def __init__(self, axes=DREAM_AXES):
+        self.axes, self.day, self.shape, self.pca, self.Z = axes, [], None, None, None
+
+    def see(self, eyes):
+        """Стереокадр дня: (2, 64, 64, 3) uint8."""
+        self.shape = np.shape(eyes)
+        self.day.append(np.asarray(eyes, np.float32).reshape(-1) / 255.0)
+
+    def night(self):
+        """Учит образ дня (PCA) и помнит, где в нём каждый пережитый кадр."""
+        from sklearn.decomposition import PCA  # noqa: PLC0415 — нужна только ночью
+
+        X = np.array(self.day)
+        self.pca = PCA(min(self.axes, len(X) - 1), random_state=0).fit(X)
+        self.Z = self.pca.transform(X)
+        return self
+
+    def dream(self, n, rng, shuffle=False):
+        """n снов: смесь двух кадров дня в образе. shuffle — контроль: каждая ось образа взята
+        у своего случайного кадра (величины те же, связи между осями разорваны)."""
+        i, j = rng.integers(len(self.Z), size=(2, n))
+        a = rng.random((n, 1))
+        Z = a * self.Z[i] + (1 - a) * self.Z[j]
+        if shuffle:
+            Z = self.Z[rng.integers(len(self.Z), size=Z.shape), np.arange(Z.shape[1])]
+        X = np.clip(self.pca.inverse_transform(Z), 0.0, 1.0)
+        return (X * 255).astype(np.uint8).reshape(n, *self.shape)
