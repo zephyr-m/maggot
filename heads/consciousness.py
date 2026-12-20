@@ -107,14 +107,19 @@ class Agency:
 REACH_NOISE = 0.4  # шум команды взмаха в день рождения, рад (лепет)
 REACH_MATURE = 0.8  # во сколько раз шум меньше с каждым днём
 REACH_FORGET = 0.98  # забывание RLS: старые пары весят меньше
+# 2.7′ (ZEP-111): с забыванием и тихим лепетом ковариация RLS раскачивается (covariance windup —
+# известная болезнь RLS при бедном возбуждении): след P растёт ×7 за 8 дней, модель прыгает, хват
+# падает. Готовое лечение — без забывания (λ = 1): что рука выучила, то помнит.
+REACH_FORGET_PRIME = 1.0
 
 
 class Reach:
     """Обратная модель руки: к какой команде суставов приводит взмах в точку goal (м)."""
 
-    def __init__(self, joints, prior=10.0):
+    def __init__(self, joints, prior=10.0, forget=REACH_FORGET):
         self.W = np.zeros((joints, 4))
         self.P = np.eye(4) * prior
+        self.forget = forget
 
     def aim(self, goal, rng, day):
         """Команда взмаха к цели: по модели плюс лепет, который с днями тише."""
@@ -125,6 +130,6 @@ class Reach:
         """Пара «рука оказалась в hand (м) от команды command» — шаг RLS."""
         z = np.r_[hand, 1.0]
         pz = self.P @ z
-        k = pz / (REACH_FORGET + z @ pz)
+        k = pz / (self.forget + z @ pz)
         self.W += np.outer(command - self.W @ z, k)
-        self.P = (self.P - np.outer(k, pz)) / REACH_FORGET
+        self.P = (self.P - np.outer(k, pz)) / self.forget

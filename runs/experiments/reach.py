@@ -9,11 +9,13 @@
 (spine.reflex.Grasp, решение Zephyr 20.12). Захват — игрушка в сжатой ладони в конце взмаха.
 Спаренный (yoked control): тот же лепет и рефлекс, но учится по чужим ощущениям — где была рука
 привязанного (своя команда не объясняет то, что он чувствует). Награды нет.
+2.7′ (ZEP-111, runs/reach_prime.json): то же без забывания в обратной модели — в 2.7 на 1002–1003
+хват падал в дни 7–8 от раскачки ковариации RLS (covariance windup).
 """
 
 import numpy as np
 
-from heads.consciousness import Reach
+from heads.consciousness import REACH_FORGET, REACH_FORGET_PRIME, Reach
 from milestones import thresholds as T
 from milestones.stage2 import m2_7_reach as m27
 from runs.experiments import agency
@@ -36,7 +38,7 @@ def _index(room, names):
     return [motors.index(f"{room.prefix}{n}") for n in names]
 
 
-def session(seed, yoked=None):
+def session(seed, yoked=None, forget=REACH_FORGET):
     """Дни взмахов: доля захватов по дням и где была рука после каждого взмаха.
 
     yoked — что чувствовал привязанный (рука после его взмахов): спаренный учится по ним."""
@@ -46,7 +48,7 @@ def session(seed, yoked=None):
     hand = room.model.body(f"{room.prefix}{HAND[0]}").id
     close = room.model.actuator_ctrlrange[room.motors[grip], 1]
     rest = room.data.ctrl[room.motors].copy()
-    reach, reflex, felt, share = Reach(len(arm)), Grasp(close), [], []
+    reach, reflex, felt, share = Reach(len(arm), forget=forget), Grasp(close), [], []
     for day in range(T.REACH_DAYS):
         held_today = 0
         for _ in range(T.REACH_BURSTS):
@@ -80,6 +82,18 @@ def reach(seed):
     tied, felt = session(seed * 100 + 70)
     yoked, _ = session(seed * 100 + 71, yoked=felt)
     return m27.check(tied, yoked)
+
+
+def reach_prime(seed):
+    """Веха 2.7′ на одном сиде: то же без забывания (ZEP-111)."""
+    tied, felt = session(seed * 100 + 70, forget=REACH_FORGET_PRIME)
+    yoked, _ = session(seed * 100 + 71, yoked=felt, forget=REACH_FORGET_PRIME)
+    return m27.check(tied, yoked, m27.NAME_PRIME)
+
+
+def run_prime(cfg, ck, log_path):
+    """Веха 2.7′ по сидам (ZEP-111)."""
+    return agency.run(cfg, ck, log_path, reach_prime, "2.7′", "grasp_share")
 
 
 def run(cfg, ck, log_path):

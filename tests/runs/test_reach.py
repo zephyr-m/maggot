@@ -32,3 +32,11 @@ def test_no_reward_in_reach_experiment():
     text = Path(reach.__file__).read_text(encoding="utf-8").lower()
     assert "reward" not in text
     assert "награда" not in text.replace("награды нет", "")
+
+
+def test_prime_variant_named_and_registered():
+    from runs.config import EXPERIMENTS  # noqa: PLC0415
+
+    assert "reach_prime" in EXPERIMENTS and m27.NAME_PRIME != m27.NAME
+    res = m27.check([0.0, 0.0, 0.3, 0.3], [0.0] * 4, m27.NAME_PRIME)
+    assert res.name == m27.NAME_PRIME
