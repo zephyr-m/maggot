@@ -9,7 +9,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-try:  # rliable — в requirements; без него сводка просто без IQM
+try:  # rliable — в зависимостях (pyproject.toml); без него сводка просто без IQM
     from rliable import library as rly
     from rliable import metrics as rlm
 except ImportError:

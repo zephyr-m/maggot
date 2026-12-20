@@ -37,7 +37,7 @@ def test_report_puts_verdict_renderer_and_results_into_annotations(tmp_path, mon
     assert "seed 1001 2.5h: done%0AFAIL" in out
 
 
-def test_deps_kernel_keyed_by_requirements_and_run_mounts_it(tmp_path):
+def test_deps_kernel_keyed_by_lock_and_run_mounts_it(tmp_path):
     did = kaggle_run.deps_kernel("claude/x", tmp_path / "deps")
     key = kaggle_run.deps_key()
     assert did == f"zephyrmuldash/maggot-deps-{key}"

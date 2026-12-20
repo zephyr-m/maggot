@@ -50,7 +50,7 @@ class Rerun:
     """Окно Rerun (ZEP-95): четыре понятные панели, всё на шкале «сессия» в секундах."""
 
     def __init__(self, name="maggot", room=False):
-        import rerun as rr  # noqa: PLC0415 — ставится у того, кто говорит (requirements-mother.txt)
+        import rerun as rr  # noqa: PLC0415 — ставится у того, кто говорит (группа mother)
         import rerun.blueprint as rrb  # noqa: PLC0415
 
         self.rr = rr

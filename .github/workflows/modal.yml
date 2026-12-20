@@ -27,7 +27,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q "modal>=1.0"
+      - run: pip install -q "modal>=1.7"  # Image.uv_sync (с 1.1): образ из uv.lock
       - name: Что гонять
         id: what
         env:

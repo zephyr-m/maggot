@@ -78,9 +78,11 @@ if probe.returncode or "llvmpipe" in renderer.lower():  # без видеока�
     (OUT / "returncode.txt").write_text("gpu\n")
     sys.exit(0)
 if not ready:
-    subprocess.run(
-        [sys.executable, "-m", "pip", "install", "-q", "-r", str(src / "requirements.txt")], check=True
-    )
+    req = Path("/kaggle/temp/locked.txt")  # ровно версии из uv.lock (ZEP-112)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+    export = ["uv", "export", "--frozen", "--no-emit-project", "-o", str(req)]
+    subprocess.run([sys.executable, "-m", *export], cwd=src, check=True)
+    subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", str(req)], check=True)
 for mod in ("worlds.room3d.body", "worlds.room3d.scans"):  # модели 3D-комнаты (готовые — не качаются)
     if (src / (mod.replace(".", "/") + ".py")).exists():
         subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)

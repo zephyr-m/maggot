@@ -25,7 +25,7 @@ Maggot (Опарыш) — мозг для роботов Zephyr, который 
 ## Говорить с Maggot (живой режим)
 
 ```bash
-pip install -r requirements-mother.txt                         # один раз: микрофон, Whisper, Rerun
+uv sync --frozen --group mother && source .venv/bin/activate   # один раз: микрофон, Whisper, Rerun (uv.lock)
 python -m runs.live data/mother/s001 --seed 1001 --minutes 20  # говорить и видеть окно Rerun
 ```
 

@@ -16,7 +16,7 @@ from worlds.postnatal.mother.words import WORDS
 
 try:
     from faster_whisper import WhisperModel
-except ImportError:  # ставится только для расшифровки: requirements-mother.txt
+except ImportError:  # ставится только для расшифровки: группа mother (pyproject.toml)
     WhisperModel = None
 
 MODEL = "large-v3"  # расшифровка записи: точность важнее скорости
@@ -34,7 +34,7 @@ class Word:
 
 def load_model(size=MODEL):
     if WhisperModel is None:
-        raise RuntimeError("нет faster-whisper: pip install -r requirements-mother.txt")
+        raise RuntimeError("нет faster-whisper: uv sync --frozen --group mother")
     return WhisperModel(size, device="cpu", compute_type="int8")
 
 

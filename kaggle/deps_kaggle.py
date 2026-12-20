@@ -2,9 +2,9 @@
 
 Свой образ Docker Kaggle не принимает; готовый приём — цепочка ноутбуков (kernel chaining):
 вывод одного ноутбука подключается входными данными к другому (kernel_sources). Этот ноутбук
-ставит requirements.txt в папку (pip install --target) и качает модели 3D-комнаты (ToddlerBot,
+ставит ровно версии из uv.lock в папку (uv export → pip install --target, ZEP-112) и качает модели 3D-комнаты (ToddlerBot,
 сканы), упаковывает их в site.tar и cache.tar и пишет ключ. tools/kaggle_run.py зовёт его,
-только когда ключ (хеш requirements.txt и списков моделей) сменился; прогон run_kaggle.py
+только когда ключ (хеш uv.lock и списков моделей) сменился; прогон run_kaggle.py
 распаковывает готовое за секунды вместо ~8 мин установки.
 """
 
@@ -22,9 +22,12 @@ OUT = Path("/kaggle/working")
 src, site = Path("/kaggle/temp/maggot"), Path("/kaggle/temp/site")
 if not src.is_dir():
     subprocess.run(["git", "clone", "--depth", "50", "--branch", REF, REPO, str(src)], check=True)
-req = src / "requirements.txt"
+req = Path("/kaggle/temp/locked.txt")  # версии из uv.lock; группа remote — PyOpenGL, проверка видеокарты
+subprocess.run([sys.executable, "-m", "pip", "install", "-q", "uv"], check=True)
+export = ["uv", "export", "--frozen", "--group", "remote", "--no-emit-project", "-o", str(req)]
+subprocess.run([sys.executable, "-m", *export], cwd=src, check=True)
 pip = [sys.executable, "-m", "pip", "install", "-q", "--target", str(site)]
-subprocess.run([*pip, "-r", str(req), "PyOpenGL"], check=True)  # PyOpenGL — проверка видеокарты
+subprocess.run([*pip, "-r", str(req)], check=True)
 env = os.environ | {"PYTHONPATH": str(site), "PATH": f"{site}/bin:{os.environ['PATH']}"}  # obj2mjcf
 for mod in ("worlds.room3d.body", "worlds.room3d.scans"):
     subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, env=env, check=True)

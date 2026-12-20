@@ -18,6 +18,9 @@ on:
         default: true
   schedule:
     - cron: "0 1 * * *"  # heavy каждую ночь на main
+# Пакеты — ровно версии из uv.lock (ZEP-112): uv sync --frozen ставит их в Python раннера.
+env:
+  UV_PROJECT_ENVIRONMENT: ${{ github.workspace }}/.venv
 jobs:
   # Архитектура (ZEP-40): контракты слоёв (.importlinter), копии (pylint duplicate-code),
   # мёртвый код (vulture + vulture_whitelist.py), стиль «один путь» (ruff check + ruff format). Известные дыры — исключения со ссылкой на ZEP-34…42.
@@ -31,8 +34,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6  # uv вместо pip: установка ~5 с вместо ~50 с, кэш колёс
         with:
           enable-cache: true
-          cache-dependency-glob: requirements*.txt
-      - run: uv pip install --system -r requirements-lint.txt
+          cache-dependency-glob: uv.lock
+      - name: uv.lock совпадает с pyproject.toml (uv lock --check)
+        run: uv lock --check
+      - run: uv sync --frozen --only-group lint && echo "$UV_PROJECT_ENVIRONMENT/bin" >> "$GITHUB_PATH"
       - name: Стиль «один путь» (ruff check, строгий набор)
         run: ruff check --output-format=github .
       - name: Один форматтер (ruff format)
@@ -61,9 +66,9 @@ jobs:
       - uses: astral-sh/setup-uv@v6  # uv вместо pip: установка ~5 с вместо ~50 с, кэш колёс
         with:
           enable-cache: true
-          cache-dependency-glob: requirements*.txt
+          cache-dependency-glob: uv.lock
       - run: sudo apt-get install -y -q libegl1 libegl-mesa0 espeak-ng  # рендер MuJoCo без экрана (worlds/room3d); голос мамы (voice)
-      - run: uv pip install --system -r requirements.txt
+      - run: uv sync --frozen && echo "$UV_PROJECT_ENVIRONMENT/bin" >> "$GITHUB_PATH"
       # настоящие предметы 3D-комнаты (ZEP-98, ZEP-103): кэш между прогонами, ключ — список и хеши
       - uses: actions/cache@v4
         with:
@@ -115,6 +120,7 @@ jobs:
               - worlds/**
               - ultrasound/**
               - results/**
+              - uv.lock  # другие версии пакетов могут сдвинуть числа вех (ZEP-112)
 
   # Тяжёлое: вехи на 3 отложенных сидах, SB3, стадия 1, v4, УЗИ, рождение 2.0 (~30 мин на сид).
   # Для мержа НЕ обязательно: мерж по быстрым lint + pytest. Запуск: каждую ночь, вручную
@@ -136,10 +142,11 @@ jobs:
       - uses: astral-sh/setup-uv@v6  # uv вместо pip: установка ~5 с вместо ~50 с, кэш колёс
         with:
           enable-cache: true
-          cache-dependency-glob: requirements*.txt
-      - run: uv pip install --system torch --index-url https://download.pytorch.org/whl/cpu
+          cache-dependency-glob: uv.lock
       - run: sudo apt-get install -y -q libegl1 libegl-mesa0 espeak-ng  # рендер MuJoCo без экрана (worlds/room3d); голос мамы (voice)
-      - run: uv pip install --system -r requirements-heavy.txt
+      - run: uv sync --frozen --group heavy && echo "$UV_PROJECT_ENVIRONMENT/bin" >> "$GITHUB_PATH"
+      # torch не в uv.lock (pyproject, override-dependencies): CPU-сборка закреплённой версии
+      - run: uv pip install --python "$UV_PROJECT_ENVIRONMENT" torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
       # мозги сидов при рождении (runs/brains.py, ZEP-80): кэш между прогонами, ключ — код, из которого они растут
       - uses: actions/cache@v4
         with:
