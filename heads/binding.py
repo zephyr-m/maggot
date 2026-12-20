@@ -177,6 +177,13 @@ class Words:
             self._step()
         return self
 
+    def replay(self, steps):
+        """Ночь (ZEP-120): пары дня из памяти проигрываются ещё steps шагов — как во сне (реактивация
+        памяти, Diekelmann & Born 2010). Пустая память — ничего."""
+        for _ in range(steps if self.memory else 0):
+            self._step()
+        return self
+
     def _step(self):
         ids = [m[0] for m in self.memory]
         X = np.array([m[1] for m in self.memory])
