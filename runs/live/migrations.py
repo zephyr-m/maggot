@@ -59,4 +59,40 @@ def skills_in_heads(tree, arrays):
     return tree, arrays
 
 
-STEPS = [vision_in_room, skills_in_heads]  # шаги по порядку; номер шага — место в списке с 1
+SEEKING = "parent.seeking:Seeking"
+COUNTS = {"visits": "int", "lp": "float"}  # поля SEEKING — фабрики их словарей (parent/seeking.py, reset)
+
+
+def _seekings(tree):
+    if isinstance(tree, dict):
+        if tree.get("$o") == SEEKING:
+            yield tree
+        for v in tree.values():
+            yield from _seekings(v)
+    elif isinstance(tree, list):
+        for v in tree:
+            yield from _seekings(v)
+
+
+def seeking_defaults(tree, arrays):
+    """Шаг 3 (ZEP-145, первое УЗИ живого 20.12): файл жизни писал defaultdict как обычный словарь, и у
+    SEEKING родителя после чтения visits[регион] падал (KeyError). Счётчикам — их фабрики; окнам ошибок
+    errs — окно deque той же длины (window). Числа те же."""
+    for s in _seekings(tree):
+        d = s["d"]
+        for name, factory in COUNTS.items():
+            if isinstance(d.get(name), dict) and "$d" in d[name] and "$dd" not in d[name]:
+                d[name]["$dd"] = factory
+        if isinstance(d.get("errs"), dict) and "$d" in d["errs"] and "$dd" not in d["errs"]:
+            d["errs"]["$dd"] = {"deque": d.get("window")}
+            d["errs"]["$d"] = [
+                [k, {"$q": v.get("$l", []), "maxlen": d.get("window")}] for k, v in d["errs"]["$d"]
+            ]
+    return tree, arrays
+
+
+STEPS = [
+    vision_in_room,
+    skills_in_heads,
+    seeking_defaults,
+]  # шаги по порядку; номер шага — место в списке с 1
