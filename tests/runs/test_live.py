@@ -1,5 +1,6 @@
 """Живой разговор с окном (ZEP-92): что видит, что услышал, какое слово ждёт, как растёт связь."""
 
+import threading
 from types import SimpleNamespace
 
 import numpy as np
@@ -7,6 +8,7 @@ import pytest
 
 from runs import live
 from worlds.postnatal.mother import record, schedule, transcribe
+from worlds.room3d import voice as tract
 
 
 class _View:
@@ -31,6 +33,9 @@ class _View:
 
     def bond(self, word, p):
         self.log["bond"].append((word, p))
+
+    def said(self, text):
+        self.log.setdefault("said", []).append(text)
 
     def now(self, caption, muted):
         self.log.setdefault("now", []).append((caption, muted))
@@ -143,3 +148,35 @@ def test_mute_silences_and_spectrum_shows_voice(tmp_path):
     )
     assert max(view.log["level"]) == 0 and all(m for _, m in view.log["now"])
     assert not view.log["heard"]
+
+
+def test_live_repeats_heard_word_aloud(tmp_path, monkeypatch):
+    """Отвечает голосом (ZEP-113): узнал слово — повторил трактом в колонки; карта копится между сессиями."""
+    monkeypatch.setattr(live, "TRIES", 1)
+    played = []
+    eps = schedule.make(1001, 1.0)
+    view = _View()
+    speaker = live.Speaker(tmp_path, 1001, view, play=lambda s, r: played.append((len(s), r)), babble=4)
+    see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
+    live.talk(
+        tmp_path / "s001", 1001, 1.0, _Mic(eps), _Screen(), _Whisper(eps), view, see, _speech, speaker=speaker
+    )
+    named = [w for w, _ in view.log["bond"]]
+    assert named and len(played) == len(named) and all(r == tract.SR for _, r in played)
+    assert len(view.log["said"]) == len(named) and all("криво-косо" in t for t in view.log["said"])
+    again = live.Speaker(tmp_path, 1001, view, play=lambda s, r: None, babble=0)
+    assert len(again.skill.poses) == 4 + len(named)  # свои повторы — в карту «поза → звук»
+
+
+def test_own_voice_not_heard_by_whisper():
+    """Пока он говорит, микрофон для Whisper молчит; звук мамы помнится для повтора."""
+    speaker = SimpleNamespace(speaking=threading.Event())
+    mind = live.Mind(None, [], None, _View(), speaker)
+    mind.tick = lambda t: None
+    tone = np.full(record.BLOCK, 1000, np.int16)
+    tap = live._Tap([tone, tone], mind)
+    it = iter(tap)
+    assert next(it).any()
+    speaker.speaking.set()
+    assert not next(it).any()
+    assert np.allclose(mind.clip(0.0, record.BLOCK / record.RATE), 1000)
