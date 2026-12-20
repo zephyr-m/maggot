@@ -31,6 +31,7 @@
 import argparse
 import contextlib
 import logging
+import os
 import sys
 import threading
 from itertools import pairwise
@@ -447,6 +448,11 @@ def main(argv=None):
         keys = sys.stdin
     view, mute = Rerun(room=not a.flat, web=not a.native), Mute(keys)
     alarms(view, log_path(a.dir))  # сбой не молчит: окно и logs/live/<сессия>.log в git
+    where, compute, why = transcribe.device()
+    gl = os.environ.get("MUJOCO_GL", "glfw")
+    logging.getLogger("maggot").info(
+        "Whisper %s: %s %s (%s); глаза рисует %s", a.model, where, compute, why, gl
+    )
     speaker = None if a.quiet else Speaker(life, a.seed, view)
     longing = life.get("subconscious/longing")
     source = source or Flat(a.seed, see)

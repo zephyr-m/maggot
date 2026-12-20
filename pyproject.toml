@@ -32,6 +32,10 @@ dependencies = [
 ]
 
 [dependency-groups]
+gpu = [
+    "nvidia-cublas-cu12>=12,<13 ; sys_platform == 'linux'",
+    "nvidia-cudnn-cu12>=9,<10 ; sys_platform == 'linux'",
+]
 heavy = [
     "stable-baselines3>=2.9.2",
     "minigrid>=3.3.0",

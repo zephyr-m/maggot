@@ -31,6 +31,8 @@ uv sync --frozen --group mother && source .venv/bin/activate   # один раз
 python -m runs.live data/mother/s001 --seed 1001 --minutes 20  # говорить и видеть окно Rerun
 ```
 
+- Карта NVIDIA (ZEP-143): `uv sync --frozen --group mother --group gpu` (cuBLAS и cuDNN, ~2 ГБ) и пути `export LD_LIBRARY_PATH="$(printf '%s:' "$PWD"/.venv/lib/*/site-packages/nvidia/*/lib)/run/opengl-driver/lib:$LD_LIBRARY_PATH"`. Тогда Whisper считается на CUDA, глаза рисуются через EGL на карте; не грузится — CPU. Устройство — первой строкой в `logs/live/<сессия>.log`.
+
 - Окно Rerun: левый и правый глаз в 3D-комнате и сбоку луч взгляда (ZEP-100; `--flat` — 2D-мир), какое слово услышал, какое из 22 слов ждёт, кривая связи по словам.
 - Окно открывается во вкладке браузера (ZEP-114): кнопка «Начать разговор», клик по предмету в 3D — «мамин взгляд», Maggot смотрит туда. `--native` — своё окно Rerun без кликов.
 - Микрофон — кнопкой рядом с «Начать разговор» (ZEP-131): на кнопке видно, слушает он или выключен. На старте слушает. Enter в терминале — только в `--native`.

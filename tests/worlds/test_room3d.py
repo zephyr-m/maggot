@@ -1,8 +1,13 @@
 """3D-комната (ZEP-97): физика, два глаза, сетчатка, кадр эталона, удары, детерминизм."""
 
+import importlib
+import os
+from pathlib import Path
+
 import numpy as np
 import pytest
 
+import worlds.room3d
 from prereg.sealed import SEALED
 from worlds.postnatal import sound
 from worlds.room3d import fovea
@@ -11,6 +16,16 @@ from worlds.room3d.room import FPS, RADIUS, SIZE, Room, to_parent
 
 def _speed(room, i=0):
     return float(np.linalg.norm(room.data.qvel[6 * i : 6 * i + 3]))
+
+
+def test_eyes_drawn_by_nvidia_card_even_with_screen(monkeypatch):
+    """С экраном и картой NVIDIA глаза рисуются через EGL — на карте, не на встроенной графике (ZEP-143)."""
+    real = Path.exists
+    monkeypatch.setenv("DISPLAY", ":0")
+    monkeypatch.delenv("MUJOCO_GL", raising=False)
+    monkeypatch.setattr(Path, "exists", lambda p: str(p) == "/proc/driver/nvidia/version" or real(p))
+    importlib.reload(worlds.room3d)
+    assert os.environ["MUJOCO_GL"] == "egl"
 
 
 def test_ball_rests_and_rolls_without_jitter():
