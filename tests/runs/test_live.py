@@ -160,7 +160,7 @@ def test_mute_silences_and_spectrum_shows_voice(tmp_path):
 
 def test_live_repeats_heard_word_aloud(tmp_path, monkeypatch):
     """Отвечает голосом (ZEP-113): узнал слово — повторил трактом в колонки; карта копится между сессиями."""
-    monkeypatch.setattr(live, "TRIES", 1)
+    monkeypatch.setattr(live.speaker, "TRIES", 1)
     played = []
     eps = schedule.make(1001, 1.0)
     view = _View()
