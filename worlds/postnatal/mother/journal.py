@@ -15,6 +15,16 @@ from worlds.postnatal.mother.words import WORDS
 BUDGET_H = 61.0
 
 
+def fresh(session_dir):
+    """Папка для новой сессии: эта, если в ней ещё нет записи, иначе следующая свободная sNNN рядом
+    (ZEP-131: повторный запуск с той же папкой затирал прошлый день)."""
+    path = Path(session_dir)
+    if not (path / "session.json").exists():
+        return path
+    taken = {p.name for p in path.parent.iterdir()}
+    return next(path.parent / f"s{i:03d}" for i in range(1, 10_000) if f"s{i:03d}" not in taken)
+
+
 def session_stats(session_dir):
     meta, _ = record.load(session_dir)
     words = transcribe.load(session_dir)

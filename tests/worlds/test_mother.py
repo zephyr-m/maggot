@@ -13,7 +13,7 @@ import pytest
 
 from prereg.sealed import CONFIRM_SEEDS
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
-from worlds.postnatal.mother.__main__ import main
+from worlds.postnatal.mother.__main__ import live, main
 from worlds.postnatal.mother.words import WORDS, concept, tokenize
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -222,3 +222,45 @@ def test_live_session_counts_like_record(tmp_path):
     assert [r["session"] for r in j["sessions"]] == ["s001", "s002"]
     assert j["total"]["experience_h"] == pytest.approx(0.5 / 60, abs=1e-4)
     assert journal.recorded_h(tmp_path) == pytest.approx(j["total"]["experience_h"])
+
+
+class _Cut:
+    """Микрофон, который обрывают посреди сессии (Ctrl+C в окне без вкладки, ZEP-131)."""
+
+    def __init__(self, blocks):
+        self.blocks = blocks
+
+    def __iter__(self):
+        for _ in range(self.blocks):
+            yield (1000 * np.sin(np.arange(record.BLOCK) / 5)).astype(np.int16)
+        raise KeyboardInterrupt
+
+
+def test_early_exit_keeps_session_words_and_grounded(tmp_path):
+    """Given сессию оборвали на 3 с, When выход, Then session.json, words.json и grounded.json на диске."""
+    eps = schedule.make(1001, 0.5)
+    said = [transcribe.Word(eps[0].concepts[0], 1.0, 1.4, 0.9)]
+
+    class _Heard:  # живой Whisper: слова уже услышаны
+        words = said
+
+        def __call__(self, block):
+            pass
+
+        def close(self):
+            pass
+
+    with pytest.raises(KeyboardInterrupt):
+        live(tmp_path / "s001", 1001, 0.5, _Cut(30), _Screen(), _Heard())
+    meta = json.loads((tmp_path / "s001/session.json").read_text())
+    assert meta["duration_s"] == pytest.approx(3.0, abs=0.11)
+    assert [w.text for w in transcribe.load(tmp_path / "s001")] == [eps[0].concepts[0]]
+    assert align.scene_pairs(align.load(tmp_path / "s001")) == [(eps[0].concepts[0], 0)]
+
+
+def test_second_run_with_same_folder_gets_next(tmp_path):
+    """Given s001 уже записана, When снова запуск с s001, Then сессия идёт в s002 и s001 цела."""
+    assert journal.fresh(tmp_path / "s001") == tmp_path / "s001"
+    (tmp_path / "s001").mkdir()
+    (tmp_path / "s001/session.json").write_text("{}")
+    assert journal.fresh(tmp_path / "s001") == tmp_path / "s002"
