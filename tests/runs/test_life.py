@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from heads.binding import Words
-from heads.vision import Vision
+from heads.subconscious import Dreamer
 from runs.live import life as L
 from tests.heads.week36 import grown
 
@@ -69,7 +69,14 @@ def test_birth_once_then_brain_answers_the_same(tmp_path, monkeypatch):
     frames = np.random.default_rng(0).random((400, 64, 64))  # больше, чем признаков SFA: без шумовой подмены
     monkeypatch.setattr(L, "brain", lambda seed: p38)
     monkeypatch.setattr(L, "heldout_womb", lambda seed: (fit, None))
-    monkeypatch.setattr(L, "grown", lambda seed: Vision(seed).learn(frames))
+
+    def day(seed):
+        kid = Dreamer()
+        for f in frames:
+            kid.see(np.repeat((f * 255).astype(np.uint8)[None, :, :, None], 2, axis=0).repeat(3, axis=3))
+        return kid.night()
+
+    monkeypatch.setattr(L, "room_day", day)
     life = L.birth(L.Life(tmp_path, 1001), 1001)
     assert set(life.parts) == {
         "parent",
@@ -79,6 +86,7 @@ def test_birth_once_then_brain_answers_the_same(tmp_path, monkeypatch):
         "consciousness/vision",
         "subconscious/longing",
         "subconscious/dreamer",
+        "consciousness/scene",
     }
     life.save()
     back = L.Life.open(tmp_path, 1001)

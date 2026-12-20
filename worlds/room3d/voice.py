@@ -61,10 +61,10 @@ def nudge(poses, rng, step):
     return np.clip(poses + rng.normal(0.0, step, poses.shape) * (hi - lo), lo, hi)
 
 
-def say(poses):
-    """Звук слова (SR Гц) из поз: переход между позами по времени, остальное — в покое."""
+def say(poses, seconds=SAY):
+    """Звук слова (SR Гц) длиной seconds из поз: переход между позами по времени, остальное — в покое."""
     _, _, rest, folds = tract()
-    n = int(SAY * vtl.get_constants()["sr_internal"])
+    n = int(seconds * vtl.get_constants()["sr_internal"])
     shape = np.tile(rest, (n, 1))
     t = np.linspace(0.0, 1.0, n)
     knots = np.linspace(0.0, 1.0, len(poses))
@@ -99,9 +99,9 @@ def ear(audio, sr):
     return parts - parts.mean(1, keepdims=True)
 
 
-def hear(poses):
-    """Сказал и услышал себя."""
-    return ear(say(poses), SR)
+def hear(poses, seconds=SAY):
+    """Сказал (длиной seconds) и услышал себя."""
+    return ear(say(poses, seconds), SR)
 
 
 def mother(word):

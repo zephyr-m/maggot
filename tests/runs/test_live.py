@@ -40,6 +40,9 @@ class _View:
     def longing(self, level):
         self.log.setdefault("longing", []).append(level)
 
+    def vitals(self, text):
+        self.log.setdefault("vitals", []).append(text)
+
     def now(self, caption, muted):
         self.log.setdefault("now", []).append((caption, muted))
 

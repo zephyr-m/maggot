@@ -146,6 +146,7 @@ class Voice:
 
     def __init__(self):
         self.poses, self.heard = [], []
+        self.best = {}  # слово → позы последнего повтора (живой режим, ZEP-125): следующий начинается с них
 
     def babbled(self, poses, heard):
         """Лепет: сказал poses, услышал heard (части × полосы)."""
@@ -158,13 +159,18 @@ class Voice:
         near = [np.argmin(((heard[:, k] - target[k]) ** 2).sum(1)) for k in range(len(target))]
         return np.array([poses[i, k] for k, i in enumerate(near)])
 
-    def repeat(self, target, hear, nudge, rng, tries):
+    def repeat(self, target, hear, nudge, rng, tries, start=None):
         """Повтор: по памяти, потом tries проб рядом; оставляет пробу, если на слух она ближе к маме.
 
-        hear(poses) → что услышал; nudge(poses, rng, step) → позы рядом. Возвращает (позы, услышанное,
-        расстояние первой попытки)."""
+        hear(poses) → что услышал; nudge(poses, rng, step) → позы рядом; start — прошлый повтор этого
+        слова: если на слух он ближе, чем память лепета, подстройка продолжается с него (обратная связь
+        от раза к разу, как в DIVA). Возвращает (позы, услышанное, расстояние первой попытки)."""
         poses = self.recall(target)
         heard = hear(poses)
+        if start is not None:
+            again = hear(start)
+            if distance(again, target) < distance(heard, target):
+                poses, heard = start, again
         first = distance(heard, target)
         for _ in range(tries):
             other = nudge(poses, rng, VOICE_STEP)
