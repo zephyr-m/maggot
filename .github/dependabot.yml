@@ -17,3 +17,6 @@ updates:
     groups:
       pip:
         patterns: ["*"]
+    ignore:  # pandas 3 ломает arch (зависимость rliable): TypeError в deprecate_kwarg; ждём новый arch
+      - dependency-name: pandas
+        update-types: ["version-update:semver-major"]
