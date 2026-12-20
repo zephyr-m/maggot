@@ -19,6 +19,7 @@ THINGS = "комната/предметы"  # предметы в 3D: комна
 GAZE = "комната/мамин_взгляд"
 BABY = "комната/малыш"  # сам Maggot: выделен кликом — мама обнимает (ZEP-115)
 FLUSH = 0.2  # с между порциями потока во вкладку браузера
+DB_FLOOR = 100.0  # дБ: спектр голоса — громкость полосы над этим порогом тишины
 NEAR = 0.25  # м: клик по полу рядом с предметом — тоже про него (точка предмета мала для мыши)
 
 
@@ -82,7 +83,7 @@ class Rerun:
         import rerun as rr  # noqa: PLC0415 — ставится у того, кто говорит (группа mother)
         import rerun.blueprint as rrb  # noqa: PLC0415
 
-        self.rr = rr
+        self.rr, self.t = rr, 0.0
         rr.init(name, spawn=not web)
         self.stream = rr.binary_stream() if web else None  # web: поток rrd во вкладку браузера
         rr.send_blueprint(
@@ -100,6 +101,7 @@ class Rerun:
                     ),
                     rrb.Vertical(
                         rrb.TextDocumentView(origin="ждёт", name="Какое слово он ждёт"),
+                        rrb.TextDocumentView(origin="жизнь", name="Жизнь: что он знает"),
                         rrb.TimeSeriesView(origin="связь", name="Связь слово ↔ предмет"),
                         rrb.TimeSeriesView(origin="тяга", name="Тяга к маме (объятие — кликни по нему)"),
                     ),
@@ -155,6 +157,7 @@ class Rerun:
         )
 
     def at(self, t):
+        self.t = t
         self.rr.set_time("сессия", duration=t)
 
     def now(self, caption, muted):
@@ -168,13 +171,19 @@ class Rerun:
 
     def level(self, rms, bands):
         self.rr.log("голос", self.rr.Scalars(rms))
-        self.rr.log("спектр", self.rr.BarChart(bands))
+        db = np.clip(20 * np.log10(np.asarray(bands) + 1e-9) + DB_FLOOR, 0, None)  # дБ над тишиной
+        self.rr.log("спектр", self.rr.BarChart(db))
 
     def heard(self, text):
         self.rr.log("услышал", self.rr.TextLog(text))
 
     def said(self, text):
+        self.rr.set_time("сессия", duration=self.t)  # голос пишет из своего потока: время — своё (ZEP-125)
         self.rr.log("повторил", self.rr.TextLog(text))
+
+    def vitals(self, text):
+        """Панель «Жизнь» (ZEP-125): день, запись, слова и как он их узнаёт, повторы, тяга."""
+        self.rr.log("жизнь", self.rr.TextDocument(text, media_type="text/markdown"))
 
     def expects(self, probs):
         top = np.argsort(probs)[::-1][:3]

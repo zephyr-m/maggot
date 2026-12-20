@@ -23,6 +23,8 @@
 
 import importlib
 import json
+import threading
+import time
 from pathlib import Path
 from types import BuiltinFunctionType, FunctionType
 
@@ -32,11 +34,12 @@ from heads.bud import bud
 from heads.meta import ConfidenceHead
 from heads.nest import Nest
 from heads.subconscious import Dreamer, Longing
+from heads.vision import Vision
 from parent.gestation import heldout_womb
 from parent.parent import Parent
 from runs.brains import brain
-from runs.experiments.vision import grown
 from runs.live.migrations import STEPS
+from ultrasound.dreams import room_day
 
 NIGHT_STEPS = 12  # шагов ночного проигрывания пар дня в связке слов (гипотеза Г4 питча)
 SEEN_EVERY = 1.0  # с: кадр дня глаз — в образ дня подсознания (сны), не чаще (память)
@@ -228,6 +231,8 @@ class Life:
     def __init__(self, root, seed, parts=None, days=None):
         self.dir, self.seed = Path(root) / LIFE, seed
         self.parts, self.days = parts or {}, days or []
+        self.lock = threading.RLock()  # части меняют потоки сессии и голоса; запись — целиком (не в файл)
+        self.session, self.clock, self.saved = None, 0.0, None  # сессия, что идёт сейчас, и её время, с
 
     @classmethod
     def open(cls, root, seed):
@@ -241,9 +246,9 @@ class Life:
             except (OSError, ValueError, KeyError, LifeError) as e:
                 print(f"{path.name} не читается ({e}) — беру прошлую копию", flush=True)
                 continue
-            if state["seed"] != seed:
+            if seed is not None and state["seed"] != seed:  # None — открыть любую (отчёт)
                 raise LifeError(f"жизнь в {folder} — сида {state['seed']}, а запуск просит {seed}")
-            return cls(root, seed, state["parts"], state["days"])
+            return cls(root, state["seed"], state["parts"], state["days"])
         return cls(root, seed)
 
     @property
@@ -281,8 +286,28 @@ class Life:
         if self.days:
             self.days[-1]["night"] = {"frames": frames, "replay": steps if words is not None else 0}
 
+    def begin(self, session):
+        """Сессия началась: её день запишется, даже если запуск прервут (close_day)."""
+        self.session, self.clock = str(session), 0.0
+
+    def close_day(self):
+        """Сессия кончилась (как угодно: время вышло, Ctrl+C, закрыли окно): день в журнал, ночь, запись.
+        Второй вызов ничего не делает."""
+        with self.lock:
+            if self.session is None:
+                return
+            self.lived(self.session, self.clock / 60)
+            self.session = None
+            self.night()
+            self.save()
+
     def save(self):
         """Сохранить; прошлые KEEP копий сдвигаются (life.1 — самая свежая)."""
+        with self.lock:
+            self._save()
+        self.saved = time.strftime("%H:%M:%S")
+
+    def _save(self):
         self.dir.mkdir(parents=True, exist_ok=True)
         for i in range(KEEP - 1, 0, -1):
             older = self.dir / f"life.{i}.npz"
@@ -306,7 +331,31 @@ def birth(life, seed):
         life.parts["metacognition"] = nest.meta
         life.parts["subconscious"] = nest.places["subconscious"]
         life.parts["consciousness"] = nest.places["consciousness"]
-    life.grow("consciousness/vision", lambda: grown(seed))
+    if "consciousness/vision" not in life.parts:  # зрение дозревает на дне той комнаты, где он живёт
+        day = room_day(seed)
+        life.parts.setdefault("subconscious/dreamer", day)  # этот же день — первый образ его снов
+        frames = np.asarray(day.day).reshape(-1, *day.shape).mean((1, 4)).astype(np.float32)
+        vision = Vision(seed).learn(frames)
+        life.parts["consciousness/vision"] = vision
+        life.parts["consciousness/scene"] = Scene(vision.see(frames))
     life.grow("subconscious/longing", Longing, fresh=Longing)
     life.grow("subconscious/dreamer", Dreamer, fresh=Dreamer)
     return life
+
+
+class Scene:
+    """Признак сцены для связки слов (ZEP-125): признаки зрения в масштабе дня рождения и единичной
+    длины. Без этого SFA на новых кадрах даёт числа в тысячи, и связка слов «взрывается» (nan)."""
+
+    def __init__(self, day):
+        self.mu, self.sd = day.mean(0), day.std(0) + 1e-6
+
+    def __call__(self, x):
+        z = (np.asarray(x, float) - self.mu) / self.sd
+        return z / (np.linalg.norm(z, axis=-1, keepdims=True) + 1e-9)
+
+
+def seeing(life):
+    """Зрение жизни для живого режима: кадры (T, 64, 64) → признаки сцены (T, SLOW) единичной длины."""
+    vision, scene = life.parts["consciousness/vision"], life.parts["consciousness/scene"]
+    return lambda frames: scene(vision.see(frames))

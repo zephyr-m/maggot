@@ -42,7 +42,8 @@ from heads.binding import TAU, WORD_STEPS, Words
 from heads.consciousness import Voice, distance
 from heads.subconscious import Longing
 from runs.live.game import Game
-from runs.live.life import SEEN_EVERY, Life, birth
+from runs.live.life import SEEN_EVERY, Life, birth, seeing
+from runs.live.report import vitals
 from runs.live.window import HINT, Rerun, browser
 from worlds.postnatal import world
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
@@ -58,6 +59,7 @@ VOICE_MEMORY = "voice_memory.pkl"  # карта «поза → звук» до �
 BABBLE = 150  # слов лепета перед первой сессией, как в вехе 2.8 (VOICE_BABBLE)
 TRIES = 4  # проб подстройки на слух на слово (VOICE_TRIES)
 RECENT = 30.0  # с звука мамы, из которых берётся слово для повтора
+WORD_SECONDS = (0.3, 1.2)  # с: повтор длиной как слово мамы, в этих пределах (ZEP-125)
 BANDS = 32  # полос спектра голоса
 VOICE_RMS = 0.02  # громкость блока, с которой «мама говорит» (тоска утихает, ZEP-115)
 
@@ -205,11 +207,14 @@ class Speaker:
     Трактом говорит в своём потоке: синтез ~1 с на пробу, а микрофон ждать не может."""
 
     def __init__(self, life, seed, view, play=_play, babble=BABBLE):
-        self.view, self.play = view, play
+        self.view, self.play, self.lock = view, play, life.lock
         self.rng = np.random.default_rng([seed * 100 + 81, len(life.days)])  # своя случайность у каждого дня
         self.speaking, self.jobs = threading.Event(), queue.Queue()
+        self.heard = {}  # слово → расстояние последнего повтора до слова мамы (панель «Жизнь»)
         self.skill = life.grow(
-            "consciousness/voice", lambda: _legacy(life, VOICE_MEMORY) or self._babble(babble), fresh=Voice
+            "consciousness/voice",
+            lambda: (None if life.days else _legacy(life, VOICE_MEMORY)) or self._babble(babble),
+            fresh=Voice,
         )
         threading.Thread(target=self._work, daemon=True).start()
 
@@ -231,24 +236,44 @@ class Speaker:
 
     def _work(self):
         while True:
-            word, audio, rate = self.jobs.get()
-            if word is None:
-                poses = self.skill.poses[self.rng.integers(len(self.skill.poses))]
-                self.speaking.set()
-                self.play(tract.say(poses), tract.SR)
-                self.speaking.clear()
-                self.view.said("😢 зовёт маму")
+            job = self.jobs.get()
+            try:
+                self._do(*job)
+            except Exception as e:  # поток голоса не должен умирать молча (ZEP-125)
+                self.view.said(f"⚠️ не смог повторить: {e}")
+                print(f"голос: {e!r}", file=sys.stderr, flush=True)
+            finally:
                 self.jobs.task_done()
-                continue
-            target = tract.ear(audio, rate)
-            poses, heard, first = self.skill.repeat(target, tract.hear, tract.nudge, self.rng, TRIES)
+
+    def _do(self, word, audio, rate):
+        """Одно задание голоса: зов (word None) или повтор слова."""
+        if word is None:
+            poses = self.skill.poses[self.rng.integers(len(self.skill.poses))]
+            self._play(poses, tract.SAY)
+            self.view.said("😢 зовёт маму")
+            return
+        seconds = float(np.clip(len(audio) / rate, *WORD_SECONDS))  # длиной как слово мамы
+        target = tract.ear(audio, rate)
+
+        def hear(poses):
+            return tract.hear(poses, seconds)
+
+        start = self.skill.best.get(word)
+        poses, heard, first = self.skill.repeat(target, hear, tract.nudge, self.rng, TRIES, start)
+        with self.lock:
             self.skill.babbled(poses, heard)  # свой повтор — тоже в карту: через сессии ближе
-            self.speaking.set()
-            self.play(tract.say(poses), tract.SR)
+            self.skill.best[word] = poses  # следующий повтор этого слова — с этого места
+        self._play(poses, seconds)
+        d = distance(heard, target)
+        self.heard[word] = d
+        self.view.said(f"«{word}» — криво-косо: {d:.2f} до твоего (с первой попытки {first:.2f})")
+
+    def _play(self, poses, seconds):
+        self.speaking.set()
+        try:
+            self.play(tract.say(poses, seconds), tract.SR)
+        finally:
             self.speaking.clear()
-            d = distance(heard, target)
-            self.view.said(f"«{word}» — криво-косо: {d:.2f} до твоего (с первой попытки {first:.2f})")
-            self.jobs.task_done()
 
     def close(self):
         """Договорить очередь (карта — в жизни, её сохраняет talk)."""
@@ -258,8 +283,8 @@ class Speaker:
 class Mind:
     """Что Опарыш делает во время разговора: смотрит эпизод, слышит слово, учит связь, повторяет."""
 
-    def __init__(self, source, episodes, head, view, speaker=None, rate=record.RATE, longing=None):
-        self.source, self.eps, self.head, self.view = source, episodes, head, view
+    def __init__(self, source, episodes, head, view, speaker=None, rate=record.RATE, longing=None, life=None):
+        self.source, self.eps, self.head, self.view, self.life = source, episodes, head, view, life
         self.longing = longing or Longing()  # тоска по маме (ZEP-115)
         self.shown, self.muted = -1, False
         self.speaker, self.rate, self.sound, self.start = speaker, rate, [], 0  # звук мамы за RECENT с
@@ -285,6 +310,8 @@ class Mind:
     def tick(self, t):
         """Блок микрофона: показать кадр сцены, которую он видит сейчас."""
         ep = schedule.at(self.eps, t)
+        if self.life is not None:
+            self.life.clock = t
         if ep is None:
             return
         self.view.at(t)
@@ -304,7 +331,12 @@ class Mind:
             return
         x = self.source.vec(ep)
         said = [concept(w) or w for w in tokenize(word.text)]
-        self.head.learn(said, x, self.longing.steps(WORD_STEPS))  # спокойный учит полным шагом
+        lock = self.life.lock if self.life is not None else threading.RLock()
+        with lock:
+            self.head.learn(said, x, self.longing.steps(WORD_STEPS))  # спокойный учит полным шагом
+        if self.life is not None:
+            self.life.save()  # каждое услышанное слово — сразу в жизнь (ZEP-125)
+            self.view.vitals(vitals(self.life, self.speaker.heard if self.speaker else None))
         p = probs(self.head, x)
         self.view.expects(p)
         for w in said:
@@ -370,18 +402,21 @@ def talk(
     source = source or Flat(seed, see)
     dim = len(source.vec(eps[0]))
     head = life.grow(
-        "consciousness/words", lambda: _legacy(life, HEAD) or Words(dim, seed), fresh=lambda: Words(dim, seed)
+        "consciousness/words",
+        lambda: (None if life.days else _legacy(life, HEAD)) or Words(dim, seed),
+        fresh=lambda: Words(dim, seed),
     )
     longing = longing or life.grow("subconscious/longing", Longing, fresh=Longing)
-    mind = Mind(source, eps, head, view, speaker, longing=longing)
+    mind = Mind(source, eps, head, view, speaker, longing=longing, life=life)
     heard = record.Listener(model, hear=mind.hear, speech=speech)
-    path = live(session_dir, seed, minutes, _Tap(mic, mind, mute), screen, heard)
-    if speaker is not None:
-        speaker.close()
-    longing.held = False  # объятие кончилось с сессией
-    life.lived(Path(session_dir).name, minutes)
-    life.night()  # сон после сессии (ZEP-120): утром он другой
-    life.save()
+    life.begin(Path(session_dir).name)
+    try:
+        path = live(session_dir, seed, minutes, _Tap(mic, mind, mute), screen, heard)
+        if speaker is not None:
+            speaker.close()
+    finally:  # как бы сессия ни кончилась — день в журнал, ночь (ZEP-120), запись (ZEP-125)
+        longing.held = False  # объятие кончилось с сессией
+        life.close_day()
     return path
 
 
@@ -406,7 +441,7 @@ def main(argv=None):
     else:
         print("рождается (один раз за жизнь): утроба, головы, зрение…", flush=True)
     birth(life, a.seed)  # у родившегося — только новые части
-    see = life.parts["consciousness/vision"].see
+    see = seeing(life)  # зрение дня в 3D-комнате, в масштабе дня рождения (ZEP-125)
     source = None
     if not a.flat:
         print("модели комнаты (один раз качаются)…", flush=True)
@@ -447,10 +482,13 @@ def main(argv=None):
 
     if not a.flat and not a.no_game:  # окно MuJoCo: двойной клик — те же point и hug (ZEP-126)
         source.game = Game(point, hug)
-    if a.native:
-        run()
-    else:
-        browser(view, run, point, hug)
+    try:
+        if a.native:
+            run()
+        else:
+            browser(view, run, point, hug)
+    finally:  # Ctrl+C или закрыли окно посреди сессии: прожитое не теряется (ZEP-125)
+        life.close_day()
     return 0
 
 
