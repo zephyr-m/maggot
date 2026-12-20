@@ -1,5 +1,5 @@
 # ZEP-58: обновления зависимостей. Один сгруппированный PR в неделю на экосистему.
-# Патчи/миноры экшенов мержатся сами (workflow dependabot-automerge); pip — только PR, мерж руками:
+# Патчи/миноры экшенов мержатся сами (workflow dependabot-automerge); uv — только PR, мерж руками:
 # обновление numpy/torch может сдвинуть числа вех, а ruff — вид кода.
 version: 2
 updates:
@@ -10,12 +10,12 @@ updates:
     groups:
       actions:
         patterns: ["*"]
-  - package-ecosystem: pip
+  - package-ecosystem: uv  # правит uv.lock (ZEP-112)
     directory: /
     schedule:
       interval: weekly
     groups:
-      pip:
+      uv:
         patterns: ["*"]
     ignore:  # pandas 3 ломает arch (зависимость rliable): TypeError в deprecate_kwarg; ждём новый arch
       - dependency-name: pandas

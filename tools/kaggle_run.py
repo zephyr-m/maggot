@@ -22,7 +22,7 @@ USER = "zephyrmuldash"  # владелец ноутбуков Kaggle (kaggle/ker
 ACCELERATOR = "NvidiaTeslaT4"  # видеокарту просим явно: флаг enable_gpu новый CLI не смотрит
 POLL = 60  # с между проверками статуса
 DONE = ("complete", "error", "cancel")
-DEPS = ("requirements.txt", "worlds/room3d/body.py", "worlds/room3d/scans.py")  # что входит в готовое
+DEPS = ("uv.lock", "worlds/room3d/body.py", "worlds/room3d/scans.py")  # что входит в готовое
 
 
 def slug(config):
@@ -31,7 +31,7 @@ def slug(config):
 
 
 def deps_key():
-    """Ключ готовых зависимостей: хеш requirements.txt и списков моделей 3D-комнаты."""
+    """Ключ готовых зависимостей: хеш uv.lock и списков моделей 3D-комнаты."""
     h = hashlib.sha256()
     for f in DEPS:
         h.update((ROOT / f).read_bytes())

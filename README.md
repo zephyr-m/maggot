@@ -42,7 +42,7 @@ python -m milestones.mental_age
 ## Как запустить
 
 ```
-pip install -r requirements.txt           # heavy: requirements-heavy.txt, линтеры: requirements-lint.txt
+uv sync --frozen && source .venv/bin/activate  # ровно версии из uv.lock (ZEP-112); ещё --group heavy / lint / mother
 python -m runs.run runs/stage1.json       # ~3 мин: вехи, сон, SEEKING на 3 сидах → results/parent_stage1.json
 python -m runs.run runs/ultrasound.json   # ~1 мин: УЗИ от зачатия до рождения → results/ultrasound.{json,png}
 python -m runs.run runs/birth.json        # ~30 мин на сид: веха 2.0 «рождение» → results/birth.json
@@ -78,16 +78,17 @@ mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прого�
 ## CI и линтеры
 
 - `pytest`: быстрые тесты на каждый PR и push в main, параллельно (`-n auto`, ZEP-51); обязательная проверка для main.
+- Пакеты — ровно версии из `uv.lock` (ZEP-112): CI ставит `uv sync --frozen`, `lint` проверяет `uv lock --check` (lock совпадает с `pyproject.toml`), Dependabot (экосистема uv) правит lock; Kaggle и Modal ставят из того же lock. torch (только heavy) — CPU-сборка закреплённой версии вне lock.
 - `lint`: Ruff строго, «один путь» и один форматтер `ruff format`; слои (import-linter); Saltic-архитектура (`tools/archcheck.py`: модуль ≤ 512 строк, узел ≤ 8 детей, `PASSPORT.toml` у каждого пакета, карта §18 совпадает с кодом); копии (pylint duplicate-code); мёртвый код (vulture); workflow-файлы (actionlint).
 - `saltic`: компилятор Saltic закреплённой версии, сборка и запуск hello (`tools/install_saltic.sh`, заметки для агентов — [CLAUDE.md](CLAUDE.md)).
 - `heavy` (~15 мин, для мержа не обязателен): каждую ночь, вручную, на PR с изменением порогов, `spine/`, `parent/`, `worlds/`, `ultrasound/`, `results/` или по метке `heavy`. Новый коммит PR отменяет heavy старого (ZEP-60). Вехи на 3 сидах, стадия 1 при дозах сна 1 и ½, v4, SB3, УЗИ.
 - Сторож PR (ZEP-61, `watchdog`, каждые 15 мин и после мержа в main): сам перезапускает не стартовавший или зависший CI (workflow_dispatch, без личного токена), обновляет отставшую ветку, отменяет устаревшие прогоны; конфликт, красный CI 30+ мин и несмёрженный зелёный PR — метки `stuck`/`conflict` и комментарий в PR. `tests` поддерживает очередь мержа (`merge_group`).
 - Modal без очереди (ZEP-108, `modal`): 16 ядер, цифры как у официального прогона на процессоре; метка `modal` на PR (метка `kaggle` гонит Kaggle и Modal вместе — берём первый итог) или Actions → modal → Run workflow. `tools/modal_run.py`: образ с пакетами кэшируется, модели — в томе `maggot-cache`. Ключ — секреты `MODAL_TOKEN_ID` + `MODAL_TOKEN_SECRET`.
-- Kaggle с видеокартой (ZEP-108, `kaggle`): кнопка Actions → kaggle → Run workflow (конфиг, ветка) или метка `kaggle` на PR (конфиги `runs/*.json` из PR). `tools/kaggle_run.py` кладёт ноутбук `kaggle/run_kaggle.py` с GPU, ждёт и скачивает журнал и `results/` в артефакт. Зависимости и модели 3D-комнаты — готовые: ноутбук `kaggle/deps_kaggle.py` собирает их раз на хеш `requirements.txt` (цепочка ноутбуков, kernel chaining). Ключ — секреты `KAGGLE_API_TOKEN` или `KAGGLE_USERNAME` + `KAGGLE_KEY`.
+- Kaggle с видеокартой (ZEP-108, `kaggle`): кнопка Actions → kaggle → Run workflow (конфиг, ветка) или метка `kaggle` на PR (конфиги `runs/*.json` из PR). `tools/kaggle_run.py` кладёт ноутбук `kaggle/run_kaggle.py` с GPU, ждёт и скачивает журнал и `results/` в артефакт. Зависимости и модели 3D-комнаты — готовые: ноутбук `kaggle/deps_kaggle.py` собирает их раз на хеш `uv.lock` (цепочка ноутбуков, kernel chaining). Ключ — секреты `KAGGLE_API_TOKEN` или `KAGGLE_USERNAME` + `KAGGLE_KEY`.
 - Автоматизации PR (ZEP-58): `pr-title` — в заголовке PR есть `ZEP-NN`; `stale` — метка через 3 дня без движения (метка `keep` — не трогать); Dependabot раз в неделю, патчи и миноры экшенов мержатся сами.
 - Любое исключение в линтерах — только со ссылкой на задачу ZEP-NN, закрыл задачу — убери исключение.
 
-Локально: `pip install -r requirements-lint.txt`, затем `ruff format . && ruff check .`, `PYTHONPATH=. lint-imports`, `python tools/archcheck.py`, `python -m vulture`.
+Локально: `uv sync --frozen --group lint`, затем `ruff format . && ruff check .`, `PYTHONPATH=. lint-imports`, `python tools/archcheck.py`, `python -m vulture`.
 
 ## Правила проекта
 

@@ -1,5 +1,0 @@
-# Запись и расшифровка речи матери (worlds/postnatal/mother, ZEP-33). Ставится у того, кто говорит; CI не нужен.
--r requirements.txt
-sounddevice>=0.5.6  # микрофон
-faster-whisper>=1.2.1  # Whisper large-v3, слова с метками времени
-rerun-sdk>=0.47  # окно живого разговора: что видит, что услышал, какое слово ждёт (python -m runs.live)

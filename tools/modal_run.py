@@ -3,7 +3,7 @@
 Готовое: Modal (modal.com) — контейнер стартует за секунды, оплата посекундно (бесплатно $30 в
 месяц). По умолчанию — 16 ядер без видеокарты: глаза рисует llvmpipe, как в официальном прогоне,
 и цифры совпадают с ним; видеокарте Modal нужна привязанная карта оплаты (GPU = "T4"). Образ
-(пакеты requirements.txt, EGL) Modal собирает один раз и кэширует, пока requirements.txt не
+(пакеты — ровно версии из uv.lock, ZEP-112; EGL) Modal собирает один раз и кэширует, пока uv.lock не
 сменится; модели 3D-комнаты (ToddlerBot, сканы) лежат в томе maggot-cache. Функция клонирует
 репозиторий на ревизии REF, проверяет, что глаза рисует видеокарта, гоняет runs.run по CONFIG и
 возвращает вывод (журнал, results/) в OUT. Итог — аннотациями GitHub (видны в проверке PR).
@@ -33,8 +33,7 @@ app = modal.App("maggot")
 image = (
     modal.Image.debian_slim(python_version="3.12")
     .apt_install("git", "libegl1", "libegl-mesa0", "libgl1", "libglvnd0", "espeak-ng")
-    .pip_install_from_requirements(str(Path(__file__).resolve().parents[1] / "requirements.txt"))
-    .pip_install("PyOpenGL")
+    .uv_sync(str(Path(__file__).resolve().parents[1]), groups=["remote"])  # uv sync --frozen
     .run_commands(f"mkdir -p {ICD.parent} && echo '{EGL}' > {ICD}")
     .env({"MUJOCO_GL": "egl", "PYOPENGL_PLATFORM": "egl", "NVIDIA_DRIVER_CAPABILITIES": "all"})
 )

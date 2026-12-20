@@ -25,7 +25,7 @@ from worlds.postnatal.mother import schedule, transcribe
 
 try:
     import sounddevice
-except ImportError:  # ставится только для записи: requirements-mother.txt
+except ImportError:  # ставится только для записи: группа mother (pyproject.toml)
     sounddevice = None
 
 RATE = 16_000  # Whisper слушает 16 кГц
@@ -38,7 +38,7 @@ EVERY = 5  # блоков между проверками VAD (0,5 с)
 def microphone(rate=RATE, block=BLOCK):
     """Живой микрофон: бесконечный поток блоков int16, моно."""
     if sounddevice is None:
-        raise RuntimeError("нет sounddevice: pip install -r requirements-mother.txt")
+        raise RuntimeError("нет sounddevice: uv sync --frozen --group mother")
     with sounddevice.InputStream(samplerate=rate, channels=1, dtype="int16", blocksize=block) as stream:
         while True:
             data, _ = stream.read(block)

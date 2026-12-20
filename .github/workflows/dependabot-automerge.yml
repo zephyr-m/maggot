@@ -1,6 +1,6 @@
 name: dependabot-automerge
 # ZEP-58: патчи и миноры GitHub Actions от Dependabot мержатся сами при зелёном pytest
-# (auto-merge репо). pip и мажоры — только PR, решаем руками.
+# (auto-merge репо). uv (пакеты Python) и мажоры — только PR, решаем руками.
 on:
   pull_request:
     types: [opened, synchronize, reopened]
