@@ -1,0 +1,70 @@
+name: modal
+# ZEP-108: прогон вехи без очереди — Modal (16 ядер; видеокарта — по желанию) (tools/modal_run.py). Кнопка: Actions → modal →
+# Run workflow (конфиг и ветка). Или метка «modal» на PR (или «kaggle»: Kaggle и Modal гоняются вместе, берём первый итог): гоняются конфиги runs/*.json, изменённые
+# в PR (если их нет — runs/hands.json), на ветке PR. Ключ — секреты MODAL_TOKEN_ID + MODAL_TOKEN_SECRET.
+on:
+  workflow_dispatch:
+    inputs:
+      config:
+        description: Конфиг прогона
+        default: runs/hands.json
+      ref:
+        description: Ветка
+        default: main
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+jobs:
+  modal:
+    if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["modal", "kaggle"]'), github.event.label.name)
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q "modal>=1.0"
+      - name: Что гонять
+        id: what
+        env:
+          INPUT_CONFIG: ${{ inputs.config }}
+          INPUT_REF: ${{ inputs.ref }}
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ -n "$INPUT_CONFIG" ]; then
+            echo "configs=$INPUT_CONFIG" >> "$GITHUB_OUTPUT"
+            echo "ref=$INPUT_REF" >> "$GITHUB_OUTPUT"
+          else
+            configs=$(git diff --name-only "$BASE_SHA" HEAD -- 'runs/*.json' | tr '\n' ' ')
+            echo "configs=${configs:-runs/hands.json}" >> "$GITHUB_OUTPUT"
+            echo "ref=$HEAD_REF" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Прогон на Modal
+        shell: bash
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+          CONFIGS: ${{ steps.what.outputs.configs }}
+          REF: ${{ steps.what.outputs.ref }}
+        run: |
+          if [ -z "$MODAL_TOKEN_ID" ] || [ -z "$MODAL_TOKEN_SECRET" ]; then
+            echo "::error::Нет ключа Modal в секретах репозитория (MODAL_TOKEN_ID + MODAL_TOKEN_SECRET)"
+            exit 1
+          fi
+          for c in $CONFIGS; do
+            if ! modal run tools/modal_run.py --config "$c" --ref "$REF" --out "modal-out/$(basename "$c" .json)" 2>&1 | tee modal.log; then
+              # хвост лога — аннотацией: видна в проверке PR без доступа к логам Actions
+              echo "::error::modal run $c: $(grep -v '^::' modal.log | tail -c 3000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+              exit 1
+            fi
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: modal-out
+          path: modal-out/
