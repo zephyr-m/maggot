@@ -17,6 +17,7 @@ RAY = np.array([1.0, 0.78, 0.0, 1.0], np.float32)  # жёлтый луч взг�
 MARK = np.array([1.0, 0.31, 0.63, 0.7], np.float32)  # розовая метка маминого взгляда, как в Rerun
 WIDTH = 0.006  # толщина луча, м
 DOT = 0.05  # радиус метки, м
+VIEW = (90.0, -30.0, 1.2)  # первая камера: из-за его спины (азимут к +y), сверху под 30°, не ближе 1.2 м
 
 
 def ray(scn, origin, point, where):
@@ -32,6 +33,15 @@ def _add(scn, kind, rgba, pos, size):
     geom = scn.geoms[scn.ngeom]
     mujoco.mjv_initGeom(geom, kind, np.full(3, size), np.asarray(pos, float), np.eye(3).ravel(), rgba)
     scn.ngeom += 1
+
+
+def aim(cam, room):
+    """Первая камера мамы — на предметы эпизода из-за его спины: все видны крупно, а не точками
+    с 4.5 м (свободная камера MuJoCo по умолчанию смотрит на всю поляну)."""
+    things = np.array([room.where(n) for n in room.names]).reshape(-1, 3)
+    cam.azimuth, cam.elevation, near = VIEW
+    cam.lookat[:] = things.mean(0) if len(things) else 0.0
+    cam.distance = max(near, 2.0 * float(np.ptp(things[:, :2], 0).max(initial=0.0)))
 
 
 class Game:
@@ -65,6 +75,7 @@ class Game:
         self.room, self.chosen = room, None
         self.handle = self.launch(room.model, room.data, show_left_ui=False, show_right_ui=False)
         if old is None:
+            aim(self.handle.cam, room)
             return
         cam, was = self.handle.cam, old.cam  # свободная камера мамы — та же в новом эпизоде
         cam.azimuth, cam.elevation, cam.distance = was.azimuth, was.elevation, was.distance
