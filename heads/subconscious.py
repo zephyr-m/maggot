@@ -31,6 +31,7 @@ class Subconscious:
 
     def __init__(self, bud):
         self.bud, self.day, self._seen = bud, [], {}
+        self.skills = {}  # навыки подсознания (longing, sleep, dreamer) — в нём, не рядом (ZEP-140)
         self.heard, self.voice = [], []  # (hint, потенциал) кадров дня; по ночам {"awake", "asleep"}
 
     def __call__(self, x):

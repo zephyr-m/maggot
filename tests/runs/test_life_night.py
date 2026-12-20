@@ -6,6 +6,7 @@ from heads.binding import Words
 from heads.subconscious import Dreamer
 from runs import live
 from runs.live import life as L
+from tests.runs.test_life import with_heads
 from worlds.postnatal.mother.words import WORDS
 
 DIM = 8
@@ -29,7 +30,7 @@ def test_night_keeps_words_of_the_day(tmp_path):
     """Given слова, выученные за сессию, When ночь, Then после неё они узнаются не хуже (Г1 питча),
     и ночь записана в журнал дня."""
     head, scenes = _day(np.random.default_rng(0))
-    life = L.Life(tmp_path, 1001, {"consciousness/words": head})
+    life = with_heads(tmp_path, {"consciousness/words": head})
     life.lived("s001", 20.0)
     before = _known(head, scenes)
     life.night()
@@ -44,12 +45,12 @@ def test_night_learns_image_of_the_day_and_dreams_after_reload(tmp_path):
     dreamer = Dreamer(axes=4)
     for _ in range(10):
         dreamer.see(rng.integers(0, 255, (2, 8, 8, 3), np.uint8))
-    life = L.Life(tmp_path, 1001, {"subconscious/dreamer": dreamer})
+    life = with_heads(tmp_path, {"subconscious/dreamer": dreamer})
     life.lived("s001", 1.0)
     life.night()
     assert dreamer.day == [] and life.days[-1]["night"]["frames"] == 10
     life.save()
-    back = L.Life.open(tmp_path, 1001).parts["subconscious/dreamer"]
+    back = L.Life.open(tmp_path, 1001).get("subconscious/dreamer")
     dreams = back.dream(3, np.random.default_rng(2))
     assert dreams.shape == (3, 2, 8, 8, 3) and dreams.dtype == np.uint8
-    L.Life(tmp_path, 1001, {"subconscious/dreamer": Dreamer()}).night()  # пустой день — без образа, не падает
+    with_heads(tmp_path, {"subconscious/dreamer": Dreamer()}).night()  # пустой день — без образа, не падает

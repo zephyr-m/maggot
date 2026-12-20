@@ -242,11 +242,13 @@ class Mind:
             return
         self.view.at(t)
         self.source.show(ep, t, self.view)
-        if self.life is not None and "subconscious/sleep" in self.life.parts:  # давление сна (ZEP-134)
+        if (
+            self.life is not None and self.life.get("subconscious/sleep") is not None
+        ):  # давление сна (ZEP-134)
             now = self.source.now() if hasattr(self.source, "now") else None
             doze.tire(
                 self.life,
-                self.life.parts["subconscious/sleep"],
+                self.life.get("subconscious/sleep"),
                 t - self.awake,
                 self.day,
                 now,
@@ -415,7 +417,7 @@ def main(argv=None):
         print("модели комнаты (один раз качаются)…", flush=True)
         fetch_room()
         pulse = Pulse(life.parts["parent"])  # удивление, любопытство, скука на панели
-        source = Room3D(a.seed, see, dreamer=life.parts["subconscious/dreamer"], pulse=pulse)
+        source = Room3D(a.seed, see, dreamer=life.get("subconscious/dreamer"), pulse=pulse)
     print(HINT, flush=True)
     keys = None
     if a.native:
@@ -424,7 +426,7 @@ def main(argv=None):
     view, mute = Rerun(room=not a.flat, web=not a.native), Mute(keys)
     alarms(view, Path(a.dir).parent / "live.log")  # сбой не молчит: окно и data/mother/live.log (диск А)
     speaker = None if a.quiet else Speaker(life, a.seed, view)
-    longing = life.parts["subconscious/longing"]
+    longing = life.get("subconscious/longing")
     source = source or Flat(a.seed, see)
     stop = threading.Event()  # выход: просим разговор закончить (ZEP-132)
     idle = threading.Event()  # разговор не идёт — ждать при выходе нечего

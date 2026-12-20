@@ -8,6 +8,7 @@ from heads.subconscious import LOWER, UPPER, Dreamer, Longing, Sleep, wake_windo
 from runs import live
 from runs.live import doze
 from runs.live.report import vitals
+from tests.runs.test_life import with_heads
 from tests.runs.test_live import _View
 
 
@@ -53,13 +54,13 @@ def test_load_comes_from_real_signals():
 
 def test_falls_asleep_mid_talk_dreams_and_wakes(tmp_path, monkeypatch):
     """Given давление у порога посреди разговора, When такт, Then уснул, сны в окне, проснулся, давление сброшено."""
-    life = live.Life.open(tmp_path, 1001)
+    life = with_heads(tmp_path)
     rng = np.random.default_rng(0)
     dreamer = Dreamer(axes=4)
     for _ in range(12):
         dreamer.see(rng.integers(0, 255, (2, 8, 8, 3), dtype=np.uint8))
-    life.parts["subconscious/dreamer"] = dreamer
-    life.parts["subconscious/sleep"] = Sleep(UPPER - 1e-3)
+    life.grow("subconscious/dreamer", lambda: dreamer)
+    life.grow("subconscious/sleep", lambda: Sleep(UPPER - 1e-3))
     dreams = []
     view = _View()
     view.dream = dreams.append
@@ -70,7 +71,7 @@ def test_falls_asleep_mid_talk_dreams_and_wakes(tmp_path, monkeypatch):
     monkeypatch.setattr(live.schedule, "at", lambda eps, t: ep)
     monkeypatch.setattr(live, "probs", lambda head, x: np.full(22, 1 / 22))
     mind.tick(5.0)
-    sleep = life.parts["subconscious/sleep"]
+    sleep = life.get("subconscious/sleep")
     assert "😴 уснул" in view.log["said"] and "🌅 проснулся" in view.log["said"]
     assert len(dreams) == doze.DREAMS and dreams[0].shape == (2, 8, 8, 3)
     assert sleep.level == LOWER and sleep.naps == 1 and not sleep.asleep

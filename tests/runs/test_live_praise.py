@@ -4,6 +4,7 @@ import numpy as np
 
 from heads.consciousness import Voice
 from runs import live
+from tests.runs.test_life import with_heads
 from tests.runs.test_live import _View
 from worlds.room3d import voice as tract
 
@@ -24,7 +25,7 @@ def test_praised_try_is_the_start_even_if_ear_disagrees():
 
 
 def _speaker(tmp_path, now):
-    life = live.Life.open(tmp_path, 1001)
+    life = with_heads(tmp_path)
     return life, live.Speaker(life, 1001, _View(), play=lambda s, r: None, babble=2, clock=lambda: now[0])
 
 
@@ -42,7 +43,7 @@ def test_voice_right_after_repeat_is_praise_and_lives_on(tmp_path, monkeypatch):
         "мяч" in speaker.skill.praised and "😊 похвала дошла: «мяч» — так и буду" in speaker.view.log["said"]
     )
     life.save()
-    again = live.Life.open(tmp_path, 1001).parts["consciousness/voice"]
+    again = live.Life.open(tmp_path, 1001).get("consciousness/voice")
     assert np.array_equal(again.praised["мяч"], speaker.skill.praised["мяч"])
 
 

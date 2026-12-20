@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 
 from runs import live
+from tests.runs.test_life import with_heads
 from tests.runs.test_live import _Mic, _Screen, _speech, _View, _Whisper
 from worlds.postnatal.mother import schedule
 from worlds.room3d import body
@@ -29,7 +30,17 @@ def test_live_in_room_shows_both_eyes_and_gaze_on_thing(tmp_path):
     see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
     source = live.Room3D(1001, see, real=False, glade=False)
     path = live.talk(
-        tmp_path / "s001", 1001, 0.3, _Mic(eps), _Screen(), _Whisper(eps), view, see, _speech, source=source
+        tmp_path / "s001",
+        1001,
+        0.3,
+        _Mic(eps),
+        _Screen(),
+        _Whisper(eps),
+        view,
+        see,
+        _speech,
+        source=source,
+        life=with_heads(tmp_path),
     )
     assert path.exists() and (tmp_path / "life" / "life.npz").exists()
     shown = view.log["room"]
