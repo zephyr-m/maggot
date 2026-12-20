@@ -8,7 +8,17 @@
 Хранение — не pickle, а «словарь состояния» (state dict, как `state_dict` в PyTorch): массивы numpy
 в `.npz` и дерево частей в JSON рядом (`np.load(allow_pickle=False)` — чужой код из файла не исполнится).
 Объект — его класс по имени (только из своих пакетов и научных библиотек) и поля; массив — ссылка на
-массив в `.npz`. Перенос после правки кода (формы, Net2Net, шаги переноса) — ZEP-119.
+массив в `.npz`.
+
+Перенос после правки кода (ZEP-119, гипотеза Г2 питча: «тот же мозг» — те же формы параметров):
+  * сначала новые шаги переноса runs/live/migrations.py (как миграции Alembic) на сыром дереве;
+  * часть со свежим образцом из нового кода (`grow(..., fresh=)`) сверяется с ним поле за полем:
+    формы те же — как есть; параметр вырос — Net2Net-расширение (Chen et al. 2016): прожитые числа
+    на месте, новые нейроны и входы — нули, молчат, функция не меняется; ось, которая в образце
+    пустая (память, растёт сама), не сверяется; нового поля нет в жизни — берётся из образца;
+  * выросли входы параметра (первая ось) — память о прожитом в списках той же части дополняется нулями
+    (новых признаков тогда не было);
+  * стало меньше, класс пропал или жизнь новее кода — LifeError «нужен шаг переноса»: запуск стоит.
 """
 
 import importlib
@@ -23,8 +33,10 @@ from heads.meta import ConfidenceHead
 from heads.nest import Nest
 from heads.subconscious import Longing
 from parent.gestation import heldout_womb
+from parent.parent import Parent
 from runs.brains import brain
 from runs.experiments.vision import grown
+from runs.live.migrations import STEPS
 
 LIFE = "life"  # папка жизни рядом с сессиями: data/mother/life/
 FILE = "life.npz"
@@ -40,9 +52,14 @@ def _cls(name):
     module, _, qual = name.partition(":")
     if module.split(".")[0] not in TRUSTED:
         raise LifeError(f"класс {name} не из своих пакетов — не загружаю")
-    obj = importlib.import_module(module)
-    for part in qual.split("."):
-        obj = getattr(obj, part)
+    try:
+        obj = importlib.import_module(module)
+        for part in qual.split("."):
+            obj = getattr(obj, part)
+    except (ImportError, AttributeError) as e:
+        raise LifeError(
+            f"класса {name} в коде больше нет — нужен шаг переноса в runs/live/migrations.py"
+        ) from e
     return obj
 
 
@@ -126,10 +143,81 @@ def write(path, life):
     tmp.replace(path)
 
 
-def read(path):
+def read(path, steps=STEPS):
+    """Прочесть жизнь; новые шаги переноса — до загрузки классов (тогда старые имена ещё находятся)."""
     with np.load(path, allow_pickle=False) as z:
         arrays = [z[f"a{i}"] for i in range(len(z.files) - 1)]
-        return decode(json.loads(str(z["tree"])), arrays)
+        tree = json.loads(str(z["tree"]))
+    version = _version(tree)
+    if version > len(steps):
+        raise LifeError(f"жизнь прошла {version} шагов переноса, а код знает {len(steps)}: код старее жизни")
+    for step in steps[version:]:
+        tree, arrays = step(tree, arrays)
+    return decode(tree, arrays)
+
+
+def _version(tree):
+    if not (isinstance(tree, dict) and "$d" in tree):
+        return 0
+    return next((v for k, v in tree["$d"] if k == "version"), 0)
+
+
+def fit(old, fresh, where="мозг", said=None):
+    """Прожитую часть old — к форме свежего образца fresh из нового кода (см. докстроку модуля).
+    said — список, куда пишется, что расширено и что добавлено. Отдаёт часть новой формы."""
+    said = [] if said is None else said
+    if isinstance(fresh, np.ndarray) and isinstance(old, np.ndarray):
+        return _widen(old, fresh, where, said)
+    if isinstance(fresh, dict) and isinstance(old, dict):  # параметры словарём (как у _MLP)
+        for k, v in fresh.items():
+            if k not in old:
+                old[k] = v
+                said.append(f"{where}[{k}]: новое — с нуля")
+            elif v is not None:
+                old[k] = fit(old[k], v, f"{where}[{k}]", said)
+        return old
+    if isinstance(fresh, type) or not (hasattr(fresh, "__dict__") and hasattr(old, "__dict__")):
+        return old
+    if type(old) is not type(fresh):
+        raise LifeError(
+            f"{where}: был {_name(type(old))}, а код ждёт {_name(type(fresh))} — нужен шаг переноса"
+        )
+    inputs = {}  # входы, которые выросли: старый размер первой оси → новый
+    for k, v in vars(fresh).items():
+        if k not in vars(old):
+            setattr(old, k, v)
+            said.append(f"{where}.{k}: новое — с нуля")
+        elif v is not None:
+            was = getattr(old, k)
+            setattr(old, k, fit(was, v, f"{where}.{k}", said))
+            if isinstance(was, np.ndarray) and was.ndim and was.shape[0] != getattr(old, k).shape[0]:
+                inputs[was.shape[0]] = getattr(old, k).shape[0]
+    for k, v in vars(old).items():  # память о прожитом (списки входов) — тоже к новым входам, нули
+        if isinstance(v, list | tuple) and inputs:
+            setattr(old, k, _pad(v, inputs))
+    return old
+
+
+def _pad(x, inputs):
+    if isinstance(x, list | tuple):
+        return type(x)(_pad(v, inputs) for v in x)
+    if isinstance(x, np.ndarray) and x.ndim and x.shape[-1] in inputs:
+        return np.pad(x, [(0, 0)] * (x.ndim - 1) + [(0, inputs[x.shape[-1]] - x.shape[-1])])
+    return x
+
+
+def _widen(old, fresh, where, said):
+    if old.shape == fresh.shape:
+        return old
+    if old.ndim != fresh.ndim or any(0 < f < o for o, f in zip(old.shape, fresh.shape, strict=True)):
+        raise LifeError(f"{where}: форма {old.shape} → {fresh.shape} — не рост, нужен шаг переноса")
+    shape = tuple(o if f == 0 else f for o, f in zip(old.shape, fresh.shape, strict=True))
+    if shape == old.shape:
+        return old  # выросла только память
+    new = np.zeros(shape, old.dtype)
+    new[tuple(slice(0, o) for o in old.shape)] = old
+    said.append(f"{where}: {old.shape} → {shape} (Net2Net, новые молчат)")
+    return new
 
 
 class Life:
@@ -160,10 +248,16 @@ class Life:
     def born(self):
         return bool(self.parts)
 
-    def grow(self, name, make):
-        """Часть мозга name: прожитая, а если её ещё нет — вырастить make() (учится с нуля только она)."""
+    def grow(self, name, make, fresh=None):
+        """Часть мозга name: прожитая, а если её ещё нет — вырастить make() (учится с нуля только она).
+        fresh() — дешёвый свежий образец из нового кода: прожитая часть переносится к его форме (fit)."""
         if name not in self.parts:
             self.parts[name] = make()
+        elif fresh is not None:
+            said = []
+            self.parts[name] = fit(self.parts[name], fresh(), name, said)
+            for line in said:
+                print(f"перенос: {line}", flush=True)
         return self.parts[name]
 
     def lived(self, session, minutes):
@@ -179,13 +273,16 @@ class Life:
                 older.replace(self.dir / f"life.{i + 1}.npz")
         if (self.dir / FILE).exists():
             (self.dir / FILE).replace(self.dir / "life.1.npz")
-        write(self.dir / FILE, {"seed": self.seed, "parts": self.parts, "days": self.days})
+        write(
+            self.dir / FILE,
+            {"version": len(STEPS), "seed": self.seed, "parts": self.parts, "days": self.days},
+        )
 
 
 def birth(life, seed):
     """Родиться (один раз за жизнь): мозг сида при рождении из кэша runs.brains, метакогниция на
     отложенной утробе и почки подсознания и сознания (как в вехе 1.5), зрение после дня мира (2.3)."""
-    parent = life.grow("parent", lambda: brain(seed))
+    parent = life.grow("parent", lambda: brain(seed), fresh=lambda: Parent(seed))
     if "metacognition" not in life.parts:
         fit, _ = heldout_womb(seed)
         nest = bud(Nest(parent, ConfidenceHead().fit(parent, fit)), parent, seed=seed)
@@ -193,5 +290,5 @@ def birth(life, seed):
         life.parts["subconscious"] = nest.places["subconscious"]
         life.parts["consciousness"] = nest.places["consciousness"]
     life.grow("consciousness/vision", lambda: grown(seed))
-    life.grow("subconscious/longing", Longing)
+    life.grow("subconscious/longing", Longing, fresh=Longing)
     return life

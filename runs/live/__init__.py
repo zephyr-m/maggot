@@ -199,7 +199,7 @@ class Speaker:
         self.rng = np.random.default_rng([seed * 100 + 81, len(life.days)])  # своя случайность у каждого дня
         self.speaking, self.jobs = threading.Event(), queue.Queue()
         self.skill = life.grow(
-            "consciousness/voice", lambda: _legacy(life, VOICE_MEMORY) or self._babble(babble)
+            "consciousness/voice", lambda: _legacy(life, VOICE_MEMORY) or self._babble(babble), fresh=Voice
         )
         threading.Thread(target=self._work, daemon=True).start()
 
@@ -359,8 +359,10 @@ def talk(
     eps = schedule.make(seed, minutes)
     source = source or Flat(seed, see)
     dim = len(source.vec(eps[0]))
-    head = life.grow("consciousness/words", lambda: _legacy(life, HEAD) or Words(dim, seed))
-    longing = longing or life.grow("subconscious/longing", Longing)
+    head = life.grow(
+        "consciousness/words", lambda: _legacy(life, HEAD) or Words(dim, seed), fresh=lambda: Words(dim, seed)
+    )
+    longing = longing or life.grow("subconscious/longing", Longing, fresh=Longing)
     mind = Mind(source, eps, head, view, speaker, longing=longing)
     heard = record.Listener(model, hear=mind.hear, speech=speech)
     path = live(session_dir, seed, minutes, _Tap(mic, mind, mute), screen, heard)
