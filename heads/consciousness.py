@@ -133,3 +133,47 @@ class Reach:
         k = pz / (self.forget + z @ pz)
         self.W += np.outer(command - self.W @ z, k)
         self.P = (self.P - np.outer(k, pz)) / self.forget
+
+
+# Повтор голоса (ZEP-102, веха 2.8, Г3 «а»): как в DIVA (Guenther), карта «поза → звук» из своего
+# лепета, повтор — по карте, потом подстройка на слух. Опора: лепет с 6 мес, подражание гласным с
+# 3–5 мес (Kuhl & Meltzoff 1996). Награды нет: судья — своё ухо, ближе к маме или нет.
+VOICE_STEP = 0.1  # доля размаха параметра на одну пробу подстройки
+
+
+class Voice:
+    """Навык сознания «повторить за мамой»: память лепета и повтор с подстройкой на слух."""
+
+    def __init__(self):
+        self.poses, self.heard = [], []
+
+    def babbled(self, poses, heard):
+        """Лепет: сказал poses, услышал heard (части × полосы)."""
+        self.poses.append(poses)
+        self.heard.append(heard)
+
+    def recall(self, target):
+        """Первая попытка: для каждой части слова — поза из лепета, где эта часть звучала ближе всего."""
+        poses, heard = np.array(self.poses), np.array(self.heard)
+        near = [np.argmin(((heard[:, k] - target[k]) ** 2).sum(1)) for k in range(len(target))]
+        return np.array([poses[i, k] for k, i in enumerate(near)])
+
+    def repeat(self, target, hear, nudge, rng, tries):
+        """Повтор: по памяти, потом tries проб рядом; оставляет пробу, если на слух она ближе к маме.
+
+        hear(poses) → что услышал; nudge(poses, rng, step) → позы рядом. Возвращает (позы, услышанное,
+        расстояние первой попытки)."""
+        poses = self.recall(target)
+        heard = hear(poses)
+        first = distance(heard, target)
+        for _ in range(tries):
+            other = nudge(poses, rng, VOICE_STEP)
+            sound = hear(other)
+            if distance(sound, target) < distance(heard, target):
+                poses, heard = other, sound
+        return poses, heard, first
+
+
+def distance(a, b):
+    """Насколько звучание a не похоже на b: среднеквадратичная разница формы спектра."""
+    return float(np.sqrt(((np.asarray(a) - np.asarray(b)) ** 2).mean()))
