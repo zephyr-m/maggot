@@ -27,6 +27,8 @@ import logging
 import shutil
 import threading
 import time
+from collections import defaultdict, deque
+from functools import partial
 from pathlib import Path
 from types import BuiltinFunctionType, FunctionType
 
@@ -80,6 +82,22 @@ def _name(cls):
     return f"{cls.__module__}:{cls.__qualname__}"
 
 
+FACTORY = {f.__name__: f for f in (int, float, list, dict, set)}  # фабрики defaultdict, что пишутся по имени
+
+
+def _factory(f, where):
+    """Фабрика defaultdict → JSON: имя встроенного типа или {"deque": maxlen} (окна SEEKING, ZEP-145)."""
+    if f in FACTORY.values():
+        return f.__name__
+    if isinstance(f, partial) and f.func is deque and not f.args and set(f.keywords) <= {"maxlen"}:
+        return {"deque": f.keywords.get("maxlen")}
+    raise LifeError(f"{where}: фабрику словаря {f!r} не сохраняю")
+
+
+def _unfactory(t):
+    return partial(deque, maxlen=t["deque"]) if isinstance(t, dict) else FACTORY[t]
+
+
 def encode(x, arrays, where="мозг"):
     """Объект → дерево JSON; массивы складываются в arrays (список), в дереве — их номер."""
     if x is None or isinstance(x, bool | int | float | str):
@@ -94,8 +112,13 @@ def encode(x, arrays, where="мозг"):
     if isinstance(x, list | tuple | set | frozenset):
         kind = {list: "$l", tuple: "$t", set: "$s", frozenset: "$f"}[type(x)]
         return {kind: [encode(v, arrays, f"{where}[{i}]") for i, v in enumerate(x)]}
+    if isinstance(x, deque):
+        return {"$q": [encode(v, arrays, f"{where}[{i}]") for i, v in enumerate(x)], "maxlen": x.maxlen}
     if isinstance(x, dict):
-        return {"$d": [[encode(k, arrays, where), encode(v, arrays, f"{where}.{k}")] for k, v in x.items()]}
+        d = {"$d": [[encode(k, arrays, where), encode(v, arrays, f"{where}.{k}")] for k, v in x.items()]}
+        if isinstance(x, defaultdict):  # без фабрики после чтения — KeyError (SEEKING у родителя, ZEP-145)
+            d["$dd"] = _factory(x.default_factory, where)
+        return d
     if isinstance(x, np.random.Generator):
         return {"$rng": x.bit_generator.state}
     if isinstance(x, np.random.RandomState):
@@ -124,8 +147,11 @@ def decode(t, arrays):
     for kind, make in _SEQ.items():
         if kind in t:
             return make(decode(v, arrays) for v in t[kind])
+    if "$q" in t:
+        return deque((decode(v, arrays) for v in t["$q"]), maxlen=t["maxlen"])
     if "$d" in t:
-        return {_key(decode(k, arrays)): decode(v, arrays) for k, v in t["$d"]}
+        d = {_key(decode(k, arrays)): decode(v, arrays) for k, v in t["$d"]}
+        return defaultdict(_unfactory(t["$dd"]), d) if "$dd" in t else d
     if "$rng" in t:
         state = t["$rng"]
         g = np.random.Generator(getattr(np.random, state["bit_generator"])())
