@@ -31,6 +31,7 @@
 import argparse
 import contextlib
 import logging
+import os
 import sys
 import threading
 from itertools import pairwise
@@ -47,7 +48,7 @@ from runs.live.life import SEEN_EVERY, Life, birth, seeing
 from runs.live.pulse import Pulse
 from runs.live.report import vitals
 from runs.live.speaker import Speaker, legacy
-from runs.live.window import HINT, Rerun, alarms, browser
+from runs.live.window import HINT, Mute, Rerun, alarms, browser
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
 from worlds.postnatal.mother.__main__ import live
 from worlds.postnatal.mother.words import WORDS, concept, tokenize
@@ -63,6 +64,14 @@ DAY = 20 * 60.0  # с: сессия по умолчанию — его день 
 VITALS_EVERY = 2.0  # с: панель «Жизнь» обновляется на ходу, не только после слова
 VOICE_RMS = 0.02  # громкость блока, с которой «мама говорит» (тоска утихает, ZEP-115)
 STOP_WAIT = 60.0  # с: столько при выходе ждём, пока разговор допишет сессию (ZEP-132)
+LOGS = Path(__file__).resolve().parents[2] / "logs" / "live"  # журналы сессий — в git (Zephyr 20.12)
+
+
+def log_path(session):
+    """Журнал сессии: logs/live/<имя папки сессии>.log, у каждого запуска свой."""
+    LOGS.mkdir(parents=True, exist_ok=True)
+    name = Path(session).name
+    return LOGS / f"{name}.log"
 
 
 def spectrum(block, rate=record.RATE, bands=BANDS, top=4000.0):
@@ -71,24 +80,6 @@ def spectrum(block, rate=record.RATE, bands=BANDS, top=4000.0):
     a = np.abs(np.fft.rfft(np.asarray(block, float) / 32768.0))
     edges = np.linspace(0, top, bands + 1)
     return np.array([a[(f >= lo) & (f < hi)].mean() for lo, hi in pairwise(edges)])
-
-
-class Mute:
-    """Выключатель микрофона (on — выключен): кнопка во вкладке (ZEP-131), а в --native — Enter в
-    терминале (keys). Выключенный микрофон пишет тишину (время идёт)."""
-
-    def __init__(self, keys=None):
-        self.on = False
-        if keys is not None:
-            threading.Thread(target=self._listen, args=(keys,), daemon=True).start()
-
-    def toggle(self):
-        self.on = not self.on
-        return self.on
-
-    def _listen(self, keys):
-        for _ in keys:
-            self.toggle()
 
 
 def probs(head, scene):
@@ -438,7 +429,12 @@ def main(argv=None):
         print("Enter в терминале — выключить или включить микрофон.", flush=True)
         keys = sys.stdin
     view, mute = Rerun(room=not a.flat, web=not a.native), Mute(keys)
-    alarms(view, Path(a.dir).parent / "live.log")  # сбой не молчит: окно и data/mother/live.log (диск А)
+    alarms(view, log_path(a.dir))  # сбой не молчит: окно и logs/live/<сессия>.log в git
+    where, compute, why = transcribe.device()
+    gl = os.environ.get("MUJOCO_GL", "glfw")
+    logging.getLogger("maggot").info(
+        "Whisper %s: %s %s (%s); глаза рисует %s", a.model, where, compute, why, gl
+    )
     speaker = None if a.quiet else Speaker(life, a.seed, view)
     longing = life.get("subconscious/longing")
     source = source or Flat(a.seed, see)

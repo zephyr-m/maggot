@@ -174,6 +174,35 @@ def _energy(audio, rate):
     return [(loud[0] / rate, (loud[-1] + record.BLOCK) / rate)] if loud else []
 
 
+def test_whisper_on_cuda_when_driver_and_libs_load(tmp_path, monkeypatch):
+    """Драйвер NVIDIA есть, cuBLAS и cuDNN грузятся — Whisper считается на карте (ZEP-143)."""
+    driver = tmp_path / "version"
+    driver.write_text("NVRM 580.142")
+    built = []
+    monkeypatch.setattr(transcribe, "NVIDIA", driver)
+    monkeypatch.setattr(transcribe.ctypes, "CDLL", lambda lib: lib)
+    monkeypatch.setattr(transcribe, "WhisperModel", lambda size, **kw: built.append(kw))
+    transcribe.load_model("small")
+    assert built == [{"device": "cuda", "compute_type": "int8_float16"}]
+
+
+def test_whisper_falls_back_to_cpu_and_says_why(tmp_path, monkeypatch):
+    """Нет драйвера или библиотеки не грузятся — CPU, а не падение посреди разговора (ZEP-143)."""
+    monkeypatch.setattr(transcribe, "NVIDIA", tmp_path / "нет")
+    assert transcribe.device() == ("cpu", "int8", "нет драйвера NVIDIA")
+    driver = tmp_path / "version"
+    driver.write_text("NVRM 580.142")
+    monkeypatch.setattr(transcribe, "NVIDIA", driver)
+
+    def missing(lib):
+        raise OSError(lib)
+
+    monkeypatch.setattr(transcribe.ctypes, "CDLL", missing)
+    where, compute, why = transcribe.device()
+    assert (where, compute) == ("cpu", "int8")
+    assert "libcublas.so.12" in why
+
+
 class _Phrases:
     """Фальшивый Whisper живого режима: на фразу (массив) — одно слово по её длине."""
 

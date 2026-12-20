@@ -49,6 +49,24 @@ def hugged(items):
     return any(i.type == "entity" and i.entity_path.strip("/") == BABY for i in items)
 
 
+class Mute:
+    """Выключатель микрофона (on — выключен): кнопка во вкладке (ZEP-131), а в --native — Enter в
+    терминале (keys). Выключенный микрофон пишет тишину (время идёт)."""
+
+    def __init__(self, keys=None):
+        self.on = False
+        if keys is not None:
+            threading.Thread(target=self._listen, args=(keys,), daemon=True).start()
+
+    def toggle(self):
+        self.on = not self.on
+        return self.on
+
+    def _listen(self, keys):
+        for _ in keys:
+            self.toggle()
+
+
 def mic_switch(mute):
     """Нажата кнопка микрофона (ZEP-131): переключить mute; вернуть надпись нового состояния."""
     muted = mute.toggle()
