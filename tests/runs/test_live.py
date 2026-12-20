@@ -240,3 +240,23 @@ def test_mic_button_toggles_and_shows_state(monkeypatch):
     assert not mute.on
     assert mic_switch(mute) == MIC[True] and mute.on
     assert mic_switch(mute) == MIC[False] and not mute.on
+
+
+def test_stop_midway_keeps_session(tmp_path):
+    """Выход посреди разговора (ZEP-132): сессия дописана — session.json с записанной длительностью и grounded.json."""
+    eps = schedule.make(1001, 3.0)
+    stop = threading.Event()
+    stop_at = int(60 * record.RATE / record.BLOCK)  # мама уходит через минуту из трёх
+
+    def mic():
+        for n, block in enumerate(_Mic(eps)):
+            if n == stop_at:
+                stop.set()
+            yield block
+
+    see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
+    blocks = live.until(mic(), stop)
+    live.talk(tmp_path / "s001", 1001, 3.0, blocks, _Screen(), _Whisper(eps), _View(), see, _speech)
+    meta, _ = record.load(tmp_path / "s001")
+    assert 59 < meta["duration_s"] < 61
+    assert (tmp_path / "s001" / "grounded.json").exists()

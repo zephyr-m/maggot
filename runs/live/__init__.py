@@ -58,6 +58,7 @@ BANDS = 32  # полос спектра голоса
 EDGE = 0.15  # с запаса по краям слова: метки слов Whisper режут его конец (как поправляет WhisperX)
 VITALS_EVERY = 2.0  # с: панель «Жизнь» обновляется на ходу, не только после слова
 VOICE_RMS = 0.02  # громкость блока, с которой «мама говорит» (тоска утихает, ZEP-115)
+STOP_WAIT = 60.0  # с: столько при выходе ждём, пока разговор допишет сессию (ZEP-132)
 
 
 def spectrum(block, rate=record.RATE, bands=BANDS, top=4000.0):
@@ -284,6 +285,15 @@ class Mind:
                     self.speaker.say(w, self.clip(word.t0 - EDGE, word.t1 + EDGE), self.rate)
 
 
+def until(blocks, stop):
+    """Блоки микрофона, пока не попросили остановиться (stop — threading.Event): цикл записи
+    кончается штатно и пишет сессию, как по истечении срока (ZEP-132)."""
+    for block in blocks:
+        if stop.is_set():
+            return
+        yield block
+
+
 class _Tap:
     """Микрофон с подсмотром: каждый блок — ещё и такт для Mind (время по сэмплам, как в записи)."""
 
@@ -389,10 +399,13 @@ def main(argv=None):
     speaker = None if a.quiet else Speaker(life, a.seed, view)
     longing = life.parts["subconscious/longing"]
     source = source or Flat(a.seed, see)
+    stop = threading.Event()  # выход: просим разговор закончить (ZEP-132)
+    idle = threading.Event()  # разговор не идёт — ждать при выходе нечего
+    idle.set()
 
     def run():
         screen = record.Screen() if a.native else _Blank()  # во вкладке сцена — в «Сейчас на сцене»
-        mic = record.microphone()
+        mic = until(record.microphone(), stop)
         talk(
             a.dir,
             a.seed,
@@ -419,12 +432,25 @@ def main(argv=None):
 
     if not a.flat and not a.no_game:  # окно MuJoCo: двойной клик — те же point и hug (ZEP-126)
         source.game = Game(point, hug)
+
+    def running():  # разговор во вкладке: пока идёт, idle снят (ZEP-132)
+        idle.clear()
+        try:
+            run()
+        finally:
+            idle.set()
+
     try:
         if a.native:
             run()
         else:
-            browser(view, run, point, hug, mute)
+            browser(view, running, point, hug, mute)
     finally:  # Ctrl+C или закрыли окно посреди сессии: прожитое не теряется (ZEP-125)
+        stop.set()  # разговор допишет сессию сам, а не оборвётся (ZEP-132)
+        talking = not idle.is_set()
+        if talking:
+            print("сохраняю сессию…", flush=True)
+            idle.wait(STOP_WAIT)
         life.close_day()
     return 0
 
