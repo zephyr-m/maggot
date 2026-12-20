@@ -27,6 +27,7 @@ SUB = 25  # шагов физики на кадр (timestep 2 мс)
 SIZE = 64  # сторона кадра глаза
 EYES = 0.04  # расстояние между глазами, м (новорождённый ≈ 4 см)
 HEAD = (0.0, 0.0, 0.35)  # голова сидящего малыша над полом, м
+BABY = "малыш"  # имя самого Maggot для клика мамы в окне MuJoCo (ZEP-126)
 HALF = 1.5  # полкомнаты, м
 RADIUS = 0.05  # радиус шара понятия size=1, м
 FAR = (0.45, 1.2)  # расстояние предметов от головы по полу, м
@@ -238,6 +239,18 @@ class Room:
     def where(self, name):
         """Центр понятия в комнате, м."""
         return self.data.xpos[self._bodies[self.names.index(name)]].copy()
+
+    def who(self, body):
+        """Чьё тело body (id в модели, клик мамы в окне MuJoCo, ZEP-126): имя понятия, BABY — сам
+        Maggot (тело, на котором его глаза), иначе None (пол, стены, трава)."""
+        if body <= 0:
+            return None
+        root = self.model.body_rootid
+        for name, b in zip(self.names, self._bodies, strict=True):
+            if root[b] == root[body]:
+                return name
+        eye = self.mj.mj_name2id(self.model, self.mj.mjtObj.mjOBJ_CAMERA, self._cams[0])
+        return BABY if root[self.model.cam_bodyid[eye]] == root[body] else None
 
     def _joint(self, name):
         j = self.model.body_jntadr[self._bodies[self.names.index(name)]]
