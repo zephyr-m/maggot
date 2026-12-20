@@ -37,8 +37,25 @@ def known(head):
     return {w: float(np.mean(v)) for w, v in sorted(seen.items(), key=lambda kv: -np.mean(kv[1]))}
 
 
-def vitals(life, voice=None):
-    """Показатели жизни одним текстом (markdown). voice — {слово: расстояние последнего повтора}."""
+def feels(now):
+    """Что чувствует сейчас (Room3D.now: пульс и фокус) — строки панели; None — нет 3D-комнаты."""
+    if not now:
+        return []
+    lines = ["**Ведёт:** сознание (фокус и рабочая память — у него всегда)"]
+    if now.get("focus"):
+        lines.append(f"**Фокус:** {now['focus']}" + (" — мама показала 👉" if now.get("pointed") else ""))
+    if "surprise" in now:
+        lines += [
+            f"**Удивление:** {now['surprise']:.2f} (1 — как обычно)",
+            f"**Любопытство:** {now['curiosity']:.2f} (учится на том, что видит; 0 — нечему)",
+            f"**Скука:** {now['boredom']:.2f} (1 — всё привычно, хочется нового)",
+        ]
+    return lines
+
+
+def vitals(life, voice=None, now=None):
+    """Показатели жизни одним текстом (markdown). voice — {слово: расстояние последнего повтора};
+    now — что чувствует сейчас (Room3D.now)."""
     parts = life.parts
     words = known(parts.get("consciousness/words"))
     longing = parts.get("subconscious/longing")
@@ -46,6 +63,7 @@ def vitals(life, voice=None):
         f"**День жизни:** {len(life.days) + (1 if life.session else 0)}",
         f"**Записано:** {life.saved or 'ещё нет'}",
         f"**Тяга к маме:** {longing.level:.2f}" if longing is not None else "",
+        *feels(now),
         f"**Слов узнаёт:** {len(words)} из {len(WORDS)} (случайно — {100 / len(WORDS):.0f} %)",
         *(f"- {w} — {p * 100:.0f} %" for w, p in list(words.items())[:8]),
     ]

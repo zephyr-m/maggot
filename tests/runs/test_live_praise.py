@@ -30,7 +30,7 @@ def _speaker(tmp_path, now):
 
 def test_voice_right_after_repeat_is_praise_and_lives_on(tmp_path, monkeypatch):
     """Given повтор «мяч», When мама заговорила через 1 с, Then попытка похвалена и есть в жизни."""
-    monkeypatch.setattr(live, "TRIES", 1)
+    monkeypatch.setattr(live.speaker, "TRIES", 1)
     now = [0.0]
     life, speaker = _speaker(tmp_path, now)
     audio = tract.say(tract.babble(np.random.default_rng(1)), 0.5)
@@ -48,7 +48,7 @@ def test_voice_right_after_repeat_is_praise_and_lives_on(tmp_path, monkeypatch):
 
 def test_late_or_instant_voice_is_not_praise(tmp_path, monkeypatch):
     """Given повтор, When мама молчала дольше окна (или звук сразу же — эхо), Then похвалы нет."""
-    monkeypatch.setattr(live, "TRIES", 1)
+    monkeypatch.setattr(live.speaker, "TRIES", 1)
     now = [0.0]
     _, speaker = _speaker(tmp_path, now)
     audio = tract.say(tract.babble(np.random.default_rng(1)), 0.5)
@@ -56,6 +56,6 @@ def test_late_or_instant_voice_is_not_praise(tmp_path, monkeypatch):
     speaker.jobs.join()
     speaker.answered()  # эхо колонок в тот же миг
     assert not speaker.skill.praised
-    now[0] += live.PRAISE[1] + 1
+    now[0] += live.speaker.PRAISE[1] + 1
     speaker.answered()
     assert not speaker.skill.praised and speaker.last is None

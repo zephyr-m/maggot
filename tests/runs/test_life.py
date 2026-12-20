@@ -111,4 +111,4 @@ def test_old_words_head_moves_into_life(tmp_path):
     head.learn(["кот"], np.ones(4))
     (tmp_path / live.HEAD).write_bytes(pickle.dumps(head))
     life = L.Life.open(tmp_path, 1001)
-    assert "кот" in live._legacy(life, live.HEAD).vocab
+    assert "кот" in live.legacy(life, live.HEAD).vocab
