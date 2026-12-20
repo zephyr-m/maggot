@@ -1,6 +1,6 @@
 name: modal
-# ZEP-108: прогон вехи с видеокартой без очереди — Modal (tools/modal_run.py). Кнопка: Actions → modal →
-# Run workflow (конфиг и ветка). Или метка «gpu» на PR: гоняются конфиги runs/*.json, изменённые
+# ZEP-108: прогон вехи без очереди — Modal (16 ядер; видеокарта — по желанию) (tools/modal_run.py). Кнопка: Actions → modal →
+# Run workflow (конфиг и ветка). Или метка «modal» на PR: гоняются конфиги runs/*.json, изменённые
 # в PR (если их нет — runs/hands.json), на ветке PR. Ключ — секреты MODAL_TOKEN_ID + MODAL_TOKEN_SECRET.
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ permissions:
   contents: read
 jobs:
   modal:
-    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'gpu'
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'modal'
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
@@ -44,7 +44,7 @@ jobs:
             echo "configs=${configs:-runs/hands.json}" >> "$GITHUB_OUTPUT"
             echo "ref=$HEAD_REF" >> "$GITHUB_OUTPUT"
           fi
-      - name: Прогон на Modal (GPU)
+      - name: Прогон на Modal
         shell: bash
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}

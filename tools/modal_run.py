@@ -1,6 +1,8 @@
-"""Прогон с видеокартой без очереди — Modal (ZEP-108): modal run tools/modal_run.py --config C --ref R.
+"""Прогон без очереди — Modal (ZEP-108): modal run tools/modal_run.py --config C --ref R.
 
-Готовое: Modal (modal.com) — контейнер с GPU стартует за секунды, оплата посекундно. Образ
+Готовое: Modal (modal.com) — контейнер стартует за секунды, оплата посекундно (бесплатно $30 в
+месяц). По умолчанию — 16 ядер без видеокарты: глаза рисует llvmpipe, как в официальном прогоне,
+и цифры совпадают с ним; видеокарте Modal нужна привязанная карта оплаты (GPU = "T4"). Образ
 (пакеты requirements.txt, EGL) Modal собирает один раз и кэширует, пока requirements.txt не
 сменится; модели 3D-комнаты (ToddlerBot, сканы) лежат в томе maggot-cache. Функция клонирует
 репозиторий на ревизии REF, проверяет, что глаза рисует видеокарта, гоняет runs.run по CONFIG и
@@ -16,7 +18,8 @@ from pathlib import Path
 import modal
 
 REPO = "https://github.com/zephyr-m/maggot.git"
-GPU = "T4"
+GPU = None  # "T4" — видеокарта (нужна карта оплаты в Modal); None — процессор, как официальный прогон
+CPU = 16.0
 CACHE = "/cache"  # том maggot-cache: модели 3D-комнаты между прогонами
 SKIP = (".ckpt", ".db")  # тяжёлое не возвращаем: в проверке PR нужны сводки и журнал
 PROBE = (  # кто рисует глаза: видеокарта (NVIDIA) или процессор (llvmpipe)
@@ -29,7 +32,7 @@ EGL = '{"file_format_version": "1.0.0", "ICD": {"library_path": "libEGL_nvidia.s
 app = modal.App("maggot")
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("git", "libegl1", "libgl1", "libglvnd0")
+    .apt_install("git", "libegl1", "libegl-mesa0", "libgl1", "libglvnd0")
     .pip_install_from_requirements(str(Path(__file__).resolve().parents[1] / "requirements.txt"))
     .pip_install("PyOpenGL")
     .run_commands(f"mkdir -p {ICD.parent} && echo '{EGL}' > {ICD}")
@@ -38,15 +41,15 @@ image = (
 cache = modal.Volume.from_name("maggot-cache", create_if_missing=True)
 
 
-@app.function(image=image, gpu=GPU, cpu=8.0, memory=16384, timeout=6 * 3600, volumes={CACHE: cache})
+@app.function(image=image, gpu=GPU, cpu=CPU, memory=16384, timeout=6 * 3600, volumes={CACHE: cache})
 def run(ref, config):
-    """Прогон на GPU: {путь: байты} вывода, код возврата, рендерер и хвост лога."""
+    """Прогон: {путь: байты} вывода, код возврата, рендерер и хвост лога."""
     src, out = Path("/root/maggot"), Path("/root/out")
     subprocess.run(["git", "clone", "-q", "--depth", "50", "--branch", ref, REPO, str(src)], check=True)
     (src / ".cache").symlink_to(CACHE)
     probe = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, check=False)
     renderer = probe.stdout.strip() or probe.stderr.strip()[-300:]
-    if probe.returncode or "llvmpipe" in renderer.lower():  # без видеокарты не тратим время
+    if GPU and (probe.returncode or "llvmpipe" in renderer.lower()):  # видеокарту просили — а её нет
         return {"code": "gpu", "renderer": renderer, "files": {}, "tail": ""}
     for mod in ("worlds.room3d.body", "worlds.room3d.scans"):  # уже скачанное в томе не качается
         subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)

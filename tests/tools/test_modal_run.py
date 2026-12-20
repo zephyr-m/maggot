@@ -8,8 +8,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 import modal_run  # noqa: E402
 
 
-def test_function_asks_gpu_and_cache_volume():
-    assert modal_run.GPU == "T4"
+def test_function_runs_on_cpu_like_official_record_with_cache_volume():
+    assert modal_run.GPU is None
+    assert modal_run.CPU >= 8
     assert modal_run.CACHE == "/cache"
 
 
