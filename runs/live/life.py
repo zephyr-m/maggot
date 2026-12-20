@@ -100,8 +100,8 @@ def _unfactory(t):
 
 def encode(x, arrays, where="мозг"):
     """Объект → дерево JSON; массивы складываются в arrays (список), в дереве — их номер."""
-    if x is None or isinstance(x, bool | int | float | str):
-        return x
+    if x is None or (isinstance(x, bool | int | float | str) and not isinstance(x, np.generic)):
+        return x  # np.float64 — тоже float, но пишется числом numpy: тип после чтения тот же (ZEP-145)
     if isinstance(x, np.ndarray | np.generic):
         if np.asarray(x).dtype.hasobject:
             raise LifeError(f"{where}: массив объектов не сохраняю")
