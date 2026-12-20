@@ -8,6 +8,7 @@ KAGGLE_USERNAME + KAGGLE_KEY (секреты репозитория; workflow .g
 """
 
 import argparse
+import hashlib
 import json
 import re
 import shutil
@@ -21,6 +22,7 @@ USER = "zephyrmuldash"  # владелец ноутбуков Kaggle (kaggle/ker
 ACCELERATOR = "NvidiaTeslaT4"  # видеокарту просим явно: флаг enable_gpu новый CLI не смотрит
 POLL = 60  # с между проверками статуса
 DONE = ("complete", "error", "cancel")
+DEPS = ("requirements.txt", "worlds/room3d/body.py", "worlds/room3d/scans.py")  # что входит в готовое
 
 
 def slug(config):
@@ -28,15 +30,38 @@ def slug(config):
     return "maggot-" + re.sub(r"[^a-z0-9]+", "-", Path(config).stem.lower()).strip("-")
 
 
-def kernel(config, ref, work):
-    """Папка ноутбука: скрипт с вписанными REF и CONFIG и метаданные с GPU."""
+def deps_key():
+    """Ключ готовых зависимостей: хеш requirements.txt и списков моделей 3D-комнаты."""
+    h = hashlib.sha256()
+    for f in DEPS:
+        h.update((ROOT / f).read_bytes())
+    return h.hexdigest()[:12]
+
+
+def deps_kernel(ref, work):
+    """Папка ноутбука готовых зависимостей maggot-deps-<ключ> (kaggle/deps_kaggle.py, без GPU)."""
+    work.mkdir(parents=True, exist_ok=True)
+    key = deps_key()
+    code = (ROOT / "kaggle" / "deps_kaggle.py").read_text(encoding="utf-8")
+    code = code.replace('REF = "main"', f"REF = {ref!r}").replace('KEY = "dev"', f"KEY = {key!r}")
+    (work / "deps_kaggle.py").write_text(code, encoding="utf-8")
+    meta = json.loads((ROOT / "kaggle" / "kernel-metadata.json").read_text(encoding="utf-8"))
+    meta |= {"id": f"{USER}/maggot-deps-{key}", "title": f"maggot-deps-{key}", "code_file": "deps_kaggle.py"}
+    (work / "kernel-metadata.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    return meta["id"]
+
+
+def kernel(config, ref, work, deps=None):
+    """Папка ноутбука: скрипт с вписанными REF и CONFIG и метаданные с GPU (и готовые зависимости deps)."""
     work.mkdir(parents=True, exist_ok=True)
     code = (ROOT / "kaggle" / "run_kaggle.py").read_text(encoding="utf-8")
     code = code.replace('os.environ.get("MAGGOT_REF", "main")', repr(ref))
     code = code.replace('os.environ.get("MAGGOT_CONFIG", "runs/stage1.json")', repr(config))
+    code = code.replace('os.environ.get("MAGGOT_DEPS", "")', repr(deps.split("-")[-1] if deps else ""))
     (work / "run_kaggle.py").write_text(code, encoding="utf-8")
     meta = json.loads((ROOT / "kaggle" / "kernel-metadata.json").read_text(encoding="utf-8"))
     meta |= {"id": f"{USER}/{slug(config)}", "title": slug(config), "enable_gpu": True}
+    meta["kernel_sources"] = [deps] if deps else []
     (work / "kernel-metadata.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     return meta["id"]
 
@@ -60,16 +85,11 @@ def main(argv=None):
     a = ap.parse_args(argv)
     work, out = Path(a.out) / "kernel", Path(a.out)
     shutil.rmtree(work, ignore_errors=True)
-    kid = kernel(a.config, a.ref, work)
+    end = time.time() + a.hours * 3600
+    deps = _deps(a.ref, Path(a.out) / "deps", end)
+    kid = kernel(a.config, a.ref, work, deps)
     _kaggle("kernels", "push", "-p", str(work), "--accelerator", ACCELERATOR)
-    end, status = time.time() + a.hours * 3600, ""
-    while time.time() < end:
-        time.sleep(POLL)
-        status = _kaggle("kernels", "status", kid).lower()
-        log = subprocess.run(["kaggle", "kernels", "logs", kid], capture_output=True, text=True, check=False)
-        print("  …", " | ".join(log.stdout.strip().splitlines()[-3:]), flush=True)  # ход прогона
-        if any(d in status for d in DONE):
-            break
+    status = _wait(kid, end)
     _kaggle("kernels", "output", kid, "-p", str(out))
     if "complete" not in status:
         print(
@@ -78,6 +98,36 @@ def main(argv=None):
         )
         sys.exit(1)
     _report(kid, out, a)
+
+
+def _wait(kid, end):
+    """Ждать конца ноутбука kid (или срока end); статус в нижнем регистре."""
+    status = ""
+    while time.time() < end:
+        time.sleep(POLL)
+        status = _kaggle("kernels", "status", kid).lower()
+        log = subprocess.run(["kaggle", "kernels", "logs", kid], capture_output=True, text=True, check=False)
+        print("  …", " | ".join(log.stdout.strip().splitlines()[-3:]), flush=True)  # ход прогона
+        if any(d in status for d in DONE):
+            break
+    return status
+
+
+def _deps(ref, work, end):
+    """Готовые зависимости: уже собранные с этим ключом — сразу, иначе собрать (CPU, раз на ключ).
+
+    Не собрались — None: прогон поставит всё сам, как раньше.
+    """
+    shutil.rmtree(work, ignore_errors=True)
+    did = deps_kernel(ref, work)
+    have = subprocess.run(["kaggle", "kernels", "status", did], capture_output=True, text=True, check=False)
+    if "complete" in have.stdout.lower():
+        return did
+    _kaggle("kernels", "push", "-p", str(work))
+    if "complete" in _wait(did, end):
+        return did
+    _note("warning", f"готовые зависимости {did} не собрались: прогон ставит всё сам")
+    return None
 
 
 def _find(out, name):
