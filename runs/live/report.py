@@ -67,6 +67,32 @@ def feels(now):
     return lines
 
 
+LOOK = {  # УЗИ живого (ZEP-142): веха → (подпись, метрика, шанс или None, единица)
+    "2.2": ("слова: верная сцена", "acc_pp", "chance_pp", " %"),
+    "2.3": ("зрение: понятие по виду", "vision_pp", "chance_pp", " %"),
+    "2.8": ("голос: ближе лепета", "closer_share", None, ""),
+    "2.9": ("постоянство: удивление невозможному", "surprise_ratio", None, "×"),
+}
+
+
+def checked(life):
+    """Строки последнего УЗИ живого (журнал дня, runs/live/checkup.py): числа без порогов."""
+    day = next((d for d in reversed(life.days) if "checkup" in d), None)
+    if day is None:
+        return []
+    lines = [f"**УЗИ живого (день {day['day']}, без порогов):**"]
+    for name, (what, key, chance, unit) in LOOK.items():
+        got = day["checkup"].get(name, {})
+        if "metrics" in got:
+            tail = f" (случайно — {got[chance]:.0f}{unit})" if chance else ""
+            lines.append(f"- {name} {what} — {got['metrics'][key]:.2f}{unit}{tail}")
+        else:
+            lines.append(
+                f"- {name} {what} — {'⚠️ ' + got['error'] if 'error' in got else got.get('skip', 'нет')}"
+            )
+    return lines
+
+
 def vitals(life, voice=None, now=None):
     """Показатели жизни одним текстом (markdown). voice — {слово: расстояние последнего повтора};
     now — что чувствует сейчас (Room3D.now)."""
@@ -88,6 +114,7 @@ def vitals(life, voice=None, now=None):
         lines += [
             f"- {w} — {d:.2f} до твоего" for w, d in sorted((voice or {}).items(), key=lambda kv: kv[1])[:8]
         ]
+    lines += checked(life)
     return "\n\n".join(line for line in lines if line)
 
 

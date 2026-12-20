@@ -40,7 +40,7 @@ import numpy as np
 
 from heads.binding import TAU, WORD_STEPS, Words
 from heads.subconscious import Longing, Sleep
-from runs.live import doze
+from runs.live import checkup, doze
 from runs.live.flat import Flat
 from runs.live.game import Game
 from runs.live.life import SEEN_EVERY, Life, birth, seeing
@@ -409,9 +409,7 @@ def main(argv=None):
     ap.add_argument("--model", default=transcribe.LIVE_MODEL)
     ap.add_argument("--flat", action="store_true", help="прежний 2D-мир вместо 3D-комнаты")
     ap.add_argument("--quiet", action="store_true", help="не повторять слова вслух")
-    ap.add_argument(
-        "--native", action="store_true", help="своё окно Rerun вместо вкладки браузера (без кликов)"
-    )
+    ap.add_argument("--native", action="store_true", help="своё окно Rerun без кликов, не вкладка браузера")
     ap.add_argument("--no-game", action="store_true", help="без окна MuJoCo (3D-комната как игра, ZEP-126)")
     a = ap.parse_args(argv)
     a.dir = str(journal.fresh(a.dir))  # прошлую сессию не затираем (ZEP-131)
@@ -432,6 +430,7 @@ def main(argv=None):
         fetch_room()
         pulse = Pulse(life.parts["parent"], heads=life.parts)  # такт трёх голов, чувства на панели
         source = Room3D(a.seed, see, dreamer=life.get("subconscious/dreamer"), pulse=pulse)
+        life.checkup = lambda life: checkup.run(life, see)  # УЗИ живого после ночи (ZEP-142)
     print(HINT, flush=True)
     keys = None
     if a.native:

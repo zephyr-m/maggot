@@ -1,0 +1,47 @@
+{
+ "2.9": {
+  "passed": false,
+  "metrics": {
+   "surprise_ratio": [
+    0.9323888000866286,
+    1.0087245842658326,
+    0.9875910550747544
+   ],
+   "control_ratio": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "pair_acc_pp": [
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  "per_criterion": {
+   "surprise_ratio": {
+    "mean": 0.9762348131424051,
+    "worst": 0.9323888000866286,
+    "mean_ok": false,
+    "worst_ok": false
+   },
+   "control_ratio": {
+    "mean": 1.0,
+    "worst": 1.0,
+    "mean_ok": false,
+    "worst_ok": false
+   },
+   "pair_acc_pp": {
+    "mean": 0.0,
+    "worst": 0.0,
+    "mean_ok": false,
+    "worst_ok": false
+   }
+  },
+  "source": {
+   "run": "Modal CPU (llvmpipe), ветка claude/remote-meadow-1797752225, PR 144, 20.12",
+   "git_hash": "899103719dda6d46e25079bd0d69d41c6eb7f74b",
+   "note": "записано из аннотации проверки (ZEP-142): пробы по сидам в аннотацию не влезли; с ZEP-142 итоги прогонов коммитятся в PR целиком"
+  }
+ }
+}

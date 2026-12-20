@@ -24,6 +24,11 @@ def session(seed):
     for _ in range(T.VOICE_BABBLE):
         poses = voice.babble(rng)
         skill.babbled(poses, voice.hear(poses))
+    return repeats(skill, rng)
+
+
+def repeats(skill, rng):
+    """Повторы слов мамы по карте skill (её же учат пробы): то же, что session, без лепета (УЗИ живого)."""
     moms = [voice.mother(w) for w in WORDS]
     reps, first = [], []
     for target in moms:
