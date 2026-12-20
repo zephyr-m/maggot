@@ -5,7 +5,7 @@ params.results в конфиге — куда положить сводку в r
 По умолчанию OUT = runs/out (в git не попадает); на Kaggle — /kaggle/working.
 
 Эксперименты (runs/experiments/): stage1 (вехи + SEEKING), ultrasound (УЗИ), v4 (ночной организм),
-sb3 (бейзлайны SB3 в утробе), womb_demo (кадры утробы), birth (веха 2.0 «рождение»), binding (веха 2.1 «связка граней»), nights (ночи после рождения), vision (веха 2.3 «зрение дозревает»), agency (веха 2.5 «это сделал я»), hands (2.5 на руках в 3D), reach (веха 2.7 «тянуться и брать»), reach_prime (2.7′ без забывания), voice (веха 2.8 «повтор криво-косо»), what (веха 2.4 «связка что»), heavy (веха 2.6 «тяжёлое бьёт сильнее»), words (веха 2.2 «первые слова» = H4),
+sb3 (бейзлайны SB3 в утробе), womb_demo (кадры утробы), birth (веха 2.0 «рождение»), binding (веха 2.1 «связка граней»), nights (ночи после рождения), vision (веха 2.3 «зрение дозревает»), agency (веха 2.5 «это сделал я»), hands (2.5 на руках в 3D), reach (веха 2.7 «тянуться и брать»), reach_prime (2.7′ без забывания), voice (веха 2.8 «повтор криво-косо»), dreams3d (сны 3D-комнаты двумя глазами), what (веха 2.4 «связка что»), heavy (веха 2.6 «тяжёлое бьёт сильнее»), words (веха 2.2 «первые слова» = H4),
 confirm (пререгистрация, запечатанные сиды, только с --unseal).
 """
 
@@ -23,6 +23,7 @@ from runs.experiments import (
     binding,
     birth,
     confirm,
+    dreams3d,
     hands,
     heavy,
     nights,
@@ -54,6 +55,7 @@ EXPERIMENTS = {
     "reach": reach.run,
     "reach_prime": reach.run_prime,
     "voice": voice.run,
+    "dreams3d": dreams3d.run,
     "what": what.run,
     "heavy": heavy.run,
     "words": words.run,
