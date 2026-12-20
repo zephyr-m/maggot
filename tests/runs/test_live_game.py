@@ -109,3 +109,13 @@ def test_new_episode_reopens_window_with_same_camera_and_closed_stays_closed():
     opened[1].close()
     source.show(ep, ep.t0 + 20, view)  # новый эпизод, окно закрыто мамой
     assert len(opened) == 2
+
+
+def test_first_camera_looks_at_the_things_from_behind():
+    """Given первое окно, When открылось, Then камера смотрит на середину предметов из-за его спины, близко."""
+    source, ep, _, _, opened = _session()
+    source.show(ep, ep.t0 + 0.5, _RoomView())
+    cam, room = opened[0].cam, source.room
+    mid = np.mean([room.where(n) for n in ep.concepts], 0)
+    assert np.allclose(cam.lookat, mid) and cam.azimuth == 90.0 and cam.elevation == -30.0
+    assert 1.2 <= cam.distance < 4.5  # ближе, чем вся поляна по умолчанию
