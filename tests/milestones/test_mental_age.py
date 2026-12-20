@@ -1,13 +1,23 @@
 from pathlib import Path
 
-from milestones.mental_age import BIRTH_WEEKS, GESTATION, LADDER, gestation, main, mental_age
+from milestones.mental_age import (
+    BIRTH_WEEKS,
+    GESTATION,
+    LADDER,
+    POSTNATAL,
+    gestation,
+    main,
+    mental_age,
+    postnatal,
+    variants,
+)
 from parent.gestation import BIRTH
 
 ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_ladders_monotonic_and_unique():
-    for ladder in (LADDER, GESTATION):
+    for ladder in (LADDER, GESTATION, POSTNATAL):
         months = [s.months for s in ladder]
         assert months == sorted(months) and len(set(months)) == len(months)
         ids = [m for s in ladder for m in s.milestones]
@@ -18,13 +28,14 @@ def test_same_milestones_on_both_axes():
     def ids(lad):
         return {m for s in lad for m in s.milestones}
 
-    assert ids(LADDER) == ids(GESTATION)
+    assert ids(LADDER) | {"2.0"} == ids(GESTATION)  # срок кончается рождением (ZEP-124)
 
 
 def test_conception_and_budding_before_birth():
     assert gestation({})["months"] == 0  # зачатие засчитано всегда
-    assert GESTATION[-1].milestones == ("1.5",)  # почкование последним
-    assert GESTATION[-1].months < BIRTH_WEEKS  # и до рождения
+    assert GESTATION[-2].milestones == ("1.5",)  # почкование перед рождением
+    assert GESTATION[-2].months < BIRTH_WEEKS == GESTATION[-1].months  # рождение — 38 нед, веха 2.0
+    assert GESTATION[-1].milestones == ("2.0",)
 
 
 def test_nothing_passed():
@@ -85,8 +96,48 @@ def test_current_results_file():
     out = main([str(ROOT / "results" / "parent_stage1.json")])
     assert out["gestation_weeks"] == 36 and out["mental_months"] == 24
     assert out["mental"]["next"] is None
+    assert out["postnatal_months"] is None  # в этом файле рождения нет
 
 
 def test_birth_week_is_the_same_as_gestation():
     """Срок рождения один: в ментальном возрасте и в вынашивании родительской метакогниции (ZEP-37)."""
     assert BIRTH == BIRTH_WEEKS
+
+
+def test_birth_counts_at_38_weeks():
+    """Given 2.0 пройдена, When считаем срок, Then рождение в 38 нед."""
+    womb = {m: True for s in LADDER for m in s.milestones}
+    assert gestation(womb)["months"] == 36
+    assert gestation(womb | {"2.0": True})["months"] == BIRTH_WEEKS
+    assert postnatal(womb | {"2.0": True})["months"] == 0
+
+
+def test_postnatal_age_by_last_passed_step():
+    """Given вехи 2.x, When считаем, Then месяцы — по последней ступени, FAIL возраст не прибавляет."""
+    res = {
+        "2.0": True,
+        "2.1": True,
+        "2.3": True,
+        "2.5": True,
+        "2.6": True,
+        "2.4": False,
+        "2.9": True,
+        "2.7": True,
+    }
+    age = postnatal(res)
+    assert age["months"] == 3 and age["next"]["missing"] == ["2.4"] and age["above_basal"] == ["2.7"]
+    assert postnatal(res | {"2.1": False})["months"] == 0
+
+
+def test_variant_counts_and_both_are_shown():
+    """Другая постановка вехи (2.7′, 2.5h) засчитывается, а в выводе видны обе."""
+    res = {"2.0": True, "2.1": False, "2.1′": True, "2.3": True, "2.5": False, "2.5h": True, "2.6": True}
+    assert postnatal(res)["months"] == 3
+    assert "2.5 ❌ · 2.5h ✅" in variants(res) and "2.1 ❌ · 2.1′ ✅" in variants(res)
+
+
+def test_all_results_now():
+    """Без аргумента — все results/*.json: рождение есть, утроба та же."""
+    out = main([])
+    assert out["gestation_weeks"] == BIRTH_WEEKS and out["mental_months"] == 24
+    assert out["postnatal_months"] is not None
