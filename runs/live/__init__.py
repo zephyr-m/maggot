@@ -29,8 +29,6 @@
 """
 
 import argparse
-import pickle
-import queue
 import sys
 import threading
 from itertools import pairwise
@@ -39,11 +37,12 @@ from pathlib import Path
 import numpy as np
 
 from heads.binding import TAU, WORD_STEPS, Words
-from heads.consciousness import Voice, distance
 from heads.subconscious import Longing
 from runs.live.game import Game
 from runs.live.life import SEEN_EVERY, Life, birth, seeing
+from runs.live.pulse import Pulse
 from runs.live.report import vitals
+from runs.live.speaker import Speaker, legacy
 from runs.live.window import HINT, Rerun, browser
 from worlds.postnatal import world
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
@@ -52,15 +51,12 @@ from worlds.postnatal.mother.words import WORDS, concept, tokenize
 from worlds.room3d import body as toddler
 from worlds.room3d import meadow, scans
 from worlds.room3d import room as room3d
-from worlds.room3d import voice as tract
 
 HEAD = "words_head.pkl"  # голова слов до одной жизни: переезжает в неё (ZEP-118)
-VOICE_MEMORY = "voice_memory.pkl"  # карта «поза → звук» до одной жизни (ZEP-113): переезжает в неё
-BABBLE = 150  # слов лепета перед первой сессией, как в вехе 2.8 (VOICE_BABBLE)
-TRIES = 4  # проб подстройки на слух на слово (VOICE_TRIES)
 RECENT = 30.0  # с звука мамы, из которых берётся слово для повтора
-WORD_SECONDS = (0.3, 1.2)  # с: повтор длиной как слово мамы, в этих пределах (ZEP-125)
 BANDS = 32  # полос спектра голоса
+EDGE = 0.15  # с запаса по краям слова: метки слов Whisper режут его конец (как поправляет WhisperX)
+VITALS_EVERY = 2.0  # с: панель «Жизнь» обновляется на ходу, не только после слова
 VOICE_RMS = 0.02  # громкость блока, с которой «мама говорит» (тоска утихает, ZEP-115)
 
 
@@ -134,10 +130,11 @@ def gray(eyes):
 class Room3D:
     """Источник сцены (ZEP-100): эпизод — 3D-комната, кадр — оба глаза и взгляд."""
 
-    def __init__(self, seed, see, dreamer=None, **room):
-        self.seed, self.see, self.room_kw = seed, see, room
+    def __init__(self, seed, see, dreamer=None, pulse=None, **room):
+        self.seed, self.see, self.room_kw, self.pulse = seed, see, room, pulse  # pulse — runs.live.pulse
         self.dreamer, self.dream_at = dreamer, 0  # образ дня подсознания (ZEP-120): кадр раз в SEEN_EVERY с
         self.room, self.ep, self.seen = None, None, {}  # seen: эпизод → (сумма признаков, кадров)
+        self.focus = None  # на что сейчас смотрят глаза (панель «Жизнь»)
         self.target = None  # куда показала мама (ZEP-114); None — глаза на первом понятии
         self.game = None  # окно MuJoCo (ZEP-126, runs/live/game.py); None — без него
 
@@ -156,6 +153,8 @@ class Room3D:
             self.room.close()
         self.room, self.ep = room3d.Room(ep.concepts, seed=self.seed * 100 + ep.i, **self.room_kw), ep.i
         self.target, self.dream_at = None, 0
+        if self.pulse is not None:
+            self.pulse.reset()
         first = ep.concepts[0]
         if ep.event == "падает":
             self.room.drop(first, DROP)
@@ -168,6 +167,11 @@ class Room3D:
         total, n = self.seen.get(self.ep, (0.0, 0))
         self.seen[self.ep] = (total + x, n + 1)
         return eyes
+
+    def now(self):
+        """Что сейчас в фокусе и пульс (удивление, любопытство, скука) — для панели «Жизнь»."""
+        pulse = self.pulse.now if self.pulse is not None else {}
+        return {**pulse, "focus": self.focus, "pointed": self.target is not None}
 
     def vec(self, ep):
         """Признак эпизода для связки слов: среднее увиденного в нём (не начат — начать)."""
@@ -185,6 +189,9 @@ class Room3D:
             room.step()
             room.look(room.where(self.target or ep.concepts[0]))  # глаза — за первым понятием или за мамой
         eyes = self._see(room.eyes())
+        self.focus = self.target or ep.concepts[0]
+        if self.pulse is not None:
+            self.pulse.see(eyes)
         if self.dreamer is not None and room.frame >= self.dream_at:
             self.dreamer.see(eyes)
             self.dream_at = room.frame + round(SEEN_EVERY * room3d.FPS)
@@ -195,98 +202,13 @@ class Room3D:
             self.game.show(room, origin, point, room.where(self.target) if self.target else None)
 
 
-def _play(sound, rate):
-    """В колонки и дождаться конца (sounddevice из группы mother)."""
-    record.sounddevice.play(sound, rate)
-    record.sounddevice.wait()
-
-
-class Speaker:
-    """Повтор вслух (ZEP-113): слово мамы → повтор своим трактом с подстройкой на слух → колонки.
-
-    Трактом говорит в своём потоке: синтез ~1 с на пробу, а микрофон ждать не может."""
-
-    def __init__(self, life, seed, view, play=_play, babble=BABBLE):
-        self.view, self.play, self.lock = view, play, life.lock
-        self.rng = np.random.default_rng([seed * 100 + 81, len(life.days)])  # своя случайность у каждого дня
-        self.speaking, self.jobs = threading.Event(), queue.Queue()
-        self.heard = {}  # слово → расстояние последнего повтора до слова мамы (панель «Жизнь»)
-        self.skill = life.grow(
-            "consciousness/voice",
-            lambda: (None if life.days else _legacy(life, VOICE_MEMORY)) or self._babble(babble),
-            fresh=Voice,
-        )
-        threading.Thread(target=self._work, daemon=True).start()
-
-    def _babble(self, babble):
-        print(f"лепет: {babble} слов своим трактом (один раз, ~{babble // 60 + 1} мин)…", flush=True)
-        skill = Voice()
-        for _ in range(babble):
-            poses = tract.babble(self.rng)
-            skill.babbled(poses, tract.hear(poses))
-        return skill
-
-    def say(self, word, audio, rate):
-        """Повторить слово word по его звуку audio (int16 или float, rate Гц)."""
-        self.jobs.put((word, np.asarray(audio, float), rate))
-
-    def call(self):
-        """Зов мамы (ZEP-115): своё слово из лепета, без подстройки — хнычет, как умеет."""
-        self.jobs.put((None, None, None))
-
-    def _work(self):
-        while True:
-            job = self.jobs.get()
-            try:
-                self._do(*job)
-            except Exception as e:  # поток голоса не должен умирать молча (ZEP-125)
-                self.view.said(f"⚠️ не смог повторить: {e}")
-                print(f"голос: {e!r}", file=sys.stderr, flush=True)
-            finally:
-                self.jobs.task_done()
-
-    def _do(self, word, audio, rate):
-        """Одно задание голоса: зов (word None) или повтор слова."""
-        if word is None:
-            poses = self.skill.poses[self.rng.integers(len(self.skill.poses))]
-            self._play(poses, tract.SAY)
-            self.view.said("😢 зовёт маму")
-            return
-        seconds = float(np.clip(len(audio) / rate, *WORD_SECONDS))  # длиной как слово мамы
-        target = tract.ear(audio, rate)
-
-        def hear(poses):
-            return tract.hear(poses, seconds)
-
-        start = self.skill.best.get(word)
-        poses, heard, first = self.skill.repeat(target, hear, tract.nudge, self.rng, TRIES, start)
-        with self.lock:
-            self.skill.babbled(poses, heard)  # свой повтор — тоже в карту: через сессии ближе
-            self.skill.best[word] = poses  # следующий повтор этого слова — с этого места
-        self._play(poses, seconds)
-        d = distance(heard, target)
-        self.heard[word] = d
-        self.view.said(f"«{word}» — криво-косо: {d:.2f} до твоего (с первой попытки {first:.2f})")
-
-    def _play(self, poses, seconds):
-        self.speaking.set()
-        try:
-            self.play(tract.say(poses, seconds), tract.SR)
-        finally:
-            self.speaking.clear()
-
-    def close(self):
-        """Договорить очередь (карта — в жизни, её сохраняет talk)."""
-        self.jobs.join()
-
-
 class Mind:
     """Что Опарыш делает во время разговора: смотрит эпизод, слышит слово, учит связь, повторяет."""
 
     def __init__(self, source, episodes, head, view, speaker=None, rate=record.RATE, longing=None, life=None):
         self.source, self.eps, self.head, self.view, self.life = source, episodes, head, view, life
         self.longing = longing or Longing()  # тоска по маме (ZEP-115)
-        self.shown, self.muted = -1, False
+        self.shown, self.muted, self.pulsed = -1, False, 0.0
         self.speaker, self.rate, self.sound, self.start = speaker, rate, [], 0  # звук мамы за RECENT с
 
     def listen(self, block):
@@ -300,6 +222,8 @@ class Mind:
         self.view.longing(self.longing.step(dt, voice, self.longing.held))
         if self.longing.calls() and self.speaker is not None:
             self.speaker.call()
+        if voice and self.speaker is not None:
+            self.speaker.answered()  # отклик сразу после повтора — похвала (ZEP-127)
 
     def clip(self, t0, t1):
         """Звук мамы между t0 и t1 с сессии (что ещё в памяти)."""
@@ -316,10 +240,18 @@ class Mind:
             return
         self.view.at(t)
         self.source.show(ep, t, self.view)
+        if self.life is not None and t - self.pulsed >= VITALS_EVERY:
+            self.pulsed = t
+            self.vitals()
         if ep.i != self.shown:
             self.shown = ep.i
             self.view.now(ep.caption().replace(":", ""), self.muted)
             self.view.expects(probs(self.head, self.source.vec(ep)))
+
+    def vitals(self):
+        """Панель «Жизнь»: что знает и что чувствует сейчас."""
+        now = self.source.now() if hasattr(self.source, "now") else None
+        self.view.vitals(vitals(self.life, self.speaker.heard if self.speaker else None, now))
 
     def hear(self, word):
         """Слово мамы: к эпизоду (с задержкой взгляда), учит связь, показывает, что ждёт."""
@@ -336,14 +268,14 @@ class Mind:
             self.head.learn(said, x, self.longing.steps(WORD_STEPS))  # спокойный учит полным шагом
         if self.life is not None:
             self.life.save()  # каждое услышанное слово — сразу в жизнь (ZEP-125)
-            self.view.vitals(vitals(self.life, self.speaker.heard if self.speaker else None))
+            self.vitals()
         p = probs(self.head, x)
         self.view.expects(p)
         for w in said:
             if w in WORDS:
                 self.view.bond(w, float(p[WORDS.index(w)]))
                 if self.speaker is not None:
-                    self.speaker.say(w, self.clip(word.t0, word.t1), self.rate)
+                    self.speaker.say(w, self.clip(word.t0 - EDGE, word.t1 + EDGE), self.rate)
 
 
 class _Tap:
@@ -366,12 +298,6 @@ class _Tap:
             self.mind.view.level(rms, spectrum(heard, self.rate))
             self.mind.miss(len(block) / self.rate, rms >= VOICE_RMS)
             yield heard
-
-
-def _legacy(life, name):
-    """Часть мозга, сохранённая до одной жизни (pickle рядом с сессиями), или None."""
-    path = life.dir.parent / name
-    return pickle.loads(path.read_bytes()) if path.exists() else None
 
 
 def talk(
@@ -403,7 +329,7 @@ def talk(
     dim = len(source.vec(eps[0]))
     head = life.grow(
         "consciousness/words",
-        lambda: (None if life.days else _legacy(life, HEAD)) or Words(dim, seed),
+        lambda: (None if life.days else legacy(life, HEAD)) or Words(dim, seed),
         fresh=lambda: Words(dim, seed),
     )
     longing = longing or life.grow("subconscious/longing", Longing, fresh=Longing)
@@ -446,7 +372,8 @@ def main(argv=None):
     if not a.flat:
         print("модели комнаты (один раз качаются)…", flush=True)
         fetch_room()
-        source = Room3D(a.seed, see, dreamer=life.parts["subconscious/dreamer"])
+        pulse = Pulse(life.parts["parent"])  # удивление, любопытство, скука на панели
+        source = Room3D(a.seed, see, dreamer=life.parts["subconscious/dreamer"], pulse=pulse)
     print(HINT, flush=True)
     view, mute = Rerun(room=not a.flat, web=not a.native), Mute()
     speaker = None if a.quiet else Speaker(life, a.seed, view)
