@@ -55,7 +55,7 @@ def feels(now):
     """Что чувствует сейчас (Room3D.now: пульс и фокус) — строки панели; None — нет 3D-комнаты."""
     if not now:
         return []
-    lines = ["**Ведёт:** сознание (фокус и рабочая память — у него всегда)"]
+    lines = ["**Ведёт:** сознание" + (f" — {now['lead']}" if now.get("lead") else "")]
     if now.get("focus"):
         lines.append(f"**Фокус:** {now['focus']}" + (" — мама показала 👉" if now.get("pointed") else ""))
     if "surprise" in now:

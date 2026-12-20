@@ -100,6 +100,7 @@ def probs(head, scene):
 
 KICK = {"катится": (0.4, 0.0, 0.0), "едет": (0.4, 0.0, 0.0), "прыгает": (0.0, 0.0, 1.5)}  # м/с
 DROP = 0.4  # «падает»: с какой высоты, м
+MOVED = 0.01  # сдвиг предмета за кадр, м: меньше — стоит, сознанию ловить нечего (ZEP-141)
 
 
 def fetch_room():
@@ -123,6 +124,7 @@ class Room3D:
         self.room, self.ep, self.seen = None, None, {}  # seen: эпизод → (сумма признаков, кадров)
         self.focus = None  # на что сейчас смотрят глаза (панель «Жизнь»)
         self.target = None  # куда показала мама (ZEP-114); None — глаза на первом понятии
+        self.caught, self.where = None, {}  # что сознание взяло в фокус (ZEP-141); где был каждый предмет
         self.game = None  # окно MuJoCo (ZEP-126, runs/live/game.py); None — без него
 
     def point(self, name):
@@ -139,7 +141,7 @@ class Room3D:
         if self.room is not None:
             self.room.close()
         self.room, self.ep = room3d.Room(ep.concepts, seed=self.seed * 100 + ep.i, **self.room_kw), ep.i
-        self.target, self.dream_at = None, 0
+        self.target, self.dream_at, self.caught, self.where = None, 0, None, {}
         if self.pulse is not None:
             self.pulse.reset()
         first = ep.concepts[0]
@@ -160,6 +162,17 @@ class Room3D:
         pulse = self.pulse.now if self.pulse is not None else {}
         return {**pulse, "focus": self.focus, "pointed": self.target is not None}
 
+    def _catch(self, room, ep):
+        """Сознание взяло кадр в фокус (ZEP-141, Г1 «как в утробе»): глаза — на предмет, что сдвинулся
+        больше всех с прошлого кадра (удивляет то, что движется). Все стоят — фокус прежний."""
+        now = {n: np.asarray(room.where(n), float) for n in ep.concepts}
+        moved = {n: float(np.linalg.norm(now[n] - self.where[n])) for n in now if n in self.where}
+        self.where = now
+        if self.pulse is not None and self.pulse.caught and moved:
+            name, d = max(moved.items(), key=lambda kv: kv[1])
+            if d > MOVED:
+                self.caught = name
+
     def vec(self, ep):
         """Признак эпизода для связки слов: среднее увиденного в нём (не начат — начать)."""
         if ep.i not in self.seen:
@@ -178,12 +191,13 @@ class Room3D:
             while room.frame < int((t - ep.t0) * room3d.FPS):
                 room.step()
                 room.look(
-                    room.where(self.target or ep.concepts[0])
-                )  # глаза — за первым понятием или за мамой
+                    room.where(self.target or self.caught or ep.concepts[0])
+                )  # глаза — за мамой, за фокусом сознания или за первым понятием
         eyes = self._see(room.eyes())
-        self.focus = self.target or ep.concepts[0]
+        self.focus = self.target or self.caught or ep.concepts[0]
         if self.pulse is not None:
             self.pulse.see(eyes)
+        self._catch(room, ep)
         if self.dreamer is not None and room.frame >= self.dream_at:
             self.dreamer.see(eyes)
             self.dream_at = room.frame + round(SEEN_EVERY * room3d.FPS)
@@ -416,7 +430,7 @@ def main(argv=None):
     if not a.flat:
         print("модели комнаты (один раз качаются)…", flush=True)
         fetch_room()
-        pulse = Pulse(life.parts["parent"])  # удивление, любопытство, скука на панели
+        pulse = Pulse(life.parts["parent"], heads=life.parts)  # такт трёх голов, чувства на панели
         source = Room3D(a.seed, see, dreamer=life.get("subconscious/dreamer"), pulse=pulse)
     print(HINT, flush=True)
     keys = None
