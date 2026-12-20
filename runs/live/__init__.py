@@ -40,7 +40,7 @@ import numpy as np
 
 from heads.binding import TAU, WORD_STEPS, Words
 from heads.subconscious import Longing, Sleep
-from runs.live import checkup, doze
+from runs.live import checkup, doze, world
 from runs.live.flat import Flat
 from runs.live.game import Game
 from runs.live.life import SEEN_EVERY, Life, birth, seeing
@@ -173,6 +173,7 @@ class Room3D:
             if d > MOVED:
                 self.caught = name
 
+    @world.eyes
     def vec(self, ep):
         """Признак эпизода для связки слов: среднее увиденного в нём (не начат — начать)."""
         if ep.i not in self.seen:
@@ -180,6 +181,7 @@ class Room3D:
         total, n = self.seen[ep.i]
         return total / n
 
+    @world.eyes
     def show(self, ep, t, view):
         """Догнать мир до времени t сессии и показать глаза, их позы, луч взгляда и предметы."""
         if ep.i != self.ep:
@@ -256,9 +258,7 @@ class Mind:
             return
         self.view.at(t)
         self.source.show(ep, t, self.view)
-        if (
-            self.life is not None and self.life.get("subconscious/sleep") is not None
-        ):  # давление сна (ZEP-134)
+        if self.life is not None and self.life.get("subconscious/sleep") is not None:  # сон (ZEP-134)
             now = self.source.now() if hasattr(self.source, "now") else None
             doze.tire(
                 self.life,
@@ -330,19 +330,20 @@ class _Tap:
         self.mic, self.mind, self.mute, self.rate, self.n = mic, mind, mute, rate, 0
 
     def __iter__(self):
-        for block in self.mic:
-            muted = self.mute is not None and self.mute.on
-            if muted != self.mind.muted:
-                self.mind.muted, self.mind.shown = muted, -1  # перерисовать «сейчас»
-            speaking = self.mind.speaker is not None and self.mind.speaker.speaking.is_set()
-            heard = np.zeros_like(block) if muted or speaking else block  # свой голос — не в Whisper
-            self.n += len(heard)
-            self.mind.listen(heard)
-            self.mind.tick(self.n / self.rate)
-            rms = float(np.sqrt(np.mean((heard / 32768.0) ** 2)))
-            self.mind.view.level(rms, spectrum(heard, self.rate))
-            self.mind.miss(len(block) / self.rate, rms >= VOICE_RMS)
-            yield heard
+        with world.World(self.mind.tick) as clock:  # мир в своём потоке: микрофон его не ждёт (ZEP-146)
+            for block in self.mic:
+                muted = self.mute is not None and self.mute.on
+                if muted != self.mind.muted:
+                    self.mind.muted, self.mind.shown = muted, -1  # перерисовать «сейчас»
+                speaking = self.mind.speaker is not None and self.mind.speaker.speaking.is_set()
+                heard = np.zeros_like(block) if muted or speaking else block  # свой голос — не в Whisper
+                self.n += len(heard)
+                self.mind.listen(heard)
+                clock.at(self.n / self.rate)
+                rms = float(np.sqrt(np.mean((heard / 32768.0) ** 2)))
+                self.mind.view.level(rms, spectrum(heard, self.rate))
+                self.mind.miss(len(block) / self.rate, rms >= VOICE_RMS)
+                yield heard
 
 
 def talk(

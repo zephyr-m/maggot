@@ -93,8 +93,9 @@ class _Screen:
         pass
 
 
-def test_live_window_shows_and_learns(tmp_path):
+def test_live_window_shows_and_learns(tmp_path, monkeypatch):
     """Сессия с окном: кадры сцены идут, слова слышны, связь пишется; голова сохраняется и грузится."""
+    monkeypatch.setattr(live.world.World, "sync", True)  # микрофон теста быстрее жизни: каждый такт — кадр
     eps = schedule.make(1001, 3.0)
     view = _View()
     see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
