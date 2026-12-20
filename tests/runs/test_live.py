@@ -37,6 +37,9 @@ class _View:
     def said(self, text):
         self.log.setdefault("said", []).append(text)
 
+    def longing(self, level):
+        self.log.setdefault("longing", []).append(level)
+
     def now(self, caption, muted):
         self.log.setdefault("now", []).append((caption, muted))
 
@@ -180,3 +183,28 @@ def test_own_voice_not_heard_by_whisper():
     speaker.speaking.set()
     assert not next(it).any()
     assert np.allclose(mind.clip(0.0, record.BLOCK / record.RATE), 1000)
+
+
+def test_misses_mother_in_silence_and_calls_her(tmp_path):
+    """Тоска (ZEP-115): в тишине растёт и в окно; соскучился — зовёт своим голосом; голос мамы успокаивает."""
+    from heads.subconscious import Longing  # noqa: PLC0415
+
+    played = []
+    view = _View()
+    speaker = live.Speaker(tmp_path, 1001, view, play=lambda s, r: played.append(r), babble=2)
+    mind = live.Mind(None, [], None, view, speaker, longing=Longing(0.69))
+    for _ in range(20):
+        mind.miss(1.0, voice=False)
+    speaker.jobs.join()
+    assert view.log["longing"][-1] > 0.69 and played and "😢 зовёт маму" in view.log["said"]
+    before = mind.longing.level
+    mind.longing.held = True  # обнимает
+    mind.miss(5.0, voice=False)
+    assert mind.longing.level < before / 2
+
+
+def test_click_on_maggot_is_a_hug():
+    from runs.live.window import BABY, hugged  # noqa: PLC0415
+
+    item = lambda path: SimpleNamespace(type="entity", entity_path=path)  # noqa: E731
+    assert hugged([item("/" + BABY)]) and not hugged([item("/комната/предметы/мяч")]) and not hugged([])

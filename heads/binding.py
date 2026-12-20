@@ -168,12 +168,12 @@ class Words:
     def _say(self, ids):
         return self.E[ids].mean(0)
 
-    def learn(self, words, scene):
-        """Одна пара «фраза — сцена»; пустая фраза ничего не учит."""
+    def learn(self, words, scene, steps=WORD_STEPS):
+        """Одна пара «фраза — сцена»; пустая фраза ничего не учит. steps — шагов (тоска: меньше, ZEP-115)."""
         if not words:
             return self
         self.memory = [*self.memory[-(MEMORY - 1) :], (self._ids(words), np.asarray(scene, float))]
-        for _ in range(WORD_STEPS):
+        for _ in range(steps):
             self._step()
         return self
 

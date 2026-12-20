@@ -35,8 +35,9 @@ from pathlib import Path
 
 import numpy as np
 
-from heads.binding import TAU, Words
+from heads.binding import TAU, WORD_STEPS, Words
 from heads.consciousness import Voice, distance
+from heads.subconscious import Longing
 from runs.experiments.vision import grown
 from runs.live.window import HINT, Rerun, browser
 from worlds.postnatal import world
@@ -54,6 +55,7 @@ BABBLE = 150  # слов лепета перед первой сессией, к
 TRIES = 4  # проб подстройки на слух на слово (VOICE_TRIES)
 RECENT = 30.0  # с звука мамы, из которых берётся слово для повтора
 BANDS = 32  # полос спектра голоса
+VOICE_RMS = 0.02  # громкость блока, с которой «мама говорит» (тоска утихает, ZEP-115)
 
 
 def spectrum(block, rate=record.RATE, bands=BANDS, top=4000.0):
@@ -209,9 +211,21 @@ class Speaker:
         """Повторить слово word по его звуку audio (int16 или float, rate Гц)."""
         self.jobs.put((word, np.asarray(audio, float), rate))
 
+    def call(self):
+        """Зов мамы (ZEP-115): своё слово из лепета, без подстройки — хнычет, как умеет."""
+        self.jobs.put((None, None, None))
+
     def _work(self):
         while True:
             word, audio, rate = self.jobs.get()
+            if word is None:
+                poses = self.skill.poses[self.rng.integers(len(self.skill.poses))]
+                self.speaking.set()
+                self.play(tract.say(poses), tract.SR)
+                self.speaking.clear()
+                self.view.said("😢 зовёт маму")
+                self.jobs.task_done()
+                continue
             target = tract.ear(audio, rate)
             poses, heard, first = self.skill.repeat(target, tract.hear, tract.nudge, self.rng, TRIES)
             self.skill.babbled(poses, heard)  # свой повтор — тоже в карту: через сессии ближе
@@ -232,8 +246,9 @@ class Speaker:
 class Mind:
     """Что Опарыш делает во время разговора: смотрит эпизод, слышит слово, учит связь, повторяет."""
 
-    def __init__(self, source, episodes, head, view, speaker=None, rate=record.RATE):
+    def __init__(self, source, episodes, head, view, speaker=None, rate=record.RATE, longing=None):
         self.source, self.eps, self.head, self.view = source, episodes, head, view
+        self.longing = longing or Longing()  # тоска по маме (ZEP-115)
         self.shown, self.muted = -1, False
         self.speaker, self.rate, self.sound, self.start = speaker, rate, [], 0  # звук мамы за RECENT с
 
@@ -242,6 +257,12 @@ class Mind:
         self.sound.append(block)
         while len(self.sound) > 1 and sum(map(len, self.sound)) - len(self.sound[0]) >= RECENT * self.rate:
             self.start += len(self.sound.pop(0))
+
+    def miss(self, dt, voice):
+        """Такт тоски (ZEP-115): голос мамы и объятие успокаивают; сильно соскучился — зовёт."""
+        self.view.longing(self.longing.step(dt, voice, self.longing.held))
+        if self.longing.calls() and self.speaker is not None:
+            self.speaker.call()
 
     def clip(self, t0, t1):
         """Звук мамы между t0 и t1 с сессии (что ещё в памяти)."""
@@ -271,7 +292,7 @@ class Mind:
             return
         x = self.source.vec(ep)
         said = [concept(w) or w for w in tokenize(word.text)]
-        self.head.learn(said, x)
+        self.head.learn(said, x, self.longing.steps(WORD_STEPS))  # спокойный учит полным шагом
         p = probs(self.head, x)
         self.view.expects(p)
         for w in said:
@@ -297,7 +318,9 @@ class _Tap:
             self.n += len(heard)
             self.mind.listen(heard)
             self.mind.tick(self.n / self.rate)
-            self.mind.view.level(float(np.sqrt(np.mean((heard / 32768.0) ** 2))), spectrum(heard, self.rate))
+            rms = float(np.sqrt(np.mean((heard / 32768.0) ** 2)))
+            self.mind.view.level(rms, spectrum(heard, self.rate))
+            self.mind.miss(len(block) / self.rate, rms >= VOICE_RMS)
             yield heard
 
 
@@ -319,16 +342,18 @@ def talk(
     mute=None,
     source=None,
     speaker=None,
+    longing=None,
 ):
     """Живая сессия с окном; голова слов загружается и сохраняется рядом с сессиями.
 
     source — откуда сцена: Flat (2D-мир, по умолчанию здесь) или Room3D (3D-комната).
     speaker — повтор вслух (Speaker, ZEP-113); без него молчит.
+    longing — тоска по маме (heads.subconscious.Longing, ZEP-115); без неё — новая.
     """
     root = Path(session_dir).parent
     eps = schedule.make(seed, minutes)
     source = source or Flat(seed, see)
-    mind = Mind(source, eps, load_head(root, len(source.vec(eps[0])), seed), view, speaker)
+    mind = Mind(source, eps, load_head(root, len(source.vec(eps[0])), seed), view, speaker, longing=longing)
     heard = record.Listener(model, hear=mind.hear, speech=speech)
     path = live(session_dir, seed, minutes, _Tap(mic, mind, mute), screen, heard)
     root.mkdir(parents=True, exist_ok=True)
@@ -361,13 +386,25 @@ def main(argv=None):
     print(HINT, flush=True)
     view, mute = Rerun(room=not a.flat, web=not a.native), Mute()
     speaker = None if a.quiet else Speaker(Path(a.dir).parent, a.seed, view)
+    longing = Longing()
     source = source or Flat(a.seed, see)
 
     def run():
         screen = record.Screen() if a.native else _Blank()  # во вкладке сцена — в «Сейчас на сцене»
         mic = record.microphone()
         talk(
-            a.dir, a.seed, a.minutes, mic, screen, model, view, see, mute=mute, source=source, speaker=speaker
+            a.dir,
+            a.seed,
+            a.minutes,
+            mic,
+            screen,
+            model,
+            view,
+            see,
+            mute=mute,
+            source=source,
+            speaker=speaker,
+            longing=longing,
         )
         print(f"{a.dir}: живая сессия с окном сохранена, бюджета останется {left:.2f} ч", flush=True)
 
@@ -375,10 +412,13 @@ def main(argv=None):
         if source.point(name):
             view.heard(f"👉 мама показывает: {name}")
 
+    def hug(on):  # клик по самому Maggot — обнимает, пока он выделен (ZEP-115)
+        longing.held = on
+
     if a.native:
         run()
     else:
-        browser(view, run, point)
+        browser(view, run, point, hug)
     return 0
 
 

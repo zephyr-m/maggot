@@ -17,6 +17,7 @@ BIG = 4  # во сколько раз увеличить кадр 64×64, что
 FOVY = 60.0  # угол зрения глаза по вертикали, градусы (worlds/room3d: camera fovy)
 THINGS = "комната/предметы"  # предметы в 3D: комната/предметы/<имя>
 GAZE = "комната/мамин_взгляд"
+BABY = "комната/малыш"  # сам Maggot: выделен кликом — мама обнимает (ZEP-115)
 FLUSH = 0.2  # с между порциями потока во вкладку браузера
 NEAR = 0.25  # м: клик по полу рядом с предметом — тоже про него (точка предмета мала для мыши)
 
@@ -37,9 +38,14 @@ def picked(items, things=None):
     return None
 
 
-def browser(view, run, point):
+def hugged(items):
+    """Выделен ли сам Maggot (сущность BABY): пока выделен — мама обнимает (ZEP-115)."""
+    return any(i.type == "entity" and i.entity_path.strip("/") == BABY for i in items)
+
+
+def browser(view, run, point, hug):
     """Окно во вкладке браузера (gradio-rerun): кнопка «Начать» запускает run() в своём потоке
-    и льёт поток окна view; клик по предмету — point(имя)."""
+    и льёт поток окна view; клик по предмету — point(имя), выделен сам Maggot — hug(True)."""
     import gradio as gr  # noqa: PLC0415 — группа mother
     from gradio_rerun import Rerun as Viewer  # noqa: PLC0415
     from gradio_rerun.events import SelectionChange  # noqa: PLC0415
@@ -53,12 +59,15 @@ def browser(view, run, point):
         yield view.stream.read()
 
     def pick(evt: SelectionChange):
+        hug(hugged(evt.payload.items))
         name = picked(evt.payload.items, getattr(view, "things", None))
         if name is not None:
             point(name)
 
     with gr.Blocks(title="Maggot") as page:
-        gr.Markdown(f"### {HINT} Кликни по предмету — Maggot посмотрит туда, куда ты показываешь.")
+        gr.Markdown(
+            f"### {HINT} Кликни по предмету — Maggot посмотрит туда, куда ты показываешь. Кликни по самому Maggot — обнимешь его."
+        )
         go = gr.Button("Начать разговор", variant="primary")
         window = Viewer(streaming=True, height=900)
         go.click(start, outputs=[window])
@@ -92,6 +101,7 @@ class Rerun:
                     rrb.Vertical(
                         rrb.TextDocumentView(origin="ждёт", name="Какое слово он ждёт"),
                         rrb.TimeSeriesView(origin="связь", name="Связь слово ↔ предмет"),
+                        rrb.TimeSeriesView(origin="тяга", name="Тяга к маме (объятие — кликни по нему)"),
                     ),
                 ),
                 collapse_panels=True,
@@ -128,8 +138,12 @@ class Rerun:
             "комната/взгляд", rr.Arrows3D(origins=[origin], vectors=[point - origin], colors=[[255, 200, 0]])
         )
         self.things = things  # где предметы сейчас: клик рядом — про ближайший
+        rr.log(BABY, rr.Points3D([origin], labels=["Maggot"], radii=0.08, colors=[[120, 170, 255]]))
         for name, where in things.items():  # каждый предмет — своя сущность: клик даёт его имя
             rr.log(f"{THINGS}/{name}", rr.Points3D([where], labels=[name], radii=0.06))
+
+    def longing(self, level):
+        self.rr.log("тяга", self.rr.Scalars(level))
 
     def mother(self, where):
         """Мамин взгляд (ZEP-114): метка у предмета, на который она показала; None — убрать."""
