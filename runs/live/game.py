@@ -7,6 +7,8 @@ sync(). Двойной клик по предмету — мамин взгля�
 окно открывается заново, камера мамы остаётся, где была.
 """
 
+import contextlib
+
 import mujoco
 import mujoco.viewer
 import numpy as np
@@ -84,16 +86,23 @@ class Game:
         cam.lookat[:] = was.lookat
         old.close()
 
+    def lock(self):
+        """Замок окна: шагать мир и менять модель можно только под ним — окно рисует те же данные в
+        своём потоке (документация MuJoCo, passive viewer: viewer.lock()). Окна нет — замок пустой."""
+        handle = self.handle
+        return handle.lock() if handle is not None and handle.is_running() else contextlib.nullcontext()
+
     def sleep(self, on):
         """Спит (ZEP-134): свет в окне гаснет до DIM, проснулся — как было."""
         if self.room is None:
             return
         light = self.room.model.vis.headlight
-        if on:
-            self.light = light.diffuse.copy(), light.ambient.copy()
-            light.diffuse[:], light.ambient[:] = self.light[0] * DIM, self.light[1] * DIM
-        elif self.light is not None:
-            light.diffuse[:], light.ambient[:] = self.light
+        with self.lock():
+            if on:
+                self.light = light.diffuse.copy(), light.ambient.copy()
+                light.diffuse[:], light.ambient[:] = self.light[0] * DIM, self.light[1] * DIM
+            elif self.light is not None:
+                light.diffuse[:], light.ambient[:] = self.light
         if self.handle is not None and self.handle.is_running():
             self.handle.sync()
 
