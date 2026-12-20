@@ -117,3 +117,23 @@ def test_reach_without_forgetting_does_not_wind_up():
         wound.learn(hand, q)
         calm.learn(hand, q)
     assert np.trace(calm.P) <= 40.0 < np.trace(wound.P)
+
+
+def test_voice_recalls_parts_and_keeps_closer_tries():
+    """Повтор (ZEP-102): по каждой части — поза из лепета, где она звучала ближе; подстройка не хуже."""
+    from heads.consciousness import Voice, distance  # noqa: PLC0415
+
+    rng = np.random.default_rng(0)
+    hear = np.tanh  # «ухо»: части × полосы из поз
+    nudge = lambda p, r, s: p + r.normal(0, s, p.shape)  # noqa: E731
+    skill = Voice()
+    for _ in range(50):
+        p = rng.normal(size=(3, 4))
+        skill.babbled(p, hear(p))
+    target = hear(np.stack([skill.poses[7][0], skill.poses[3][1], skill.poses[9][2]]))
+    assert np.allclose(
+        skill.recall(target), np.stack([skill.poses[7][0], skill.poses[3][1], skill.poses[9][2]])
+    )
+    far = hear(rng.normal(size=(3, 4)) * 3)
+    _, heard, first = skill.repeat(far, hear, nudge, rng, 20)
+    assert distance(heard, far) <= first

@@ -17,3 +17,4 @@ trimesh>=5.2.5  # модели Objaverse .glb → .obj (scans, ZEP-103); упр�
 obj2mjcf>=0.0.25  # .obj → MJCF, столкновения CoACD (worlds/room3d/scans, ZEP-103)
 py360convert>=1.0.4  # панорама неба → куб скайбокса (worlds/room3d/meadow, ZEP-104)
 modal>=1.7.1  # прогон с видеокартой без очереди (tools/modal_run.py, ZEP-108)
+vocaltractlab-cython>=0.0.17  # голосовой тракт младенца, VocalTractLab (worlds/room3d/voice, ZEP-102)

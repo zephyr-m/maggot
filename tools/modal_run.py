@@ -32,7 +32,7 @@ EGL = '{"file_format_version": "1.0.0", "ICD": {"library_path": "libEGL_nvidia.s
 app = modal.App("maggot")
 image = (
     modal.Image.debian_slim(python_version="3.12")
-    .apt_install("git", "libegl1", "libegl-mesa0", "libgl1", "libglvnd0")
+    .apt_install("git", "libegl1", "libegl-mesa0", "libgl1", "libglvnd0", "espeak-ng")
     .pip_install_from_requirements(str(Path(__file__).resolve().parents[1] / "requirements.txt"))
     .pip_install("PyOpenGL")
     .run_commands(f"mkdir -p {ICD.parent} && echo '{EGL}' > {ICD}")

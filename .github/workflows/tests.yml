@@ -62,7 +62,7 @@ jobs:
         with:
           enable-cache: true
           cache-dependency-glob: requirements*.txt
-      - run: sudo apt-get install -y -q libegl1 libegl-mesa0  # рендер MuJoCo без экрана (worlds/room3d)
+      - run: sudo apt-get install -y -q libegl1 libegl-mesa0 espeak-ng  # рендер MuJoCo без экрана (worlds/room3d); голос мамы (voice)
       - run: uv pip install --system -r requirements.txt
       # настоящие предметы 3D-комнаты (ZEP-98, ZEP-103): кэш между прогонами, ключ — список и хеши
       - uses: actions/cache@v4
@@ -138,7 +138,7 @@ jobs:
           enable-cache: true
           cache-dependency-glob: requirements*.txt
       - run: uv pip install --system torch --index-url https://download.pytorch.org/whl/cpu
-      - run: sudo apt-get install -y -q libegl1 libegl-mesa0  # рендер MuJoCo без экрана (worlds/room3d)
+      - run: sudo apt-get install -y -q libegl1 libegl-mesa0 espeak-ng  # рендер MuJoCo без экрана (worlds/room3d); голос мамы (voice)
       - run: uv pip install --system -r requirements-heavy.txt
       # мозги сидов при рождении (runs/brains.py, ZEP-80): кэш между прогонами, ключ — код, из которого они растут
       - uses: actions/cache@v4
