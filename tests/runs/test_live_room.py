@@ -8,6 +8,13 @@ import pytest
 from runs import live
 from tests.runs.test_live import _Mic, _Screen, _speech, _View, _Whisper
 from worlds.postnatal.mother import schedule
+from worlds.room3d import body
+
+
+@pytest.fixture(autouse=True)
+def _toddler():
+    """Тело ToddlerBot скачано (кэш .cache/toddlerbot): тест не зависит от порядка воркеров xdist."""
+    body.fetch()
 
 
 class _RoomView(_View):
