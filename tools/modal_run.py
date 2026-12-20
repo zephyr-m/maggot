@@ -50,7 +50,7 @@ def run(ref, config):
     renderer = probe.stdout.strip() or probe.stderr.strip()[-300:]
     if GPU and (probe.returncode or "llvmpipe" in renderer.lower()):  # видеокарту просили — а её нет
         return {"code": "gpu", "renderer": renderer, "files": {}, "tail": ""}
-    for mod in ("worlds.room3d.body", "worlds.room3d.scans"):  # уже скачанное в томе не качается
+    for mod in ("worlds.room3d.body", "worlds.room3d.scans", "worlds.room3d.meadow"):  # уже скачанное в томе не качается
         subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)
     cache.commit()
     start = time.time()

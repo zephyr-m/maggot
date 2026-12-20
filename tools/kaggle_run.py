@@ -22,7 +22,7 @@ USER = "zephyrmuldash"  # владелец ноутбуков Kaggle (kaggle/ker
 ACCELERATOR = "NvidiaTeslaT4"  # видеокарту просим явно: флаг enable_gpu новый CLI не смотрит
 POLL = 60  # с между проверками статуса
 DONE = ("complete", "error", "cancel")
-DEPS = ("uv.lock", "worlds/room3d/body.py", "worlds/room3d/scans.py")  # что входит в готовое
+DEPS = ("uv.lock", "worlds/room3d/body.py", "worlds/room3d/scans.py", "worlds/room3d/meadow.py")  # что входит в готовое
 
 
 def slug(config):
