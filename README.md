@@ -49,7 +49,7 @@ python -m runs.run runs/birth.json        # ~30 мин на сид: веха 2.0
 python -m runs.run runs/heavy.json        # ~3 мин: веха 2.6 «тяжёлое бьёт сильнее» → results/heavy.json
 python -m runs.run runs/what.json         # ~4 мин: вехи 2.4 и 2.4′ «связка что» → results/what.json
 python -m runs.run runs/words.json        # веха 2.2 «первые слова» = H4 на сессиях мамы data/mother → results/words.json
-python -m runs.live data/mother/s001 --seed 1001  # говорить с Maggot и видеть в окне Rerun, что он видит и какое слово ждёт
+python -m runs.live data/mother/s001 --seed 1001  # говорить с Maggot в 3D-комнате: окно Rerun — оба глаза, луч взгляда, какое слово ждёт (--flat — 2D)
 python -m runs.run runs/agency.json       # ~20 с: веха 2.5 «это сделал я» (мобиль) → results/agency.json
 python -m runs.run runs/hands.json        # ~30 мин: 2.5 на руках в 3D (ToddlerBot, мобиль, лента) → results/hands.json
 python -m runs.run runs/vision.json       # ~1 мин: веха 2.3 «зрение дозревает» → results/vision.json

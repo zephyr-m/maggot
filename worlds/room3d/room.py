@@ -240,6 +240,13 @@ class Room:
         self.data.mocap_pos[0] = point
         self.mj.mj_forward(self.model, self.data)
 
+    def gaze(self):
+        """Взгляд: позы глаз [(центр, поворот 3×3)] и луч — середина глаз и точка, куда они сведены, м."""
+        ids = [self.mj.mj_name2id(self.model, self.mj.mjtObj.mjOBJ_CAMERA, c) for c in self._cams]
+        eyes = [(self.data.cam_xpos[i].copy(), self.data.cam_xmat[i].reshape(3, 3).copy()) for i in ids]
+        target = self.model.body_mocapid[self.mj.mj_name2id(self.model, self.mj.mjtObj.mjOBJ_BODY, "взгляд")]
+        return eyes, eyes[0][0] / 2 + eyes[1][0] / 2, self.data.mocap_pos[target].copy()
+
     def push(self, name, velocity):
         """Толкнуть понятие: задать скорость центра (м/с)."""
         _, v = self._joint(name)
