@@ -50,7 +50,11 @@ def run(ref, config):
     renderer = probe.stdout.strip() or probe.stderr.strip()[-300:]
     if GPU and (probe.returncode or "llvmpipe" in renderer.lower()):  # видеокарту просили — а её нет
         return {"code": "gpu", "renderer": renderer, "files": {}, "tail": ""}
-    for mod in ("worlds.room3d.body", "worlds.room3d.scans", "worlds.room3d.meadow"):  # уже скачанное в томе не качается
+    for mod in (
+        "worlds.room3d.body",
+        "worlds.room3d.scans",
+        "worlds.room3d.meadow",
+    ):  # уже скачанное в томе не качается
         subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)
     cache.commit()
     start = time.time()
@@ -85,10 +89,11 @@ def report(res, config, ref, out):
     if res["code"] == "gpu":
         note("error", f"Modal без видеокарты: глаза рисует {res['renderer']}; прогон не запускался")
         return 1
-    if res["code"] != "0":
-        note("warning", f"вехи не пройдены или сбой (код {res['code']}); хвост лога:\n{res['tail']}")
-    else:
-        note("notice", "вехи пройдены")
+    if res["code"] != "0":  # красная проверка — и сбой, и FAIL вехи: PR и агент узнают сразу (ZEP-121)
+        what = "сбой прогона" if "Traceback" in res["tail"] else "вехи не пройдены"
+        note("error", f"{what} (код {res['code']}); хвост лога:\n{res['tail']}")
+        return 1
+    note("notice", "вехи пройдены")
     return 0
 
 

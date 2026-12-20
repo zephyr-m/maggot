@@ -22,7 +22,12 @@ USER = "zephyrmuldash"  # владелец ноутбуков Kaggle (kaggle/ker
 ACCELERATOR = "NvidiaTeslaT4"  # видеокарту просим явно: флаг enable_gpu новый CLI не смотрит
 POLL = 60  # с между проверками статуса
 DONE = ("complete", "error", "cancel")
-DEPS = ("uv.lock", "worlds/room3d/body.py", "worlds/room3d/scans.py", "worlds/room3d/meadow.py")  # что входит в готовое
+DEPS = (
+    "uv.lock",
+    "worlds/room3d/body.py",
+    "worlds/room3d/scans.py",
+    "worlds/room3d/meadow.py",
+)  # что входит в готовое
 
 
 def slug(config):
@@ -160,10 +165,11 @@ def _report(kid, out, a):
     if code == "gpu":
         _note("error", f"Kaggle без видеокарты: глаза рисует {gl}; прогон не запускался")
         sys.exit(1)
-    if code != "0":
-        _note("warning", f"вехи не пройдены или сбой (код {code}); хвост лога Kaggle:\n{tail}")
-    else:
-        _note("notice", "вехи пройдены")
+    if code != "0":  # красная проверка — и сбой, и FAIL вехи: PR и агент узнают сразу (ZEP-121)
+        what = "сбой прогона" if "Traceback" in tail else "вехи не пройдены"
+        _note("error", f"{what} (код {code}); хвост лога Kaggle:\n{tail}")
+        sys.exit(1)
+    _note("notice", "вехи пройдены")
 
 
 if __name__ == "__main__":
