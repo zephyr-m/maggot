@@ -57,7 +57,11 @@ jobs:
             exit 1
           fi
           for c in $CONFIGS; do
-            modal run tools/modal_run.py --config "$c" --ref "$REF" --out "modal-out/$(basename "$c" .json)"
+            if ! modal run tools/modal_run.py --config "$c" --ref "$REF" --out "modal-out/$(basename "$c" .json)" 2>&1 | tee modal.log; then
+              # хвост лога — аннотацией: видна в проверке PR без доступа к логам Actions
+              echo "::error::modal run $c: $(grep -v '^::' modal.log | tail -c 3000 | sed ':a;N;$!ba;s/%/%25/g;s/\n/%0A/g')"
+              exit 1
+            fi
           done
       - uses: actions/upload-artifact@v4
         if: always()
