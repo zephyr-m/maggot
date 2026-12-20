@@ -83,3 +83,44 @@ def _verdict(events):
     fail = float(np.mean([q for _, _, q in events]))
     bad_rules = {r for r, failed, _ in events if failed}
     return {"fail": fail, "suspect": fail > SUSPECT, "whole": fail > SUSPECT and len(bad_rules) >= WHOLE}
+
+
+# ---------- Тяга к маме (ZEP-115, решение Zephyr 20.12: «Да, в подсознании») ----------
+# Система CARE/PANIC (Panksepp 1998; оттуда же SEEKING в parent/seeking.py): разлука с мамой —
+# медленно растущая тоска, её голос и объятие успокаивают. Сильно соскучился — зовёт её своим
+# голосом, как разлучённый малыш (separation call; решение Zephyr 20.12 «Зовёт тебя своим голосом»).
+# Спокойный учит слова полным шагом, тоскующий — хуже (гипотеза: тревога мешает учёбе, а надёжная
+# привязанность — опора, Bowlby). Медленное чувство живёт в подсознании, голов по-прежнему три.
+MISS_TAU = 120.0  # с без мамы, за которые тоска вырастает на 1 − 1/e
+VOICE_TAU = 20.0  # с её голоса, за которые тоска спадает в e раз
+HUG_TAU = 5.0  # с объятия, за которые тоска спадает в e раз
+CALL = 0.7  # тоска, с которой он зовёт маму
+CALL_EVERY = 15.0  # с между зовами
+
+
+class Longing:
+    """Тоска по маме в [0, 1]: step(dt, голос, объятие) раз в такт; calls() — пора ли звать."""
+
+    def __init__(self, level=0.0):
+        self.level, self.quiet = level, CALL_EVERY  # quiet: с с последнего зова
+        self.held = False  # мама обнимает сейчас (в живом режиме — Maggot выделен кликом)
+
+    def step(self, dt, voice, hug):
+        """Такт dt с: объятие и голос успокаивают (объятие сильнее), без них тоска растёт."""
+        if hug or voice:
+            self.level *= np.exp(-dt / (HUG_TAU if hug else VOICE_TAU))
+        else:
+            self.level += (1.0 - self.level) * (1.0 - np.exp(-dt / MISS_TAU))
+        self.quiet += dt
+        return self.level
+
+    def calls(self):
+        """Сильно соскучился и давно не звал — зовёт сейчас."""
+        if self.level < CALL or self.quiet < CALL_EVERY:
+            return False
+        self.quiet = 0.0
+        return True
+
+    def steps(self, full):
+        """Сколько шагов учёбы на слово: full у спокойного, 1 у тоскующего (линейно)."""
+        return max(1, round(full - (full - 1) * self.level))
