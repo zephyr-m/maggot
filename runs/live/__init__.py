@@ -48,7 +48,7 @@ from runs.live.life import SEEN_EVERY, Life, birth, seeing
 from runs.live.pulse import Pulse
 from runs.live.report import vitals
 from runs.live.speaker import Speaker, legacy
-from runs.live.window import HINT, Rerun, alarms, browser
+from runs.live.window import HINT, Mute, Rerun, alarms, browser
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
 from worlds.postnatal.mother.__main__ import live
 from worlds.postnatal.mother.words import WORDS, concept, tokenize
@@ -80,24 +80,6 @@ def spectrum(block, rate=record.RATE, bands=BANDS, top=4000.0):
     a = np.abs(np.fft.rfft(np.asarray(block, float) / 32768.0))
     edges = np.linspace(0, top, bands + 1)
     return np.array([a[(f >= lo) & (f < hi)].mean() for lo, hi in pairwise(edges)])
-
-
-class Mute:
-    """Выключатель микрофона (on — выключен): кнопка во вкладке (ZEP-131), а в --native — Enter в
-    терминале (keys). Выключенный микрофон пишет тишину (время идёт)."""
-
-    def __init__(self, keys=None):
-        self.on = False
-        if keys is not None:
-            threading.Thread(target=self._listen, args=(keys,), daemon=True).start()
-
-    def toggle(self):
-        self.on = not self.on
-        return self.on
-
-    def _listen(self, keys):
-        for _ in keys:
-            self.toggle()
 
 
 def probs(head, scene):
