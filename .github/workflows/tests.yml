@@ -81,6 +81,11 @@ jobs:
           path: .cache/meadow
           key: meadow-${{ hashFiles('worlds/room3d/meadow.py') }}
       - run: python -m worlds.room3d.meadow fetch
+      # мозги сидов при рождении (runs/brains.py): растут один раз на код, дальше тесты стартуют с рождения
+      - uses: actions/cache@v4
+        with:
+          path: runs/out/brains
+          key: brains-${{ hashFiles('parent/**/*.py', 'spine/**/*.py', 'worlds/**/*.py') }}
       # Параллельно по ядрам раннера (pytest-xdist). BLAS в один поток на воркер — иначе
       # воркеры душат друг друга. Проверки и пороги те же; тяжёлое (slow) — в job heavy.
       - run: python -m pytest -q -m "not slow" -n auto --durations=10
@@ -101,38 +106,15 @@ jobs:
       - uses: actions/checkout@v4
       - run: tools/saltic/smoke.sh
 
-  # Что изменил PR: heavy на PR нужен, только если тронуты числа вех (пороги, спинной мозг, родительская метакогниция, мир, УЗИ, results/).
-  changes:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    outputs:
-      numbers: ${{ steps.filter.outputs.numbers }}
-    steps:
-      - uses: dorny/paths-filter@v3
-        id: filter
-        with:
-          filters: |
-            numbers:
-              - milestones/thresholds.py
-              - spine/**
-              - parent/**
-              - heads/**
-              - worlds/**
-              - ultrasound/**
-              - results/**
-              - uv.lock  # другие версии пакетов могут сдвинуть числа вех (ZEP-112)
-
   # Тяжёлое: вехи на 3 отложенных сидах, SB3, стадия 1, v4, УЗИ, рождение 2.0 (~30 мин на сид).
   # Для мержа НЕ обязательно: мерж по быстрым lint + pytest. Запуск: каждую ночь, вручную
-  # (Actions → tests → Run workflow), на PR с изменением порогов/родительской метакогниции/мира/results/ или меткой heavy.
+  # (Actions → tests → Run workflow) или по метке heavy на PR. Сам на PR не идёт (Zephyr 20.12).
   # !cancelled(), а не always(): job с always() GitHub не отменяет, и heavy старого коммита
   # держал concurrency-группу — CI нового коммита PR ждал его ~15 мин (ZEP-60).
   heavy:
-    needs: [changes]
     if: >-
       !cancelled() && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.heavy)
-      || contains(github.event.pull_request.labels.*.name, 'heavy')
-      || needs.changes.outputs.numbers == 'true')
+      || contains(github.event.pull_request.labels.*.name, 'heavy'))
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
