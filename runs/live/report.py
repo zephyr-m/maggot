@@ -51,7 +51,7 @@ def vitals(life, voice=None):
     ]
     skill = parts.get("consciousness/voice")
     if skill is not None:
-        lines.append(f"**Повторял слов:** {len(skill.best)}")
+        lines.append(f"**Повторял слов:** {len(skill.best)}, похвалила за {len(skill.praised)}")
         lines += [
             f"- {w} — {d:.2f} до твоего" for w, d in sorted((voice or {}).items(), key=lambda kv: kv[1])[:8]
         ]

@@ -137,7 +137,8 @@ class Reach:
 
 # Повтор голоса (ZEP-102, веха 2.8, Г3 «а»): как в DIVA (Guenther), карта «поза → звук» из своего
 # лепета, повтор — по карте, потом подстройка на слух. Опора: лепет с 6 мес, подражание гласным с
-# 3–5 мес (Kuhl & Meltzoff 1996). Награды нет: судья — своё ухо, ближе к маме или нет.
+# 3–5 мес (Kuhl & Meltzoff 1996). Судья — своё ухо; награда — голос мамы сразу после повтора
+# (ZEP-127): лепет детей становится похож на речь от такого отклика (Goldstein, King & West 2003).
 VOICE_STEP = 0.1  # доля размаха параметра на одну пробу подстройки
 
 
@@ -147,6 +148,11 @@ class Voice:
     def __init__(self):
         self.poses, self.heard = [], []
         self.best = {}  # слово → позы последнего повтора (живой режим, ZEP-125): следующий начинается с них
+        self.praised = {}  # слово → позы повтора, на который мама откликнулась (ZEP-127)
+
+    def praise(self, word, poses):
+        """Мама откликнулась сразу после повтора word: эта попытка — опора следующих."""
+        self.praised[word] = np.array(poses)
 
     def babbled(self, poses, heard):
         """Лепет: сказал poses, услышал heard (части × полосы)."""
@@ -159,15 +165,18 @@ class Voice:
         near = [np.argmin(((heard[:, k] - target[k]) ** 2).sum(1)) for k in range(len(target))]
         return np.array([poses[i, k] for k, i in enumerate(near)])
 
-    def repeat(self, target, hear, nudge, rng, tries, start=None):
+    def repeat(self, target, hear, nudge, rng, tries, start=None, praised=None):
         """Повтор: по памяти, потом tries проб рядом; оставляет пробу, если на слух она ближе к маме.
 
         hear(poses) → что услышал; nudge(poses, rng, step) → позы рядом; start — прошлый повтор этого
         слова: если на слух он ближе, чем память лепета, подстройка продолжается с него (обратная связь
-        от раза к разу, как в DIVA). Возвращает (позы, услышанное, расстояние первой попытки)."""
+        от раза к разу, как в DIVA). praised — повтор, на который мама откликнулась: с него, даже если
+        на слух он дальше (ZEP-127). Возвращает (позы, услышанное, расстояние первой попытки)."""
         poses = self.recall(target)
         heard = hear(poses)
-        if start is not None:
+        if praised is not None:
+            poses, heard = praised, hear(praised)
+        elif start is not None:
             again = hear(start)
             if distance(again, target) < distance(heard, target):
                 poses, heard = start, again
