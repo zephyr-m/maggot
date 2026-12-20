@@ -53,12 +53,15 @@ def run(ref, config):
     cache.commit()
     start = time.time()
     cmd = [sys.executable, "-m", "runs.run", config, "--out", str(out)]
-    done = subprocess.run(cmd, cwd=src, capture_output=True, text=True, check=False)
-    print(done.stdout, done.stderr, flush=True)
+    lines = []
+    with subprocess.Popen(cmd, cwd=src, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True) as done:
+        for line in done.stdout:  # сразу в лог (Actions и modal.com), и копия — для итога
+            print(line, end="", flush=True)
+            lines.append(line)
     new = [f for f in (src / "results").glob("*") if f.stat().st_mtime > start]
     pairs = [(f, src) for f in new] + [(f, out) for f in out.rglob("*") if f.is_file()]
     files = {str(f.relative_to(base)): f.read_bytes() for f, base in pairs if f.suffix not in SKIP}
-    tail = "\n".join((done.stdout + done.stderr).strip().splitlines()[-15:])
+    tail = "".join(lines[-15:]).strip()
     return {"code": str(done.returncode), "renderer": renderer, "files": files, "tail": tail}
 
 
