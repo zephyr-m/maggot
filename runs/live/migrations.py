@@ -19,4 +19,20 @@ def rename(tree, old, new):
     return tree
 
 
-STEPS = []  # шаги по порядку; номер шага — место в списке с 1
+def _drop(tree, names):
+    """Убрать части names из дерева жизни: при следующем запуске они вырастут заново (рождение их нет)."""
+    fields = dict(tree["$d"])
+    parts = fields.get("parts")
+    if not isinstance(parts, dict) or "$d" not in parts:
+        return tree
+    parts["$d"] = [kv for kv in parts["$d"] if kv[0] not in names]
+    return tree
+
+
+def vision_in_room(tree, arrays):
+    """Шаг 1 (ZEP-125, 20.12): зрение училось на 2D-мире и в 3D-комнате видело почти одно и то же,
+    связка слов на нём «взорвалась» (nan). Зрение и слова учатся заново: зрение — на дне в 3D-комнате."""
+    return _drop(tree, {"consciousness/vision", "consciousness/words"}), arrays
+
+
+STEPS = [vision_in_room]  # шаги по порядку; номер шага — место в списке с 1

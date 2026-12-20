@@ -34,7 +34,7 @@ git clone https://github.com/zephyr-m/maggot && cd maggot
 uv run --group mother python -m runs.live data/mother/s001 --seed 1001 --minutes 20
 ```
 
-Первый запуск один раз рождает мозг и качает модели комнаты (несколько минут). Каждая новая сессия — новая папка: `s002`, `s003`…
+Чему он научился: `uv run python -m runs.live.report data/mother`. Первый запуск один раз рождает мозг и качает модели комнаты (несколько минут). Каждая новая сессия — новая папка: `s002`, `s003`…
 
 ## Карта
 
