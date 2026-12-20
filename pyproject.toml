@@ -5,6 +5,8 @@
 [project]
 name = "maggot"
 version = "0.0.0"
+license = "Apache-2.0"  # код; сторонние модели и ассеты — в NOTICE
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.12"  # CI, Kaggle и Modal
 dependencies = [
     "numpy",
