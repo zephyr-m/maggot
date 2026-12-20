@@ -14,5 +14,5 @@ def test_lock_matches_pyproject():
 
 def test_one_place_for_dependencies():
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert set(project["dependency-groups"]) == {"heavy", "lint", "mother", "remote"}
+    assert set(project["dependency-groups"]) == {"gpu", "heavy", "lint", "mother", "remote"}
     assert not list(ROOT.glob("requirements*.txt"))  # список пакетов — только pyproject.toml
