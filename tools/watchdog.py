@@ -98,7 +98,7 @@ def stale_runs(runs, heads):
         if r["event"] == "pull_request"
         and r["status"] in ACTIVE
         and r["head_sha"] not in heads
-        and r.get("name") != "kaggle"
+        and r.get("name") not in ("kaggle", "modal")
     ]
 
 

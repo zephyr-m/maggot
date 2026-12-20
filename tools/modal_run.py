@@ -1,0 +1,95 @@
+"""Прогон с видеокартой без очереди — Modal (ZEP-108): modal run tools/modal_run.py --config C --ref R.
+
+Готовое: Modal (modal.com) — контейнер с GPU стартует за секунды, оплата посекундно. Образ
+(пакеты requirements.txt, EGL) Modal собирает один раз и кэширует, пока requirements.txt не
+сменится; модели 3D-комнаты (ToddlerBot, сканы) лежат в томе maggot-cache. Функция клонирует
+репозиторий на ревизии REF, проверяет, что глаза рисует видеокарта, гоняет runs.run по CONFIG и
+возвращает вывод (журнал, results/) в OUT. Итог — аннотациями GitHub (видны в проверке PR).
+Ключ — MODAL_TOKEN_ID + MODAL_TOKEN_SECRET (секреты репозитория; workflow .github/workflows/modal.yml).
+"""
+
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import modal
+
+REPO = "https://github.com/zephyr-m/maggot.git"
+GPU = "T4"
+CACHE = "/cache"  # том maggot-cache: модели 3D-комнаты между прогонами
+SKIP = (".ckpt", ".db")  # тяжёлое не возвращаем: в проверке PR нужны сводки и журнал
+PROBE = (  # кто рисует глаза: видеокарта (NVIDIA) или процессор (llvmpipe)
+    "import mujoco; from OpenGL import GL; c = mujoco.GLContext(64, 64); c.make_current();"
+    "print(GL.glGetString(GL.GL_RENDERER).decode())"
+)
+ICD = Path("/usr/share/glvnd/egl_vendor.d/10_nvidia.json")  # EGL через NVIDIA, рецепт Colab MuJoCo
+EGL = '{"file_format_version": "1.0.0", "ICD": {"library_path": "libEGL_nvidia.so.0"}}'
+
+app = modal.App("maggot")
+image = (
+    modal.Image.debian_slim(python_version="3.12")
+    .apt_install("git", "libegl1", "libgl1", "libglvnd0")
+    .pip_install_from_requirements(str(Path(__file__).resolve().parents[1] / "requirements.txt"))
+    .pip_install("PyOpenGL")
+    .run_commands(f"mkdir -p {ICD.parent} && echo '{EGL}' > {ICD}")
+    .env({"MUJOCO_GL": "egl", "PYOPENGL_PLATFORM": "egl", "NVIDIA_DRIVER_CAPABILITIES": "all"})
+)
+cache = modal.Volume.from_name("maggot-cache", create_if_missing=True)
+
+
+@app.function(image=image, gpu=GPU, cpu=8.0, memory=16384, timeout=6 * 3600, volumes={CACHE: cache})
+def run(ref, config):
+    """Прогон на GPU: {путь: байты} вывода, код возврата, рендерер и хвост лога."""
+    src, out = Path("/root/maggot"), Path("/root/out")
+    subprocess.run(["git", "clone", "-q", "--depth", "50", "--branch", ref, REPO, str(src)], check=True)
+    (src / ".cache").symlink_to(CACHE)
+    probe = subprocess.run([sys.executable, "-c", PROBE], capture_output=True, text=True, check=False)
+    renderer = probe.stdout.strip() or probe.stderr.strip()[-300:]
+    if probe.returncode or "llvmpipe" in renderer.lower():  # без видеокарты не тратим время
+        return {"code": "gpu", "renderer": renderer, "files": {}, "tail": ""}
+    for mod in ("worlds.room3d.body", "worlds.room3d.scans"):  # уже скачанное в томе не качается
+        subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)
+    cache.commit()
+    start = time.time()
+    cmd = [sys.executable, "-m", "runs.run", config, "--out", str(out)]
+    done = subprocess.run(cmd, cwd=src, capture_output=True, text=True, check=False)
+    print(done.stdout, done.stderr, flush=True)
+    new = [f for f in (src / "results").glob("*") if f.stat().st_mtime > start]
+    pairs = [(f, src) for f in new] + [(f, out) for f in out.rglob("*") if f.is_file()]
+    files = {str(f.relative_to(base)): f.read_bytes() for f, base in pairs if f.suffix not in SKIP}
+    tail = "\n".join((done.stdout + done.stderr).strip().splitlines()[-15:])
+    return {"code": str(done.returncode), "renderer": renderer, "files": files, "tail": tail}
+
+
+def note(kind, text):
+    """Аннотация GitHub (видна в проверке PR без логов); переводы строк — %0A."""
+    print(f"::{kind}::" + text.replace("%", "%25").replace("\n", "%0A"), flush=True)
+
+
+def report(res, config, ref, out):
+    """Вывод — в out, итог — аннотациями: кто рисовал, сводки results/, вердикт; код выхода."""
+    for name, data in res["files"].items():
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        (out / name).write_bytes(data)
+    names = ", ".join(res["files"]) or "нет"
+    note("notice", f"Modal {config} на {ref}: глаза рисует {res['renderer']}; файлы: {names}")
+    for name, data in res["files"].items():
+        if name.startswith("results/"):
+            note("notice", f"{name}: {data.decode()[:1500]}")
+    if res["code"] == "gpu":
+        note("error", f"Modal без видеокарты: глаза рисует {res['renderer']}; прогон не запускался")
+        return 1
+    if res["code"] != "0":
+        note("warning", f"вехи не пройдены или сбой (код {res['code']}); хвост лога:\n{res['tail']}")
+    else:
+        note("notice", "вехи пройдены")
+    return 0
+
+
+@app.local_entrypoint()
+def main(config: str = "runs/hands.json", ref: str = "main", out: str = "modal-out"):
+    path = Path(out)
+    path.mkdir(parents=True, exist_ok=True)
+    if report(run.remote(ref, config), config, ref, path):
+        sys.exit(1)
