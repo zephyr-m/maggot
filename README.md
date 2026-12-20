@@ -53,6 +53,7 @@ python -m runs.live data/mother/s001 --seed 1001  # говорить с Maggot �
 python -m runs.run runs/agency.json       # ~20 с: веха 2.5 «это сделал я» (мобиль) → results/agency.json
 python -m runs.run runs/hands.json        # ~30 мин: 2.5 на руках в 3D (ToddlerBot, мобиль, лента) → results/hands.json
 python -m runs.run runs/reach.json        # ~2 мин: 2.7 тянуться и брать (лепет к цели, хватательный рефлекс) → results/reach.json
+python -m runs.run runs/reach_prime.json  # ~2 мин: 2.7′ то же без забывания в модели руки → results/reach_prime.json
 python -m runs.run runs/vision.json       # ~1 мин: веха 2.3 «зрение дозревает» → results/vision.json
 python -m runs.run runs/binding.json      # ~3 мин на сид: вехи 2.1 «связка граней» и 2.1′ без подсказки → results/binding.json
 python -m runs.run runs/nights.json       # ~10 мин на сид: ночи после рождения → results/nights.json

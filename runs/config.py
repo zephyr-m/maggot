@@ -70,6 +70,7 @@ EXPERIMENTS = (
     "words",
     "hands",
     "reach",
+    "reach_prime",
 )  # исполняет runs/run.py
 
 

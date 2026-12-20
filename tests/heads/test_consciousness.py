@@ -102,3 +102,18 @@ def test_reach_learns_where_its_hand_goes():
             reach.learn(hand(q), q)
         miss.append(np.linalg.norm(hand(reach.aim(goal, np.random.default_rng(1), 20)) - goal))
     assert miss[-1] < 0.25 * miss[0]
+
+
+def test_reach_without_forgetting_does_not_wind_up():
+    """2.7′ (ZEP-111): без забывания ковариация RLS не растёт даже при тихом лепете (нет windup)."""
+    from heads.consciousness import REACH_FORGET_PRIME, Reach  # noqa: PLC0415
+
+    rng = np.random.default_rng(0)
+    goal = np.array([0.15, 0.2, 0.17])
+    wound, calm = Reach(4), Reach(4, forget=REACH_FORGET_PRIME)
+    for _ in range(240):  # 8 дней по 30 взмахов, рука почти на месте
+        hand = goal + rng.normal(0, 1e-3, 3)
+        q = rng.normal(0, 1e-3, 4)
+        wound.learn(hand, q)
+        calm.learn(hand, q)
+    assert np.trace(calm.P) <= 40.0 < np.trace(wound.P)

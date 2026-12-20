@@ -14,6 +14,7 @@ from milestones import thresholds as T
 from milestones.seeds import Criterion, check_single
 
 NAME = "2.7 reach"
+NAME_PRIME = "2.7′ reach"  # без забывания в обратной модели (ZEP-111), те же пороги
 EDGE = 2  # дней в начале и в конце, по которым считаем рост
 CRITERIA = [
     Criterion("grasp_gain", ">=", T.REACH_GRASP_GAIN_MIN, T.WORST_SEED_TOL_FRAC),
@@ -26,7 +27,7 @@ def gain(share):
     return float(np.mean(share[-EDGE:]) - np.mean(share[:EDGE]))
 
 
-def check(tied, yoked):
+def check(tied, yoked, name=NAME):
     """tied, yoked: доля захватов по дням у привязанного и у спаренного."""
     m = {"grasp_gain": gain(tied), "yoked_margin": gain(tied) - gain(yoked)}
-    return check_single(NAME, m, CRITERIA, {"grasp_share": {"tied": list(tied), "yoked": list(yoked)}})
+    return check_single(name, m, CRITERIA, {"grasp_share": {"tied": list(tied), "yoked": list(yoked)}})
