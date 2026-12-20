@@ -124,7 +124,7 @@ def run(life, see, **room):
                 scenes = pool(life.seed, see, **room)
             out[name] = plain(probe())
         except Exception as e:  # один зонд упал, остальные идут; сбой — в тревогу
-            log.error("УЗИ живого, веха %s: %s", name, e)
+            log.exception("УЗИ живого, веха %s: %s", name, e)  # с трассировкой: где упало (ZEP-145)
             out[name] = {"error": f"{type(e).__name__}: {e}"}
     out["seconds"] = round(time.monotonic() - t0, 1)
     return dict(sorted(out.items()))

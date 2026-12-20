@@ -78,3 +78,14 @@ def test_checkup_after_night_only_for_real_day(tmp_path):
     assert (
         "день 2" in text and "40.00 % (случайно — 25 %)" in text and "2.8 голос: ближе лепета — нет" in text
     )
+
+
+def test_probe_failure_logs_traceback(tmp_path, monkeypatch, caplog):
+    """Given зонд падает, When УЗИ живого, Then в журнале тревоги — трассировка, где упало (ZEP-145)."""
+    _fast(monkeypatch)
+    life = with_heads(tmp_path)
+    life.parts["parent"] = _Memoryless()
+    monkeypatch.setattr(checkup.permanence, "permanence", lambda *a, **k: {}["нет"])
+    with caplog.at_level(logging.ERROR, logger="maggot"):
+        checkup.run(life, _see, **FAST)
+    assert any(r.exc_info for r in caplog.records) and "Traceback" in caplog.text
