@@ -157,6 +157,7 @@ class Words:
         self.rng = np.random.default_rng(seed)
         self.W = self.rng.normal(0, 1 / np.sqrt(scene_dim), (scene_dim, WORD_DIM))
         self.vocab, self.E, self.memory = {}, np.zeros((0, WORD_DIM)), []
+        self.proto = {}  # слово (номер) → [сумма сцен, сколько раз]: прототип сцены слова (ZEP-139)
 
     def _ids(self, words):
         for w in words:
@@ -172,7 +173,11 @@ class Words:
         """Одна пара «фраза — сцена»; пустая фраза ничего не учит. steps — шагов (тоска: меньше, ZEP-115)."""
         if not words:
             return self
-        self.memory = [*self.memory[-(MEMORY - 1) :], (self._ids(words), np.asarray(scene, float))]
+        ids, scene = self._ids(words), np.asarray(scene, float)
+        self.memory = [*self.memory[-(MEMORY - 1) :], (ids, scene)]
+        for i in ids:
+            total, n = self.proto.get(i, (0.0, 0))
+            self.proto[i] = (total + scene, n + 1)
         for _ in range(steps):
             self._step()
         return self

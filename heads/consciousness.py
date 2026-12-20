@@ -140,6 +140,7 @@ class Reach:
 # 3–5 мес (Kuhl & Meltzoff 1996). Судья — своё ухо; награда — голос мамы сразу после повтора
 # (ZEP-127): лепет детей становится похож на речь от такого отклика (Goldstein, King & West 2003).
 VOICE_STEP = 0.1  # доля размаха параметра на одну пробу подстройки
+VOICE_KEEP = 2000  # проб в карте «поза → звук»: дальше — резервуарная выборка (ZEP-139)
 
 
 class Voice:
@@ -149,15 +150,21 @@ class Voice:
         self.poses, self.heard = [], []
         self.best = {}  # слово → позы последнего повтора (живой режим, ZEP-125): следующий начинается с них
         self.praised = {}  # слово → позы повтора, на который мама откликнулась (ZEP-127)
+        self.seen, self.rng = 0, np.random.default_rng(0)  # карта не пухнет: резервуар (ZEP-139)
 
     def praise(self, word, poses):
         """Мама откликнулась сразу после повтора word: эта попытка — опора следующих."""
         self.praised[word] = np.array(poses)
 
     def babbled(self, poses, heard):
-        """Лепет: сказал poses, услышал heard (части × полосы)."""
-        self.poses.append(poses)
-        self.heard.append(heard)
+        """Лепет: сказал poses, услышал heard (части × полосы). Карта полна (VOICE_KEEP) — проба
+        заменяет случайную старую (Vitter 1985, алгоритм R): вся жизнь представлена поровну."""
+        self.seen += 1
+        if len(self.poses) < VOICE_KEEP:
+            self.poses.append(poses)
+            self.heard.append(heard)
+        elif (j := self.rng.integers(self.seen)) < VOICE_KEEP:
+            self.poses[j], self.heard[j] = poses, heard
 
     def recall(self, target):
         """Первая попытка: для каждой части (слога) слова — поза из лепета, которая звучала ближе всего

@@ -22,8 +22,8 @@ NAP_REPLAY = 4  # шагов проигрывания слов во сне дн�
 
 
 def months(life):
-    """Сколько ему месяцев после рождения: прожитые дни (сессии) жизни."""
-    return len(life.days) / DAY_MONTH
+    """Сколько ему месяцев после рождения: прожитые дни жизни (сессии от 5 мин, Life.age)."""
+    return life.age / DAY_MONTH
 
 
 def load(now, heard):

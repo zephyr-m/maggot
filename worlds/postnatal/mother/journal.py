@@ -59,6 +59,13 @@ def journal(root):
     return {"budget_h": BUDGET_H, "sessions": rows, "total": total}
 
 
+def save(root):
+    """Журнал всех сессий — в root/journal.json (после каждой живой сессии сам, ZEP-139). Путь."""
+    out = Path(root) / "journal.json"
+    out.write_text(json.dumps(journal(root), ensure_ascii=False, indent=1))
+    return out
+
+
 def recorded_h(root):
     """Часы опыта всех записанных сессий, даже ещё не расшифрованных."""
     return sum(json.loads(p.read_text())["duration_s"] for p in Path(root).glob("*/session.json")) / 3600

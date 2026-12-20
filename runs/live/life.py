@@ -47,6 +47,7 @@ NIGHT_STEPS = 12  # шагов ночного проигрывания пар д
 SEEN_EVERY = 1.0  # с: кадр дня глаз — в образ дня подсознания (сны), не чаще (память)
 LIFE = "life"  # папка жизни рядом с сессиями: data/mother/life/
 FILE = "life.npz"
+MIN_DAY = 5.0  # мин: короче сессия днём жизни не считается — пробный запуск его не старит (Г3, Zephyr 20.12)
 KEEP = 5  # прошлых копий: последние сохранения (каждое слово) и, отдельно, последние дни
 DAYS = "days"  # копии по дням (ротация «дед — отец — сын»): life/days/day-<n>.npz
 DAY = "day.f32"  # кадры дня для снов — не в файле жизни, а дописываются сюда (диск Б1, ZEP-138)
@@ -215,13 +216,15 @@ def fit(old, fresh, where="мозг", said=None):
             setattr(old, k, fit(was, v, f"{where}.{k}", said))
             if isinstance(was, np.ndarray) and was.ndim and was.shape[0] != getattr(old, k).shape[0]:
                 inputs[was.shape[0]] = getattr(old, k).shape[0]
-    for k, v in vars(old).items():  # память о прожитом (списки входов) — тоже к новым входам, нули
-        if isinstance(v, list | tuple) and inputs:
+    for k, v in vars(old).items():  # память о прожитом (списки, словари входов) — к новым входам, нули
+        if isinstance(v, list | tuple | dict) and inputs:
             setattr(old, k, _pad(v, inputs))
     return old
 
 
 def _pad(x, inputs):
+    if isinstance(x, dict):
+        return {k: _pad(v, inputs) for k, v in x.items()}
     if isinstance(x, list | tuple):
         return type(x)(_pad(v, inputs) for v in x)
     if isinstance(x, np.ndarray) and x.ndim and x.shape[-1] in inputs:
@@ -252,6 +255,7 @@ class Life:
         self.lock = threading.RLock()  # части меняют потоки сессии и голоса; запись — целиком (не в файл)
         self.session, self.clock, self.saved = None, 0.0, None  # сессия, что идёт сейчас, и её время, с
         self.flushed = 0  # сколько кадров дня для снов уже дописано в DAY
+        self.readonly = False  # 2D-сессия (--flat): жизнь только читается, в файл не пишется (Г5, ZEP-139)
 
     @classmethod
     def open(cls, root, seed):
@@ -277,6 +281,11 @@ class Life:
     def born(self):
         return bool(self.parts)
 
+    @property
+    def age(self):
+        """Прожитые дни: сессии от MIN_DAY минут (Г3 питча целостности)."""
+        return sum(d["minutes"] >= MIN_DAY for d in self.days)
+
     def grow(self, name, make, fresh=None):
         """Часть мозга name: прожитая, а если её ещё нет — вырастить make() (учится с нуля только она).
         fresh() — дешёвый свежий образец из нового кода: прожитая часть переносится к его форме (fit)."""
@@ -299,9 +308,7 @@ class Life:
         dreamer = self.parts.get("subconscious/dreamer")
         frames = len(dreamer.day) if dreamer is not None else 0
         if frames > 1:
-            dreamer.night()
-        if dreamer is not None:
-            dreamer.day = []  # кадры дня — в образе, сами не хранятся
+            dreamer.grow()  # образ всей жизни дообучается (ZEP-139); кадры дня — в нём, сами не хранятся
         words = self.parts.get("consciousness/words")
         if words is not None:
             words.replay(steps)
@@ -328,6 +335,8 @@ class Life:
         """Сохранить; прошлые KEEP копий сдвигаются (life.1 — самая свежая). Мозг с nan или
         несохраняемый — запись отказывает (тревога), на диске остаётся прошлая целая жизнь. Отдаёт,
         записано ли."""
+        if self.readonly:
+            return False
         with self.lock:
             try:
                 self._save()

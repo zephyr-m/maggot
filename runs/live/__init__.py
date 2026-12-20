@@ -41,13 +41,13 @@ import numpy as np
 from heads.binding import TAU, WORD_STEPS, Words
 from heads.subconscious import Longing, Sleep
 from runs.live import doze
+from runs.live.flat import Flat
 from runs.live.game import Game
 from runs.live.life import SEEN_EVERY, Life, birth, seeing
 from runs.live.pulse import Pulse
 from runs.live.report import vitals
 from runs.live.speaker import Speaker, legacy
 from runs.live.window import HINT, Rerun, alarms, browser
-from worlds.postnatal import world
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
 from worlds.postnatal.mother.__main__ import live
 from worlds.postnatal.mother.words import WORDS, concept, tokenize
@@ -96,30 +96,6 @@ def probs(head, scene):
     s = np.array([head.match(w, [scene])[0] for w in WORDS]) / TAU
     e = np.exp(s - s.max())
     return e / e.sum()
-
-
-class Flat:
-    """Источник сцены — 2D-мир (ZEP-92): кадры эпизода целиком, признак — среднее зрения по ним."""
-
-    def __init__(self, seed, see):
-        self.seed, self.see, self.cache = seed, see, {}
-
-    def _scene(self, ep):
-        if ep.i not in self.cache:
-            frames = world.scene(ep, seed=self.seed * 100 + ep.i).sharp  # глаза сознания 64×64 (ZEP-96)
-            self.cache = {ep.i: (frames, self.see(frames).mean(0))}  # держим только текущий эпизод
-        return self.cache[ep.i]
-
-    def vec(self, ep):
-        return self._scene(ep)[1]
-
-    def show(self, ep, t, view):
-        frames = self._scene(ep)[0]
-        view.scene(frames[min(len(frames) - 1, int((t - ep.t0) * world.FPS))])
-
-    def point(self, name):
-        """В 2D-кадре смотреть некуда, кроме сцены: мамин взгляд не меняет ничего."""
-        return False
 
 
 KICK = {"катится": (0.4, 0.0, 0.0), "едет": (0.4, 0.0, 0.0), "прыгает": (0.0, 0.0, 1.5)}  # м/с
@@ -397,7 +373,16 @@ def talk(
     finally:  # как бы сессия ни кончилась — день в журнал, ночь (ZEP-120), запись (ZEP-125)
         longing.held = False  # объятие кончилось с сессией
         life.close_day()
+        _journal(Path(session_dir).parent)
     return path
+
+
+def _journal(root):
+    """Журнал речи и бюджет — сами после сессии, из тех же session.json (один журнал, ZEP-139)."""
+    try:
+        journal.save(root)
+    except (OSError, ValueError, KeyError) as e:
+        logging.getLogger("maggot").warning("журнал сессий не обновлён: %s", e)
 
 
 def main(argv=None):
@@ -418,6 +403,7 @@ def main(argv=None):
     left = journal.check_budget(Path(a.dir).parent, a.minutes)
     model = transcribe.load_model(a.model)
     life = Life.open(Path(a.dir).parent, a.seed)
+    life.readonly = a.flat  # 2D-мир — прежний стенд, не его дом: жизнь только читается (Г5, ZEP-139)
     if life.born:
         print(f"продолжаю жизнь: день {len(life.days) + 1}", flush=True)
     else:
