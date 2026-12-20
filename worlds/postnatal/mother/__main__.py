@@ -72,10 +72,8 @@ def main(argv=None):
             f"{align.save(a.dir, tokens)}: {len(tokens)} токенов, {len(align.scene_pairs(tokens))} пар «слово — сцена»"
         )
     else:
-        j = journal.journal(a.root)
-        out = Path(a.root) / "journal.json"
-        out.write_text(json.dumps(j, ensure_ascii=False, indent=1))
-        tot = j["total"]
+        out = journal.save(a.root)
+        tot = json.loads(out.read_text())["total"]
         print(
             f"{out}: опыт {tot['experience_h']:.2f} ч, речь {tot['speech_h']:.2f} ч, "
             f"{tot['n_words']} слов, бюджета осталось {tot['budget_left_h']:.2f} ч"

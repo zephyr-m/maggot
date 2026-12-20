@@ -185,6 +185,7 @@ class Sleep:
 # образе (сон перемешивает пережитое в новое, Stickgold 2005; Wamsley 2014), развёрнутая обратно в
 # пиксели двумя глазами. Размыто, как сон: образ помнит главное, не всё.
 DREAM_AXES = 32  # осей образа дня
+LIFE_POINTS = 2048  # точек образа на всю жизнь (резервуар), живой режим (ZEP-139)
 
 
 class Dreamer:
@@ -192,6 +193,7 @@ class Dreamer:
 
     def __init__(self, axes=DREAM_AXES):
         self.axes, self.day, self.shape, self.pca, self.Z = axes, [], None, None, None
+        self.seen, self.rng = 0, np.random.default_rng(0)  # точки образа всей жизни (grow)
 
     def see(self, eyes):
         """Стереокадр дня: (2, 64, 64, 3) uint8."""
@@ -206,6 +208,32 @@ class Dreamer:
         self.pca = PCA(min(self.axes, len(X) - 1), random_state=0).fit(X)
         self.Z = self.pca.transform(X)
         return self
+
+    def grow(self):
+        """Ночь живой жизни (ZEP-139, Г4 питча целостности): образ не заменяется днём, а дообучается
+        (IncrementalPCA.partial_fit, sklearn); точки образа — резервуарная выборка всей жизни (Vitter 1985,
+        алгоритм R), так во сне мешаются старое и новое (Stickgold 2005). Прежний образ (PCA одного дня)
+        входит в новый своими кадрами. День короче осей образа — копится до следующей ночи. Отдаёт,
+        выучил ли."""
+        from sklearn.decomposition import IncrementalPCA  # noqa: PLC0415 — нужна только ночью
+
+        X = np.array(self.day)
+        if not isinstance(self.pca, IncrementalPCA):  # первая ночь жизни или образ прежнего вида
+            old = self.pca.inverse_transform(self.Z) if self.pca is not None else X[:0]
+            X = np.vstack([old, X]) if len(X) else old
+            self.pca, self.Z, self.seen = IncrementalPCA(self.axes), None, 0
+        if len(X) < self.axes:
+            return False
+        self.pca.partial_fit(X)
+        Z = list(self.Z) if self.Z is not None else []
+        for z in self.pca.transform(X):
+            self.seen += 1
+            if len(Z) < LIFE_POINTS:
+                Z.append(z)
+            elif (j := self.rng.integers(self.seen)) < LIFE_POINTS:
+                Z[j] = z
+        self.Z, self.day = np.array(Z), []
+        return True
 
     def dream(self, n, rng, shuffle=False):
         """n снов: смесь двух кадров дня в образе. shuffle — контроль: каждая ось образа взята

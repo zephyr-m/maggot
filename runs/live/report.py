@@ -28,6 +28,10 @@ def known(head):
     if head is None:
         return {}
     names = {i: w for w, i in head.vocab.items()}
+    if getattr(head, "proto", None):  # прототип сцены каждого слова за всю жизнь (ZEP-139)
+        protos = {names[i]: total / n for i, (total, n) in head.proto.items() if names[i] in WORDS}
+        seen = {w: float(_probs(head, x)[WORDS.index(w)]) for w, x in protos.items()}
+        return dict(sorted(seen.items(), key=lambda kv: -kv[1]))
     seen = {}
     for ids, scene in head.memory:
         p = _probs(head, scene)
@@ -70,7 +74,8 @@ def vitals(life, voice=None, now=None):
     words = known(parts.get("consciousness/words"))
     longing = parts.get("subconscious/longing")
     lines = [
-        f"**День жизни:** {len(life.days) + (1 if life.session else 0)}",
+        "**2D — без записи** (жизнь только читается)" if life.readonly else "",
+        f"**День жизни:** {life.age + (1 if life.session else 0)}",
         f"**Записано:** {life.saved or 'ещё нет'}",
         f"**Тяга к маме:** {longing.level:.2f}" if longing is not None else "",
         _sleep(parts.get("subconscious/sleep")),
