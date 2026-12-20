@@ -96,3 +96,7 @@ mlflow ui --backend-store-uri sqlite:///runs/out/mlflow.db  # все прого�
 - 🚫 Никаких готовых видео-датасетов (IntPhys, Physion и подобные): родительская метакогниция растёт только на своём мире ([спека §11](spec/architecture_trunk_and_branches.md#11-правило-данных-никаких-готовых-видео-18122026)).
 - Модуль доводится до целого в одной задаче: код, тесты, строка в карте §18, паспорт, спека, Linear.
 - Крупный этап стартует только после одобренного Zephyr питча Shape Up ([docs/pitches/](docs/pitches/TEMPLATE.md)); мелкие задачи — Job Story в Linear.
+
+## Лицензия
+
+Код — [Apache License 2.0](LICENSE). Сторонние модели (ToddlerBot — CC BY-NC-SA 4.0, сканы GSO и Objaverse — CC BY, Poly Haven — CC0) и зависимости под GPL-3.0 (VocalTractLab, espeak-ng) в репозиторий не входят и остаются под своими лицензиями: [NOTICE](NOTICE).
