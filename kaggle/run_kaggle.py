@@ -83,7 +83,11 @@ if not ready:
     export = ["uv", "export", "--frozen", "--no-emit-project", "-o", str(req)]
     subprocess.run([sys.executable, "-m", *export], cwd=src, check=True)
     subprocess.run([sys.executable, "-m", "pip", "install", "-q", "-r", str(req)], check=True)
-for mod in ("worlds.room3d.body", "worlds.room3d.scans", "worlds.room3d.meadow"):  # модели 3D-комнаты (готовые — не качаются)
+for mod in (
+    "worlds.room3d.body",
+    "worlds.room3d.scans",
+    "worlds.room3d.meadow",
+):  # модели 3D-комнаты (готовые — не качаются)
     if (src / (mod.replace(".", "/") + ".py")).exists():
         subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, check=True)
 inputs = Path("/kaggle/input")
