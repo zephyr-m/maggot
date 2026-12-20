@@ -397,6 +397,8 @@ def main(argv=None):
     )
     ap.add_argument("--no-game", action="store_true", help="без окна MuJoCo (3D-комната как игра, ZEP-126)")
     a = ap.parse_args(argv)
+    a.dir = str(journal.fresh(a.dir))  # прошлую сессию не затираем (ZEP-131)
+    print(f"сессия: {a.dir}", flush=True)
     left = journal.check_budget(Path(a.dir).parent, a.minutes)
     model = transcribe.load_model(a.model)
     life = Life.open(Path(a.dir).parent, a.seed)

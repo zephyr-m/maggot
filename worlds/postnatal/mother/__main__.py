@@ -21,9 +21,12 @@ def live(session_dir, seed, minutes, mic, screen, heard):
     """Живая сессия: запись + слова сразу (heard — record.Listener); в конце words.json и
     grounded.json, как после record → transcribe → align."""
     eps = schedule.make(seed, minutes)
-    record.record(session_dir, seed, eps, mic, screen, listener=heard)
-    transcribe.save(session_dir, heard.words)
-    return align.save(session_dir, align.align(heard.words, eps))
+    try:
+        record.record(session_dir, seed, eps, mic, screen, listener=heard)
+    finally:  # и при раннем выходе: слова и привязка того, что успели сказать (ZEP-131)
+        transcribe.save(session_dir, heard.words)
+        path = align.save(session_dir, align.align(heard.words, eps))
+    return path
 
 
 def main(argv=None):
@@ -44,6 +47,8 @@ def main(argv=None):
     sub.add_parser("align").add_argument("dir")
     sub.add_parser("journal").add_argument("root")
     a = ap.parse_args(argv)
+    if a.step in ("record", "live"):
+        a.dir = str(journal.fresh(a.dir))  # прошлую сессию не затираем (ZEP-131)
 
     if a.step == "record":
         left = journal.check_budget(Path(a.dir).parent, a.minutes)
