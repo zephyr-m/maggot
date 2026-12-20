@@ -12,7 +12,11 @@ import numpy as np
 
 from worlds.postnatal.mother.words import WORDS
 
-HINT = "Говори про предмет на экране, как с малышом. Enter в терминале — выключить или включить микрофон."
+HINT = "Говори про предмет на экране, как с малышом."
+MIC = {
+    False: "🎙️ Микрофон слушает — нажми, чтобы выключить",
+    True: "🔇 Микрофон выключен — нажми, чтобы включить",
+}  # надпись кнопки по mute.on (ZEP-131)
 BIG = 4  # во сколько раз увеличить кадр 64×64, чтобы его было видно
 FOVY = 60.0  # угол зрения глаза по вертикали, градусы (worlds/room3d: camera fovy)
 THINGS = "комната/предметы"  # предметы в 3D: комната/предметы/<имя>
@@ -44,9 +48,16 @@ def hugged(items):
     return any(i.type == "entity" and i.entity_path.strip("/") == BABY for i in items)
 
 
-def browser(view, run, point, hug):
+def mic_switch(mute):
+    """Нажата кнопка микрофона (ZEP-131): переключить mute; вернуть надпись нового состояния."""
+    muted = mute.toggle()
+    return MIC[muted]
+
+
+def browser(view, run, point, hug, mute):
     """Окно во вкладке браузера (gradio-rerun): кнопка «Начать» запускает run() в своём потоке
-    и льёт поток окна view; клик по предмету — point(имя), выделен сам Maggot — hug(True)."""
+    и льёт поток окна view; кнопка микрофона — mute (ZEP-131); клик по предмету — point(имя),
+    выделен сам Maggot — hug(True)."""
     import gradio as gr  # noqa: PLC0415 — группа mother
     from gradio_rerun import Rerun as Viewer  # noqa: PLC0415
     from gradio_rerun.events import SelectionChange  # noqa: PLC0415
@@ -59,6 +70,10 @@ def browser(view, run, point, hug):
             yield view.stream.read()
         yield view.stream.read()
 
+    def switch():
+        label = mic_switch(mute)
+        return gr.Button(value=label)
+
     def pick(evt: SelectionChange):
         hug(hugged(evt.payload.items))
         name = picked(evt.payload.items, getattr(view, "things", None))
@@ -69,9 +84,12 @@ def browser(view, run, point, hug):
         gr.Markdown(
             f"### {HINT} Кликни по предмету — Maggot посмотрит туда, куда ты показываешь. Кликни по самому Maggot — обнимешь его."
         )
-        go = gr.Button("Начать разговор", variant="primary")
+        with gr.Row():
+            go = gr.Button("Начать разговор", variant="primary")
+            mic = gr.Button(MIC[mute.on])
         window = Viewer(streaming=True, height=900)
         go.click(start, outputs=[window])
+        mic.click(switch, outputs=[mic])
         window.selection_change(pick)
     page.launch(inbrowser=True)
 

@@ -69,15 +69,21 @@ def spectrum(block, rate=record.RATE, bands=BANDS, top=4000.0):
 
 
 class Mute:
-    """Выключатель микрофона: Enter в терминале. Выключенный микрофон пишет тишину (время идёт)."""
+    """Выключатель микрофона (on — выключен): кнопка во вкладке (ZEP-131), а в --native — Enter в
+    терминале (keys). Выключенный микрофон пишет тишину (время идёт)."""
 
-    def __init__(self, keys=sys.stdin):
+    def __init__(self, keys=None):
         self.on = False
-        threading.Thread(target=self._listen, args=(keys,), daemon=True).start()
+        if keys is not None:
+            threading.Thread(target=self._listen, args=(keys,), daemon=True).start()
+
+    def toggle(self):
+        self.on = not self.on
+        return self.on
 
     def _listen(self, keys):
         for _ in keys:
-            self.on = not self.on
+            self.toggle()
 
 
 def probs(head, scene):
@@ -375,7 +381,11 @@ def main(argv=None):
         pulse = Pulse(life.parts["parent"])  # удивление, любопытство, скука на панели
         source = Room3D(a.seed, see, dreamer=life.parts["subconscious/dreamer"], pulse=pulse)
     print(HINT, flush=True)
-    view, mute = Rerun(room=not a.flat, web=not a.native), Mute()
+    keys = None
+    if a.native:
+        print("Enter в терминале — выключить или включить микрофон.", flush=True)
+        keys = sys.stdin
+    view, mute = Rerun(room=not a.flat, web=not a.native), Mute(keys)
     speaker = None if a.quiet else Speaker(life, a.seed, view)
     longing = life.parts["subconscious/longing"]
     source = source or Flat(a.seed, see)
@@ -413,7 +423,7 @@ def main(argv=None):
         if a.native:
             run()
         else:
-            browser(view, run, point, hug)
+            browser(view, run, point, hug, mute)
     finally:  # Ctrl+C или закрыли окно посреди сессии: прожитое не теряется (ZEP-125)
         life.close_day()
     return 0

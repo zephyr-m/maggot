@@ -227,3 +227,16 @@ def test_click_on_maggot_is_a_hug():
 
     item = lambda path: SimpleNamespace(type="entity", entity_path=path)  # noqa: E731
     assert hugged([item("/" + BABY)]) and not hugged([item("/комната/предметы/мяч")]) and not hugged([])
+
+
+def test_mic_button_toggles_and_shows_state(monkeypatch):
+    """Кнопка микрофона во вкладке (ZEP-131): нажал — выключен, нажал ещё — слушает; терминал не читается."""
+    from runs.live.window import MIC, mic_switch  # noqa: PLC0415
+
+    threads = []
+    monkeypatch.setattr(live.threading, "Thread", lambda **kw: threads.append(kw))
+    mute = live.Mute()
+    assert not threads  # без --native Enter не слушаем: кнопка — единственный выключатель
+    assert not mute.on
+    assert mic_switch(mute) == MIC[True] and mute.on
+    assert mic_switch(mute) == MIC[False] and not mute.on
