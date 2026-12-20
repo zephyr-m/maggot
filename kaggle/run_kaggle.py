@@ -62,6 +62,7 @@ if ready:
     site = "/kaggle/temp/site"
     sys.path.insert(0, site)
     os.environ["PYTHONPATH"] = site + os.pathsep + os.environ.get("PYTHONPATH", "")
+    os.environ["PATH"] = f"{site}/bin:{os.environ['PATH']}"  # команды пакетов (obj2mjcf)
     print("deps ready:", ready, flush=True)
 # Сначала — только MuJoCo и проверка видеокарты: промах стоит минуту, а не полчаса установки.
 if not ready:

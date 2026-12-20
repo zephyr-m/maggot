@@ -25,7 +25,7 @@ if not src.is_dir():
 req = src / "requirements.txt"
 pip = [sys.executable, "-m", "pip", "install", "-q", "--target", str(site)]
 subprocess.run([*pip, "-r", str(req), "PyOpenGL"], check=True)  # PyOpenGL — проверка видеокарты
-env = os.environ | {"PYTHONPATH": str(site)}
+env = os.environ | {"PYTHONPATH": str(site), "PATH": f"{site}/bin:{os.environ['PATH']}"}  # obj2mjcf
 for mod in ("worlds.room3d.body", "worlds.room3d.scans"):
     subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, env=env, check=True)
 with tarfile.open(OUT / "site.tar", "w") as tar:  # один файл: у вывода Kaggle предел числа файлов
