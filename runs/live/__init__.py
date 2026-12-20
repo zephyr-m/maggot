@@ -173,6 +173,7 @@ class Room3D:
             if d > MOVED:
                 self.caught = name
 
+    @world.eyes
     def vec(self, ep):
         """Признак эпизода для связки слов: среднее увиденного в нём (не начат — начать)."""
         if ep.i not in self.seen:
@@ -180,6 +181,7 @@ class Room3D:
         total, n = self.seen[ep.i]
         return total / n
 
+    @world.eyes
     def show(self, ep, t, view):
         """Догнать мир до времени t сессии и показать глаза, их позы, луч взгляда и предметы."""
         if ep.i != self.ep:
@@ -256,9 +258,7 @@ class Mind:
             return
         self.view.at(t)
         self.source.show(ep, t, self.view)
-        if (
-            self.life is not None and self.life.get("subconscious/sleep") is not None
-        ):  # давление сна (ZEP-134)
+        if self.life is not None and self.life.get("subconscious/sleep") is not None:  # сон (ZEP-134)
             now = self.source.now() if hasattr(self.source, "now") else None
             doze.tire(
                 self.life,

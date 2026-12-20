@@ -66,3 +66,30 @@ def test_tap_feeds_world_in_its_thread():
     blocks = [np.zeros(live.record.BLOCK, np.int16)] * 5
     list(live._Tap(blocks, mind))
     assert got[-1][0] == 0.5 and {name for _, name in got} == {"world"}
+
+
+def test_eyes_render_in_one_thread_whoever_asks():
+    """Given 3D-комната (контекст GL — одного потока), When признак просит главный поток, а кадр — поток
+    мира и поток Whisper, Then всё рисуется в потоке «eyes», без ошибки GL."""
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    from worlds.postnatal.mother import schedule  # noqa: PLC0415
+
+    see = lambda fr: np.asarray(fr, float).reshape(len(fr), -1)[:, ::128]  # noqa: E731
+    source = live.Room3D(1001, see, real=False, body=False, glade=False)
+    ep = schedule.make(1001, 0.3)[0]
+    view = SimpleNamespace(room=lambda *a: None, mother=lambda *a: None)
+    assert len(source.vec(ep)) == 32
+    errors = []
+
+    def other(t):
+        try:
+            source.show(ep, t, view)
+        except Exception as e:
+            errors.append(e)
+
+    for name, t in (("world", ep.t0 + 0.2), ("whisper", ep.t0 + 0.4)):
+        th = threading.Thread(target=other, args=(t,), name=name)
+        th.start()
+        th.join()
+    assert errors == [] and source.room.frame > 0

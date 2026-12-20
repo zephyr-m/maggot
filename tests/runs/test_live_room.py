@@ -23,7 +23,8 @@ class _RoomView(_View):
         self.log.setdefault("mother", []).append(where)
 
 
-def test_live_in_room_shows_both_eyes_and_gaze_on_thing(tmp_path):
+def test_live_in_room_shows_both_eyes_and_gaze_on_thing(tmp_path, monkeypatch):
+    monkeypatch.setattr(live.world.World, "sync", True)  # микрофон теста быстрее жизни: каждый такт — кадр
     body.fetch()  # тело ToddlerBot (кэш): тест не зависит от порядка воркеров xdist
     eps = schedule.make(1001, 0.3)
     view = _RoomView()

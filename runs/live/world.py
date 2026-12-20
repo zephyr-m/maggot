@@ -8,11 +8,29 @@
 только лишние кадры глаз: не успел — увидит последний. Пропуски считаются и пишутся в тревогу.
 """
 
+import functools
 import logging
 import threading
+from concurrent.futures import ThreadPoolExecutor
 
 log = logging.getLogger("maggot")
+EYES = ThreadPoolExecutor(
+    1, thread_name_prefix="eyes"
+)  # контекст GL (EGL) живёт в одном потоке: глаза — в нём
 WARN_SHARE = 0.5  # доля пропущенных тактов, с которой мир «не успевает» (тревога один раз)
+
+
+def eyes(fn):
+    """Всё, что рисует глаза 3D-комнаты, — в одном потоке «eyes» (контекст GL нельзя делить между потоками):
+    вызов из другого потока ждёт его там. Из самого потока — сразу."""
+
+    @functools.wraps(fn)
+    def run(*a, **k):
+        if threading.current_thread().name.startswith("eyes"):
+            return fn(*a, **k)
+        return EYES.submit(fn, *a, **k).result()
+
+    return run
 
 
 class World:
@@ -27,8 +45,14 @@ class World:
         self.thread = threading.Thread(target=self._run, name="world", daemon=True)
         self.thread.start()
 
+    sync = False  # True — такт тут же, в потоке микрофона (тесты пути данных, где микрофон быстрее жизни)
+
     def at(self, t):
         """Время сессии t, с: мир догонит его, когда освободится. Микрофон не ждёт."""
+        if self.sync:
+            self.calls, self.ticks = self.calls + 1, self.ticks + 1
+            self.tick(t)
+            return
         with self.cond:
             self.t, self.calls = t, self.calls + 1
             self.cond.notify()
