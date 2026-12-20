@@ -95,14 +95,16 @@ def test_live_window_shows_and_learns(tmp_path):
     view = _View()
     see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
     path = live.talk(tmp_path / "s001", 1001, 3.0, _Mic(eps), _Screen(), _Whisper(eps), view, see, _speech)
-    assert path.exists() and (tmp_path / live.HEAD).exists()
+    assert path.exists() and (tmp_path / "life" / "life.npz").exists()
     assert view.log["scene"] > 100 and view.log["expects"] >= len(eps)
     assert len(view.log["heard"]) >= len(eps) - 2 and all(" — про " in h for h in view.log["heard"])
     words = [w for w, _ in view.log["bond"]]
     assert set(words) <= {e.concepts[0] for e in eps} and len(words) >= len(eps) - 2
     assert all(0 < v < 1 for _, v in view.log["bond"])  # вероятность верного слова среди 22
     assert transcribe.load(tmp_path / "s001")[0].text.startswith("смотри")
-    head = live.load_head(tmp_path, 256, 0)
+    life = live.Life.open(tmp_path, 1001)
+    head = life.parts["consciousness/words"]
+    assert [d["session"] for d in life.days] == ["s001"]
     assert head.vocab and "смотри" in head.vocab
 
 
@@ -119,7 +121,6 @@ def test_live_takes_small_whisper(tmp_path, monkeypatch):
         raise _AskedError
 
     monkeypatch.setattr(transcribe, "load_model", load_model)
-    monkeypatch.setattr(live, "grown", lambda seed: SimpleNamespace(see=None))
     with pytest.raises(_AskedError):
         live.main([str(tmp_path / "s001"), "--seed", "1001"])
     assert asked == ["small"]
@@ -159,15 +160,26 @@ def test_live_repeats_heard_word_aloud(tmp_path, monkeypatch):
     played = []
     eps = schedule.make(1001, 1.0)
     view = _View()
-    speaker = live.Speaker(tmp_path, 1001, view, play=lambda s, r: played.append((len(s), r)), babble=4)
+    life = live.Life.open(tmp_path, 1001)
+    speaker = live.Speaker(life, 1001, view, play=lambda s, r: played.append((len(s), r)), babble=4)
     see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
     live.talk(
-        tmp_path / "s001", 1001, 1.0, _Mic(eps), _Screen(), _Whisper(eps), view, see, _speech, speaker=speaker
+        tmp_path / "s001",
+        1001,
+        1.0,
+        _Mic(eps),
+        _Screen(),
+        _Whisper(eps),
+        view,
+        see,
+        _speech,
+        speaker=speaker,
+        life=life,
     )
     named = [w for w, _ in view.log["bond"]]
     assert named and len(played) == len(named) and all(r == tract.SR for _, r in played)
     assert len(view.log["said"]) == len(named) and all("криво-косо" in t for t in view.log["said"])
-    again = live.Speaker(tmp_path, 1001, view, play=lambda s, r: None, babble=0)
+    again = live.Speaker(live.Life.open(tmp_path, 1001), 1001, view, play=lambda s, r: None, babble=0)
     assert len(again.skill.poses) == 4 + len(named)  # свои повторы — в карту «поза → звук»
 
 
@@ -191,7 +203,9 @@ def test_misses_mother_in_silence_and_calls_her(tmp_path):
 
     played = []
     view = _View()
-    speaker = live.Speaker(tmp_path, 1001, view, play=lambda s, r: played.append(r), babble=2)
+    speaker = live.Speaker(
+        live.Life.open(tmp_path, 1001), 1001, view, play=lambda s, r: played.append(r), babble=2
+    )
     mind = live.Mind(None, [], None, view, speaker, longing=Longing(0.69))
     for _ in range(20):
         mind.miss(1.0, voice=False)

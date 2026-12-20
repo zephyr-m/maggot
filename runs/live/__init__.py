@@ -15,11 +15,12 @@
 с лучом взгляда (rr.Pinhole, rr.Arrows3D). Зрение сознания (2.3) смотрит кадр серым 64×64 — среднее двух
 глаз; признак эпизода для связки слов — среднее увиденного с начала эпизода (гипотеза: в 2D — среднее
 всех кадров эпизода). --flat — прежний 2D-мир.
-Голова слов живёт между сессиями: data/mother/words_head.pkl (data/ не в git).
+Одна жизнь (ZEP-118, runs/live/life.py): весь мозг — data/mother/life/ (data/ не в git); первый запуск
+рождает его, каждая сессия продолжает. Прежние words_head.pkl и voice_memory.pkl переезжают в жизнь.
 Отвечает голосом (ZEP-113): узнал одно из 22 слов — повторяет его своим трактом, как в вехе 2.8
 (навык сознания heads.consciousness.Voice, тракт worlds.room3d.voice), в колонки; цель — сам звук
 слова мамы из микрофона. Пока он говорит, микрофон молчит (себя он слышит своим ухом, а не Whisper).
-Карта «поза → звук» живёт между сессиями: data/mother/voice_memory.pkl; повторы её пополняют.
+Карта «поза → звук» живёт в жизни; повторы её пополняют.
 Окно — во вкладке браузера (ZEP-114, runs/live/window.py; --native — своё окно Rerun): мама кликает
 предмет в 3D — «мамин взгляд», совместное внимание (Tomasello): глаза Maggot переводятся на него,
 и признак эпизода для её слова считается с этого мига.
@@ -38,7 +39,7 @@ import numpy as np
 from heads.binding import TAU, WORD_STEPS, Words
 from heads.consciousness import Voice, distance
 from heads.subconscious import Longing
-from runs.experiments.vision import grown
+from runs.live.life import Life, birth
 from runs.live.window import HINT, Rerun, browser
 from worlds.postnatal import world
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
@@ -49,8 +50,8 @@ from worlds.room3d import meadow, scans
 from worlds.room3d import room as room3d
 from worlds.room3d import voice as tract
 
-HEAD = "words_head.pkl"  # голова слов рядом с сессиями
-VOICE_MEMORY = "voice_memory.pkl"  # карта «поза → звук» рядом с сессиями (ZEP-113)
+HEAD = "words_head.pkl"  # голова слов до одной жизни: переезжает в неё (ZEP-118)
+VOICE_MEMORY = "voice_memory.pkl"  # карта «поза → звук» до одной жизни (ZEP-113): переезжает в неё
 BABBLE = 150  # слов лепета перед первой сессией, как в вехе 2.8 (VOICE_BABBLE)
 TRIES = 4  # проб подстройки на слух на слово (VOICE_TRIES)
 RECENT = 30.0  # с звука мамы, из которых берётся слово для повтора
@@ -193,19 +194,22 @@ class Speaker:
 
     Трактом говорит в своём потоке: синтез ~1 с на пробу, а микрофон ждать не может."""
 
-    def __init__(self, root, seed, view, play=_play, babble=BABBLE):
-        self.path, self.view, self.play = Path(root) / VOICE_MEMORY, view, play
-        self.rng = np.random.default_rng(seed * 100 + 81)
+    def __init__(self, life, seed, view, play=_play, babble=BABBLE):
+        self.view, self.play = view, play
+        self.rng = np.random.default_rng([seed * 100 + 81, len(life.days)])  # своя случайность у каждого дня
         self.speaking, self.jobs = threading.Event(), queue.Queue()
-        if self.path.exists():
-            self.skill = pickle.loads(self.path.read_bytes())
-        else:
-            print(f"лепет: {babble} слов своим трактом (один раз, ~{babble // 60 + 1} мин)…", flush=True)
-            self.skill = Voice()
-            for _ in range(babble):
-                poses = tract.babble(self.rng)
-                self.skill.babbled(poses, tract.hear(poses))
+        self.skill = life.grow(
+            "consciousness/voice", lambda: _legacy(life, VOICE_MEMORY) or self._babble(babble)
+        )
         threading.Thread(target=self._work, daemon=True).start()
+
+    def _babble(self, babble):
+        print(f"лепет: {babble} слов своим трактом (один раз, ~{babble // 60 + 1} мин)…", flush=True)
+        skill = Voice()
+        for _ in range(babble):
+            poses = tract.babble(self.rng)
+            skill.babbled(poses, tract.hear(poses))
+        return skill
 
     def say(self, word, audio, rate):
         """Повторить слово word по его звуку audio (int16 или float, rate Гц)."""
@@ -237,10 +241,8 @@ class Speaker:
             self.jobs.task_done()
 
     def close(self):
-        """Договорить очередь и сохранить карту."""
+        """Договорить очередь (карта — в жизни, её сохраняет talk)."""
         self.jobs.join()
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        self.path.write_bytes(pickle.dumps(self.skill))
 
 
 class Mind:
@@ -324,9 +326,10 @@ class _Tap:
             yield heard
 
 
-def load_head(root, dim, seed):
-    path = Path(root) / HEAD
-    return pickle.loads(path.read_bytes()) if path.exists() else Words(dim, seed)
+def _legacy(life, name):
+    """Часть мозга, сохранённая до одной жизни (pickle рядом с сессиями), или None."""
+    path = life.dir.parent / name
+    return pickle.loads(path.read_bytes()) if path.exists() else None
 
 
 def talk(
@@ -343,23 +346,29 @@ def talk(
     source=None,
     speaker=None,
     longing=None,
+    life=None,
 ):
-    """Живая сессия с окном; голова слов загружается и сохраняется рядом с сессиями.
+    """Живая сессия с окном — день жизни: мозг берётся из жизни и сохраняется в неё (ZEP-118).
 
     source — откуда сцена: Flat (2D-мир, по умолчанию здесь) или Room3D (3D-комната).
     speaker — повтор вслух (Speaker, ZEP-113); без него молчит.
-    longing — тоска по маме (heads.subconscious.Longing, ZEP-115); без неё — новая.
+    longing — тоска по маме (heads.subconscious.Longing, ZEP-115); без неё — из жизни.
+    life — жизнь (runs.live.life.Life); без неё — открыть рядом с сессиями.
     """
-    root = Path(session_dir).parent
+    life = life or Life.open(Path(session_dir).parent, seed)
     eps = schedule.make(seed, minutes)
     source = source or Flat(seed, see)
-    mind = Mind(source, eps, load_head(root, len(source.vec(eps[0])), seed), view, speaker, longing=longing)
+    dim = len(source.vec(eps[0]))
+    head = life.grow("consciousness/words", lambda: _legacy(life, HEAD) or Words(dim, seed))
+    longing = longing or life.grow("subconscious/longing", Longing)
+    mind = Mind(source, eps, head, view, speaker, longing=longing)
     heard = record.Listener(model, hear=mind.hear, speech=speech)
     path = live(session_dir, seed, minutes, _Tap(mic, mind, mute), screen, heard)
-    root.mkdir(parents=True, exist_ok=True)
-    (root / HEAD).write_bytes(pickle.dumps(mind.head))
     if speaker is not None:
         speaker.close()
+    longing.held = False  # объятие кончилось с сессией
+    life.lived(Path(session_dir).name, minutes)
+    life.save()
     return path
 
 
@@ -376,8 +385,14 @@ def main(argv=None):
     )
     a = ap.parse_args(argv)
     left = journal.check_budget(Path(a.dir).parent, a.minutes)
-    see = grown(a.seed).see
     model = transcribe.load_model(a.model)
+    life = Life.open(Path(a.dir).parent, a.seed)
+    if life.born:
+        print(f"продолжаю жизнь: день {len(life.days) + 1}", flush=True)
+    else:
+        print("рождается (один раз за жизнь): утроба, головы, зрение…", flush=True)
+    birth(life, a.seed)  # у родившегося — только новые части
+    see = life.parts["consciousness/vision"].see
     source = None
     if not a.flat:
         print("модели комнаты (один раз качаются)…", flush=True)
@@ -385,8 +400,8 @@ def main(argv=None):
         source = Room3D(a.seed, see)
     print(HINT, flush=True)
     view, mute = Rerun(room=not a.flat, web=not a.native), Mute()
-    speaker = None if a.quiet else Speaker(Path(a.dir).parent, a.seed, view)
-    longing = Longing()
+    speaker = None if a.quiet else Speaker(life, a.seed, view)
+    longing = life.parts["subconscious/longing"]
     source = source or Flat(a.seed, see)
 
     def run():
@@ -405,6 +420,7 @@ def main(argv=None):
             source=source,
             speaker=speaker,
             longing=longing,
+            life=life,
         )
         print(f"{a.dir}: живая сессия с окном сохранена, бюджета останется {left:.2f} ч", flush=True)
 
