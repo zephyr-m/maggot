@@ -24,7 +24,8 @@
 Карта «поза → звук» живёт в жизни; повторы её пополняют.
 Окно — во вкладке браузера (ZEP-114, runs/live/window.py; --native — своё окно Rerun): мама кликает
 предмет в 3D — «мамин взгляд», совместное внимание (Tomasello): глаза Maggot переводятся на него,
-и признак эпизода для её слова считается с этого мига.
+и признак эпизода для её слова считается с этого мига. Рядом — окно MuJoCo (ZEP-126, runs/live/game.py;
+--no-game — без него): та же комната как 3D-игра, двойной клик по предмету — тот же мамин взгляд.
 """
 
 import argparse
@@ -37,6 +38,7 @@ import numpy as np
 
 from heads.binding import TAU, WORD_STEPS, Words
 from heads.subconscious import Longing
+from runs.live.game import Game
 from runs.live.life import SEEN_EVERY, Life, birth, seeing
 from runs.live.pulse import Pulse
 from runs.live.report import vitals
@@ -134,6 +136,7 @@ class Room3D:
         self.room, self.ep, self.seen = None, None, {}  # seen: эпизод → (сумма признаков, кадров)
         self.focus = None  # на что сейчас смотрят глаза (панель «Жизнь»)
         self.target = None  # куда показала мама (ZEP-114); None — глаза на первом понятии
+        self.game = None  # окно MuJoCo (ZEP-126, runs/live/game.py); None — без него
 
     def point(self, name):
         """Мамин взгляд (ZEP-114): предмет этого эпизода — глаза переводятся на него (следование за
@@ -195,6 +198,8 @@ class Room3D:
         poses, origin, point = room.gaze()
         view.room(eyes, poses, origin, point, {n: room.where(n) for n in ep.concepts})
         view.mother(room.where(self.target) if self.target else None)
+        if self.game is not None:
+            self.game.show(room, origin, point, room.where(self.target) if self.target else None)
 
 
 class Mind:
@@ -352,6 +357,7 @@ def main(argv=None):
     ap.add_argument(
         "--native", action="store_true", help="своё окно Rerun вместо вкладки браузера (без кликов)"
     )
+    ap.add_argument("--no-game", action="store_true", help="без окна MuJoCo (3D-комната как игра, ZEP-126)")
     a = ap.parse_args(argv)
     left = journal.check_budget(Path(a.dir).parent, a.minutes)
     model = transcribe.load_model(a.model)
@@ -401,6 +407,8 @@ def main(argv=None):
     def hug(on):  # клик по самому Maggot — обнимает, пока он выделен (ZEP-115)
         longing.held = on
 
+    if not a.flat and not a.no_game:  # окно MuJoCo: двойной клик — те же point и hug (ZEP-126)
+        source.game = Game(point, hug)
     try:
         if a.native:
             run()
