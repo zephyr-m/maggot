@@ -9,6 +9,8 @@
 смысл чисел поменялся. Когда не нужен: формы те же, параметр вырос (Net2Net, `life.fit`), часть новая.
 """
 
+HEADS = ("metacognition", "subconscious", "consciousness")  # три головы (закон трёх голов)
+
 
 def rename(tree, old, new):
     """Класс old («модуль:Имя») теперь new — во всём дереве. Для шагов."""
@@ -35,4 +37,26 @@ def vision_in_room(tree, arrays):
     return _drop(tree, {"consciousness/vision", "consciousness/words"}), arrays
 
 
-STEPS = [vision_in_room]  # шаги по порядку; номер шага — место в списке с 1
+def skills_in_heads(tree, arrays):
+    """Шаг 2 (ZEP-140, питч целостности, Г1 «как в утробе»): навыки жили рядом с головами частями
+    «голова/навык»; теперь — внутри своей головы, в её поле skills. Числа те же, меняется только место."""
+    fields = dict(tree["$d"])
+    parts = fields.get("parts")
+    if not isinstance(parts, dict) or "$d" not in parts:
+        return tree, arrays
+    keep, heads = [], {k: v for k, v in parts["$d"] if k in HEADS}
+    for head in heads.values():
+        head["d"].setdefault("skills", {"$d": []})
+    for k, v in parts["$d"]:
+        head, _, skill = k.partition("/") if isinstance(k, str) else (k, "", "")
+        if not skill:
+            keep.append([k, v])
+            continue
+        if head not in heads:
+            raise ValueError(f"навык {k} без головы {head}: жизнь не родилась целиком")
+        heads[head]["d"]["skills"]["$d"].append([skill, v])
+    parts["$d"] = keep
+    return tree, arrays
+
+
+STEPS = [vision_in_room, skills_in_heads]  # шаги по порядку; номер шага — место в списке с 1

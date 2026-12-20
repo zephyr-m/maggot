@@ -20,6 +20,42 @@ class _Thing:
         self.n, self.level, self.tags = np.int64(5), 0.5, {"a", "b"}
 
 
+def old_heads():
+    """Три головы, как их писала жизнь до ZEP-140: без поля skills."""
+    from heads.consciousness import Consciousness  # noqa: PLC0415
+    from heads.meta import ConfidenceHead  # noqa: PLC0415
+    from heads.subconscious import Subconscious  # noqa: PLC0415
+
+    heads = {
+        "metacognition": ConfidenceHead(),
+        "subconscious": Subconscious(None),
+        "consciousness": Consciousness(None),
+    }
+    for h in heads.values():
+        del h.skills
+    return heads
+
+
+def with_heads(root, skills=None, seed=1001):
+    """Жизнь с тремя пустыми головами (как после рождения, без утробы) и навыками skills {«голова/навык»: ...}."""
+    from heads.consciousness import Consciousness  # noqa: PLC0415
+    from heads.meta import ConfidenceHead  # noqa: PLC0415
+    from heads.subconscious import Subconscious  # noqa: PLC0415
+
+    life = L.Life(
+        root,
+        seed,
+        {
+            "metacognition": ConfidenceHead(),
+            "subconscious": Subconscious(None),
+            "consciousness": Consciousness(None),
+        },
+    )
+    for name, part in (skills or {}).items():
+        life.grow(name, lambda part=part: part)
+    return life
+
+
 def test_state_round_trip_keeps_numbers_rng_and_containers(tmp_path, monkeypatch):
     """Given объект с массивами, генератором и вложенными контейнерами, When пишу и читаю файл жизни,
     Then всё на месте и генератор продолжает ту же последовательность."""
@@ -42,14 +78,13 @@ def test_untrusted_class_is_refused(tmp_path):
 def test_sessions_continue_one_life_and_keep_backups(tmp_path):
     """Given жизнь со словами, When две сессии подряд, Then вторая видит выученное в первой и журнал дней;
     после многих сохранений — ровно 5 прошлых копий; испорчен последний файл — берётся целая копия."""
-    life = L.Life.open(tmp_path, 1001)
-    assert not life.born
+    life = with_heads(tmp_path)
     head = life.grow("consciousness/words", lambda: Words(4, 1001))
     head.learn(["мяч"], np.ones(4))
     life.lived("s001", 20.0)
     life.save()
     again = L.Life.open(tmp_path, 1001)
-    assert again.born and "мяч" in again.parts["consciousness/words"].vocab
+    assert again.born and "мяч" in again.get("consciousness/words").vocab
     assert again.days == [{"day": 1, "session": "s001", "minutes": 20.0}]
     for i in range(2, 9):
         again.lived(f"s{i:03}", 1.0)
@@ -78,25 +113,17 @@ def test_birth_once_then_brain_answers_the_same(tmp_path, monkeypatch):
 
     monkeypatch.setattr(L, "room_day", day)
     life = L.birth(L.Life(tmp_path, 1001), 1001)
-    assert set(life.parts) == {
-        "parent",
-        "metacognition",
-        "subconscious",
-        "consciousness",
-        "consciousness/vision",
-        "subconscious/longing",
-        "subconscious/dreamer",
-        "subconscious/sleep",
-        "consciousness/scene",
-    }
+    assert set(life.parts) == {"parent", "metacognition", "subconscious", "consciousness"}  # три головы
+    assert set(life.parts["consciousness"].skills) == {"vision", "scene"}  # навыки — внутри голов (ZEP-140)
+    assert set(life.parts["subconscious"].skills) == {"longing", "dreamer", "sleep"}
     life.save()
     back = L.Life.open(tmp_path, 1001)
     x = np.random.default_rng(1).random((3, len(meta.mu)))
     assert np.allclose(back.parts["metacognition"].prob(x), life.parts["metacognition"].prob(x))
     assert back.parts["consciousness"].bud(x[0])[0] == life.parts["consciousness"].bud(x[0])[0]
-    see = back.parts["consciousness/vision"].see
+    see = back.get("consciousness/vision").see
     assert np.allclose(
-        see(frames[:5]), life.parts["consciousness/vision"].see(frames[:5]), atol=1e-4
+        see(frames[:5]), life.get("consciousness/vision").see(frames[:5]), atol=1e-4
     )  # float32
     flat = np.random.default_rng(2).random((3, 256))  # глаза эталона — 16×16
     assert np.allclose(back.parts["parent"].space.infer(flat)[0], p38.space.infer(flat)[0])

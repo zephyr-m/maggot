@@ -10,6 +10,7 @@ from parent.parent import Parent
 from runs.live import life as L
 from runs.live import migrations
 from tests.heads.week36 import SEED, grown
+from tests.runs.test_life import old_heads, with_heads
 
 DIM = 4
 
@@ -24,9 +25,9 @@ def _lived():
 def test_grown_input_keeps_function_and_learning_goes_on(tmp_path, capsys):
     """Given слова выучены на сцене из 4 признаков, When в новом коде признаков 6, Then старое на месте,
     ответы на старые сцены те же (новые входы молчат), учёба продолжается, перенос назван в терминале."""
-    life = L.Life(tmp_path, 1001, {"consciousness/words": _lived()})
+    life = with_heads(tmp_path, {"consciousness/words": _lived()})
     life.save()
-    before = life.parts["consciousness/words"]
+    before = life.get("consciousness/words")
     again = L.Life.open(tmp_path, 1001)
     head = again.grow(
         "consciousness/words", lambda: pytest.fail("уже живёт"), fresh=lambda: Words(DIM + 2, 0)
@@ -71,3 +72,22 @@ def test_shrunk_or_renamed_without_step_stops(tmp_path):
     L.write(path, {"version": 3, "seed": 1001, "parts": {}, "days": []})
     with pytest.raises(L.LifeError, match="код старее жизни"):
         L.read(path, steps=[])
+
+
+def test_skills_move_inside_their_heads(tmp_path):
+    """Given жизнь до ZEP-140 (навыки рядом с головами), When открывают, Then навыки — внутри своих голов,
+    числа те же; голов ровно три; навык без головы — стоп, а не новая жизнь молча."""
+    words = _lived()
+    path = tmp_path / "life" / "life.npz"
+    path.parent.mkdir()
+    parts = old_heads() | {"consciousness/words": words, "subconscious/longing": 0.25}
+    L.write(path, {"version": 1, "seed": 1001, "parts": parts, "days": []})
+    back = L.Life.open(tmp_path, 1001)
+    assert set(back.parts) == {"metacognition", "subconscious", "consciousness"}
+    assert np.array_equal(back.get("consciousness/words").W, words.W)
+    assert back.parts["subconscious"].skills == {"longing": 0.25} and back.parts["metacognition"].skills == {}
+    L.write(path, {"version": 1, "seed": 1001, "parts": {"consciousness/words": words}, "days": []})
+    for p in path.parent.glob("life.*.npz"):
+        p.unlink()
+    with pytest.raises(L.LifeError):
+        L.Life.open(tmp_path, 1001)

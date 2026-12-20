@@ -262,9 +262,11 @@ class Life:
         """Продолжить жизнь из root/life (последняя целая копия) или начать новую (ещё не родился)."""
         folder = Path(root) / LIFE
         days = sorted((folder / DAYS).glob("day-*.npz"), key=lambda p: -int(p.stem.split("-")[1]))
+        tried = []
         for path in [folder / FILE, *(folder / f"life.{i}.npz" for i in range(1, KEEP + 1)), *days]:
             if not path.exists():
                 continue
+            tried.append(path.name)
             try:
                 state = read(path)
             except (OSError, ValueError, KeyError, LifeError) as e:
@@ -275,6 +277,8 @@ class Life:
             life = cls(root, state["seed"], state["parts"], state["days"])
             life._unflush()
             return life
+        if tried:  # жизнь есть, но ни одна копия не читается — не рожать нового молча
+            raise LifeError(f"ни одна копия жизни в {folder} не читается: {', '.join(tried)}")
         return cls(root, seed)
 
     @property
@@ -286,17 +290,35 @@ class Life:
         """Прожитые дни: сессии от MIN_DAY минут (Г3 питча целостности)."""
         return sum(d["minutes"] >= MIN_DAY for d in self.days)
 
+    def _home(self, name):
+        """Где живёт часть name: «голова/навык» — в навыках головы (ZEP-140), иначе — в самой жизни."""
+        head, _, skill = name.partition("/")
+        if not skill:
+            return self.parts, head
+        if head not in self.parts:
+            raise LifeError(f"навык {name}: головы {head} ещё нет — сначала рождение (birth)")
+        return self.parts[head].skills, skill
+
+    def get(self, name):
+        """Часть мозга по имени («parent», «consciousness», «subconscious/sleep»…) или None."""
+        head, _, skill = name.partition("/")
+        if not skill:
+            return self.parts.get(head)
+        return self.parts[head].skills.get(skill) if head in self.parts else None
+
     def grow(self, name, make, fresh=None):
         """Часть мозга name: прожитая, а если её ещё нет — вырастить make() (учится с нуля только она).
-        fresh() — дешёвый свежий образец из нового кода: прожитая часть переносится к его форме (fit)."""
-        if name not in self.parts:
-            self.parts[name] = make()
+        fresh() — дешёвый свежий образец из нового кода: прожитая часть переносится к его форме (fit).
+        Навык («голова/навык») живёт внутри своей головы (ZEP-140)."""
+        home, key = self._home(name)
+        if key not in home:
+            home[key] = make()
         elif fresh is not None:
             said = []
-            self.parts[name] = fit(self.parts[name], fresh(), name, said)
+            home[key] = fit(home[key], fresh(), name, said)
             for line in said:
                 print(f"перенос: {line}", flush=True)
-        return self.parts[name]
+        return home[key]
 
     def lived(self, session, minutes):
         """Записать в журнал прожитую сессию."""
@@ -305,11 +327,11 @@ class Life:
     def night(self, steps=NIGHT_STEPS, log=True):
         """Ночь после сессии (ZEP-120, Г1 питча): подсознание учит образ дня (сны комнаты) и отпускает
         кадры, связка слов проигрывает пары дня (Г4); тяга не держит объятие. Пишется в журнал дня."""
-        dreamer = self.parts.get("subconscious/dreamer")
+        dreamer = self.get("subconscious/dreamer")
         frames = len(dreamer.day) if dreamer is not None else 0
         if frames > 1:
             dreamer.grow()  # образ всей жизни дообучается (ZEP-139); кадры дня — в нём, сами не хранятся
-        words = self.parts.get("consciousness/words")
+        words = self.get("consciousness/words")
         if words is not None:
             words.replay(steps)
         if log and self.days:  # дневной сон посреди сессии (ZEP-134) — не ночь прошлого дня
@@ -348,7 +370,7 @@ class Life:
 
     def _save(self):
         self.dir.mkdir(parents=True, exist_ok=True)
-        dreamer = self.parts.get("subconscious/dreamer")
+        dreamer = self.get("subconscious/dreamer")
         frames = dreamer.day if dreamer is not None else []
         if dreamer is not None:
             dreamer.day = []  # кадры дня — в DAY, не в файл жизни
@@ -379,7 +401,7 @@ class Life:
 
     def _unflush(self):
         """Открыли жизнь посреди дня (сбой до ночи): кадры дня — из DAY обратно в образ дня."""
-        dreamer, path = self.parts.get("subconscious/dreamer"), self.dir / DAY
+        dreamer, path = self.get("subconscious/dreamer"), self.dir / DAY
         if dreamer is None or dreamer.shape is None or not path.exists():
             return
         frames = np.fromfile(path, np.float32).reshape(-1, int(np.prod(dreamer.shape)))
@@ -405,13 +427,12 @@ def birth(life, seed):
         life.parts["metacognition"] = nest.meta
         life.parts["subconscious"] = nest.places["subconscious"]
         life.parts["consciousness"] = nest.places["consciousness"]
-    if "consciousness/vision" not in life.parts:  # зрение дозревает на дне той комнаты, где он живёт
+    if life.get("consciousness/vision") is None:  # зрение дозревает на дне той комнаты, где он живёт
         day = room_day(seed)
-        life.parts.setdefault("subconscious/dreamer", day)  # этот же день — первый образ его снов
+        life.grow("subconscious/dreamer", lambda: day)  # этот же день — первый образ его снов
         frames = np.asarray(day.day).reshape(-1, *day.shape).mean((1, 4)).astype(np.float32)
-        vision = Vision(seed).learn(frames)
-        life.parts["consciousness/vision"] = vision
-        life.parts["consciousness/scene"] = Scene(vision.see(frames))
+        vision = life.grow("consciousness/vision", lambda: Vision(seed).learn(frames))
+        life.grow("consciousness/scene", lambda: Scene(vision.see(frames)))
     life.grow("subconscious/longing", Longing, fresh=Longing)
     life.grow("subconscious/dreamer", Dreamer, fresh=Dreamer)
     life.grow("subconscious/sleep", Sleep, fresh=Sleep)
@@ -432,5 +453,5 @@ class Scene:
 
 def seeing(life):
     """Зрение жизни для живого режима: кадры (T, 64, 64) → признаки сцены (T, SLOW) единичной длины."""
-    vision, scene = life.parts["consciousness/vision"], life.parts["consciousness/scene"]
+    vision, scene = life.get("consciousness/vision"), life.get("consciousness/scene")
     return lambda frames: scene(vision.see(frames))

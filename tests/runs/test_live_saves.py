@@ -10,6 +10,7 @@ from heads.consciousness import Voice
 from runs import live
 from runs.live import life as L
 from runs.live import report
+from tests.runs.test_life import old_heads, with_heads
 from tests.runs.test_live import _Mic, _Screen, _speech, _View, _Whisper
 from worlds.postnatal.mother import schedule
 
@@ -29,9 +30,20 @@ def test_interrupted_session_keeps_words_and_day(tmp_path):
     и день записан в журнал с прожитыми минутами (ночь была)."""
     eps = schedule.make(1001, 3.0)
     with pytest.raises(KeyboardInterrupt):
-        live.talk(tmp_path / "s001", 1001, 3.0, _CutMic(eps), _Screen(), _Whisper(eps), _View(), SEE, _speech)
+        live.talk(
+            tmp_path / "s001",
+            1001,
+            3.0,
+            _CutMic(eps),
+            _Screen(),
+            _Whisper(eps),
+            _View(),
+            SEE,
+            _speech,
+            life=with_heads(tmp_path),
+        )
     life = L.Life.open(tmp_path, 1001)
-    assert life.parts["consciousness/words"].vocab
+    assert life.get("consciousness/words").vocab
     (day,) = life.days
     assert day["session"] == "s001" and 0.5 < day["minutes"] < 1.0 and "night" in day
 
@@ -67,7 +79,7 @@ def test_report_shows_what_he_learned(tmp_path, capsys):
     for _ in range(10):
         head.learn(["мяч"], np.array([1.0, 0, 0, 0]))
         head.learn(["кот"], np.array([0, 1.0, 0, 0]))
-    life = L.Life(tmp_path, 1001, {"consciousness/words": head})
+    life = with_heads(tmp_path, {"consciousness/words": head})
     life.lived("s001", 12.0)
     life.save()
     assert report.main([str(tmp_path)]) == 0
@@ -82,6 +94,7 @@ def test_old_life_relearns_vision_and_words(tmp_path):
     path = tmp_path / "life" / "life.npz"
     path.parent.mkdir()
     parts = {"consciousness/words": Words(4, 0), "consciousness/vision": "2D", "subconscious/longing": 0.5}
-    L.write(path, {"version": 0, "seed": 1001, "parts": parts, "days": [{"day": 1}]})
+    L.write(path, {"version": 0, "seed": 1001, "parts": old_heads() | parts, "days": [{"day": 1}]})
     back = L.Life.open(tmp_path, 1001)
-    assert set(back.parts) == {"subconscious/longing"} and back.days == [{"day": 1}]
+    assert back.parts["consciousness"].skills == {} and back.get("subconscious/longing") == 0.5
+    assert back.days == [{"day": 1}]

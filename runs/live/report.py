@@ -70,20 +70,19 @@ def feels(now):
 def vitals(life, voice=None, now=None):
     """Показатели жизни одним текстом (markdown). voice — {слово: расстояние последнего повтора};
     now — что чувствует сейчас (Room3D.now)."""
-    parts = life.parts
-    words = known(parts.get("consciousness/words"))
-    longing = parts.get("subconscious/longing")
+    words = known(life.get("consciousness/words"))
+    longing = life.get("subconscious/longing")
     lines = [
         "**2D — без записи** (жизнь только читается)" if life.readonly else "",
         f"**День жизни:** {life.age + (1 if life.session else 0)}",
         f"**Записано:** {life.saved or 'ещё нет'}",
         f"**Тяга к маме:** {longing.level:.2f}" if longing is not None else "",
-        _sleep(parts.get("subconscious/sleep")),
+        _sleep(life.get("subconscious/sleep")),
         *feels(now),
         f"**Слов узнаёт:** {len(words)} из {len(WORDS)} (случайно — {100 / len(WORDS):.0f} %)",
         *(f"- {w} — {p * 100:.0f} %" for w, p in list(words.items())[:8]),
     ]
-    skill = parts.get("consciousness/voice")
+    skill = life.get("consciousness/voice")
     if skill is not None:
         lines.append(f"**Повторял слов:** {len(skill.best)}, похвалила за {len(skill.praised)}")
         lines += [

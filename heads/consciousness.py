@@ -38,6 +38,7 @@ class Consciousness:
 
     def __init__(self, bud, lr=1.0):
         self.bud, self.lr = bud, lr
+        self.skills = {}  # навыки сознания по именам (words, voice, vision, scene) — в нём, не рядом (ZEP-140)
 
     def __call__(self, x):
         """В моменте говорит: (p «кадр достоин фокуса», скрытый слой h)."""

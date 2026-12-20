@@ -7,6 +7,7 @@ import numpy as np
 import pytest
 
 from runs import live
+from tests.runs.test_life import with_heads
 from worlds.postnatal.mother import record, schedule, transcribe
 from worlds.room3d import voice as tract
 
@@ -97,7 +98,18 @@ def test_live_window_shows_and_learns(tmp_path):
     eps = schedule.make(1001, 3.0)
     view = _View()
     see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
-    path = live.talk(tmp_path / "s001", 1001, 3.0, _Mic(eps), _Screen(), _Whisper(eps), view, see, _speech)
+    path = live.talk(
+        tmp_path / "s001",
+        1001,
+        3.0,
+        _Mic(eps),
+        _Screen(),
+        _Whisper(eps),
+        view,
+        see,
+        _speech,
+        life=with_heads(tmp_path),
+    )
     assert path.exists() and (tmp_path / "life" / "life.npz").exists()
     assert view.log["scene"] > 100 and view.log["expects"] >= len(eps)
     assert len(view.log["heard"]) >= len(eps) - 2 and all(" — про " in h for h in view.log["heard"])
@@ -106,7 +118,7 @@ def test_live_window_shows_and_learns(tmp_path):
     assert all(0 < v < 1 for _, v in view.log["bond"])  # вероятность верного слова среди 22
     assert transcribe.load(tmp_path / "s001")[0].text.startswith("смотри")
     life = live.Life.open(tmp_path, 1001)
-    head = life.parts["consciousness/words"]
+    head = life.get("consciousness/words")
     assert [d["session"] for d in life.days] == ["s001"]
     assert life.days[0]["night"]["replay"] > 0  # после сессии — ночь (ZEP-120)
     assert head.vocab and "смотри" in head.vocab
@@ -153,6 +165,7 @@ def test_mute_silences_and_spectrum_shows_voice(tmp_path):
         lambda fr: fr.reshape(len(fr), -1),
         _speech,
         mute,
+        life=with_heads(tmp_path),
     )
     assert max(view.log["level"]) == 0 and all(m for _, m in view.log["now"])
     assert not view.log["heard"]
@@ -164,7 +177,7 @@ def test_live_repeats_heard_word_aloud(tmp_path, monkeypatch):
     played = []
     eps = schedule.make(1001, 1.0)
     view = _View()
-    life = live.Life.open(tmp_path, 1001)
+    life = with_heads(tmp_path)
     speaker = live.Speaker(life, 1001, view, play=lambda s, r: played.append((len(s), r)), babble=4)
     see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
     live.talk(
@@ -210,9 +223,7 @@ def test_misses_mother_in_silence_and_calls_her(tmp_path):
 
     played = []
     view = _View()
-    speaker = live.Speaker(
-        live.Life.open(tmp_path, 1001), 1001, view, play=lambda s, r: played.append(r), babble=2
-    )
+    speaker = live.Speaker(with_heads(tmp_path), 1001, view, play=lambda s, r: played.append(r), babble=2)
     mind = live.Mind(None, [], None, view, speaker, longing=Longing(0.69))
     for _ in range(20):
         mind.miss(1.0, voice=False)
@@ -258,7 +269,18 @@ def test_stop_midway_keeps_session(tmp_path):
 
     see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
     blocks = live.until(mic(), stop)
-    live.talk(tmp_path / "s001", 1001, 3.0, blocks, _Screen(), _Whisper(eps), _View(), see, _speech)
+    live.talk(
+        tmp_path / "s001",
+        1001,
+        3.0,
+        blocks,
+        _Screen(),
+        _Whisper(eps),
+        _View(),
+        see,
+        _speech,
+        life=with_heads(tmp_path),
+    )
     meta, _ = record.load(tmp_path / "s001")
     assert 59 < meta["duration_s"] < 61
     assert (tmp_path / "s001" / "grounded.json").exists()

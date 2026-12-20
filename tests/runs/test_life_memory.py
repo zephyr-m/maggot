@@ -10,6 +10,7 @@ from heads.subconscious import Dreamer
 from runs import live
 from runs.live import doze, report
 from runs.live import life as L
+from tests.runs.test_life import with_heads
 
 
 def _day(dreamer, value, n=12, rng=None):
@@ -22,7 +23,7 @@ def test_dreams_keep_the_whole_life_not_only_today(tmp_path):
     """Given день 1 тёмный, день 2 светлый, When две ночи, Then образ дообучен, точки обоих дней в нём,
     и среди снов есть тёмные — сон помнит не только сегодня."""
     dreamer = Dreamer(axes=4)
-    life = L.Life(tmp_path, 1001, {"subconscious/dreamer": dreamer})
+    life = with_heads(tmp_path, {"subconscious/dreamer": dreamer})
     _day(dreamer, 40)
     life.night()
     _day(dreamer, 220)
@@ -76,7 +77,7 @@ def test_short_sessions_do_not_age_him(tmp_path):
 
 def test_flat_session_only_reads_life(tmp_path):
     """Given 2D-сессия, When сохраняю, Then файл жизни не пишется, на панели «2D — без записи»."""
-    life = L.Life(tmp_path, 1001, {"consciousness/words": Words(4, 1001)})
+    life = with_heads(tmp_path, {"consciousness/words": Words(4, 1001)})
     life.readonly = True
     assert not life.save() and not (tmp_path / "life").exists()
     assert "2D — без записи" in report.vitals(life)

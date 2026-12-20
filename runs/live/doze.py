@@ -43,14 +43,14 @@ def tire(life, sleep, dt, day_seconds, now, heard):
 
 def doze(life, view, rng, game=None, pause=time.sleep):
     """Уснул: дневной сон с короткой учёбой, сны — в окно, давление сброшено; проснулся."""
-    sleep = life.parts["subconscious/sleep"]
+    sleep = life.get("subconscious/sleep")
     sleep.asleep = True
     view.said("😴 уснул")
     if game is not None:
         game.sleep(True)
     with life.lock:
         life.night(NAP_REPLAY, log=False)
-    dreamer = life.parts.get("subconscious/dreamer")
+    dreamer = life.get("subconscious/dreamer")
     if dreamer is not None and dreamer.Z is not None:
         for eyes in dreamer.dream(DREAMS, rng):
             view.dream(eyes)
@@ -65,5 +65,5 @@ def doze(life, view, rng, game=None, pause=time.sleep):
 
 def sleepy(life, longing):
     """Пора спать: давление у порога, а не плачет по маме (тоска не у порога зова)."""
-    sleep = life.parts.get("subconscious/sleep")
+    sleep = life.get("subconscious/sleep")
     return sleep is not None and sleep.sleepy(calling=longing.level >= CALL)

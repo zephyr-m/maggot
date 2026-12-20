@@ -67,6 +67,7 @@ class ConfidenceHead:
     def __init__(self, l2=1e-3, value=True):
         """value: видеть ли сигналы SEEKING (ценность) рядом с состоянием родительской метакогниции."""
         self.l2, self.value = l2, value
+        self.skills = {}  # навыки метакогниции (пока нет) — как у двух других голов (ZEP-140)
 
     def fit(self, parent, clips):
         X, E, _ = collect(parent, clips, self.value)
