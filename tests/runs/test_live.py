@@ -129,6 +129,16 @@ class _AskedError(Exception):
     """Остановка запуска сразу после выбора модели: до микрофона и окна не доходим."""
 
 
+def test_each_session_has_own_log(tmp_path, monkeypatch):
+    """Журнал сессии — logs/live/<сессия>.log в репозитории, у каждого запуска свой."""
+    monkeypatch.setattr(live, "LOGS", tmp_path / "logs" / "live")
+    first = live.log_path("data/mother/s004")
+    second = live.log_path("data/mother/s005")
+    assert first == tmp_path / "logs" / "live" / "s004.log"
+    assert second.name == "s005.log"
+    assert first.parent.is_dir()
+
+
 def test_live_takes_small_whisper(tmp_path, monkeypatch):
     """Живой разговор без --model берёт лёгкий small (ZEP-94)."""
     asked = []
