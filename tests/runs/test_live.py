@@ -105,6 +105,7 @@ def test_live_window_shows_and_learns(tmp_path):
     life = live.Life.open(tmp_path, 1001)
     head = life.parts["consciousness/words"]
     assert [d["session"] for d in life.days] == ["s001"]
+    assert life.days[0]["night"]["replay"] > 0  # после сессии — ночь (ZEP-120)
     assert head.vocab and "смотри" in head.vocab
 
 

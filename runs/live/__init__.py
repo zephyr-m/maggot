@@ -17,6 +17,7 @@
 всех кадров эпизода). --flat — прежний 2D-мир.
 Одна жизнь (ZEP-118, runs/live/life.py): весь мозг — data/mother/life/ (data/ не в git); первый запуск
 рождает его, каждая сессия продолжает. Прежние words_head.pkl и voice_memory.pkl переезжают в жизнь.
+После сессии — ночь (ZEP-120): подсознание учит образ дня (сны), связка слов проигрывает пары дня.
 Отвечает голосом (ZEP-113): узнал одно из 22 слов — повторяет его своим трактом, как в вехе 2.8
 (навык сознания heads.consciousness.Voice, тракт worlds.room3d.voice), в колонки; цель — сам звук
 слова мамы из микрофона. Пока он говорит, микрофон молчит (себя он слышит своим ухом, а не Whisper).
@@ -39,7 +40,7 @@ import numpy as np
 from heads.binding import TAU, WORD_STEPS, Words
 from heads.consciousness import Voice, distance
 from heads.subconscious import Longing
-from runs.live.life import Life, birth
+from runs.live.life import SEEN_EVERY, Life, birth
 from runs.live.window import HINT, Rerun, browser
 from worlds.postnatal import world
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
@@ -129,8 +130,9 @@ def gray(eyes):
 class Room3D:
     """Источник сцены (ZEP-100): эпизод — 3D-комната, кадр — оба глаза и взгляд."""
 
-    def __init__(self, seed, see, **room):
+    def __init__(self, seed, see, dreamer=None, **room):
         self.seed, self.see, self.room_kw = seed, see, room
+        self.dreamer, self.dream_at = dreamer, 0  # образ дня подсознания (ZEP-120): кадр раз в SEEN_EVERY с
         self.room, self.ep, self.seen = None, None, {}  # seen: эпизод → (сумма признаков, кадров)
         self.target = None  # куда показала мама (ZEP-114); None — глаза на первом понятии
 
@@ -148,7 +150,7 @@ class Room3D:
         if self.room is not None:
             self.room.close()
         self.room, self.ep = room3d.Room(ep.concepts, seed=self.seed * 100 + ep.i, **self.room_kw), ep.i
-        self.target = None
+        self.target, self.dream_at = None, 0
         first = ep.concepts[0]
         if ep.event == "падает":
             self.room.drop(first, DROP)
@@ -178,6 +180,9 @@ class Room3D:
             room.step()
             room.look(room.where(self.target or ep.concepts[0]))  # глаза — за первым понятием или за мамой
         eyes = self._see(room.eyes())
+        if self.dreamer is not None and room.frame >= self.dream_at:
+            self.dreamer.see(eyes)
+            self.dream_at = room.frame + round(SEEN_EVERY * room3d.FPS)
         poses, origin, point = room.gaze()
         view.room(eyes, poses, origin, point, {n: room.where(n) for n in ep.concepts})
         view.mother(room.where(self.target) if self.target else None)
@@ -370,6 +375,7 @@ def talk(
         speaker.close()
     longing.held = False  # объятие кончилось с сессией
     life.lived(Path(session_dir).name, minutes)
+    life.night()  # сон после сессии (ZEP-120): утром он другой
     life.save()
     return path
 
@@ -399,7 +405,7 @@ def main(argv=None):
     if not a.flat:
         print("модели комнаты (один раз качаются)…", flush=True)
         fetch_room()
-        source = Room3D(a.seed, see)
+        source = Room3D(a.seed, see, dreamer=life.parts["subconscious/dreamer"])
     print(HINT, flush=True)
     view, mute = Rerun(room=not a.flat, web=not a.native), Mute()
     speaker = None if a.quiet else Speaker(life, a.seed, view)

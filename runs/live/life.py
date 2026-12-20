@@ -31,13 +31,15 @@ import numpy as np
 from heads.bud import bud
 from heads.meta import ConfidenceHead
 from heads.nest import Nest
-from heads.subconscious import Longing
+from heads.subconscious import Dreamer, Longing
 from parent.gestation import heldout_womb
 from parent.parent import Parent
 from runs.brains import brain
 from runs.experiments.vision import grown
 from runs.live.migrations import STEPS
 
+NIGHT_STEPS = 12  # шагов ночного проигрывания пар дня в связке слов (гипотеза Г4 питча)
+SEEN_EVERY = 1.0  # с: кадр дня глаз — в образ дня подсознания (сны), не чаще (память)
 LIFE = "life"  # папка жизни рядом с сессиями: data/mother/life/
 FILE = "life.npz"
 KEEP = 5  # прошлых копий
@@ -264,6 +266,21 @@ class Life:
         """Записать в журнал прожитую сессию."""
         self.days.append({"day": len(self.days) + 1, "session": str(session), "minutes": float(minutes)})
 
+    def night(self, steps=NIGHT_STEPS):
+        """Ночь после сессии (ZEP-120, Г1 питча): подсознание учит образ дня (сны комнаты) и отпускает
+        кадры, связка слов проигрывает пары дня (Г4); тяга не держит объятие. Пишется в журнал дня."""
+        dreamer = self.parts.get("subconscious/dreamer")
+        frames = len(dreamer.day) if dreamer is not None else 0
+        if frames > 1:
+            dreamer.night()
+        if dreamer is not None:
+            dreamer.day = []  # кадры дня — в образе, сами не хранятся
+        words = self.parts.get("consciousness/words")
+        if words is not None:
+            words.replay(steps)
+        if self.days:
+            self.days[-1]["night"] = {"frames": frames, "replay": steps if words is not None else 0}
+
     def save(self):
         """Сохранить; прошлые KEEP копий сдвигаются (life.1 — самая свежая)."""
         self.dir.mkdir(parents=True, exist_ok=True)
@@ -291,4 +308,5 @@ def birth(life, seed):
         life.parts["consciousness"] = nest.places["consciousness"]
     life.grow("consciousness/vision", lambda: grown(seed))
     life.grow("subconscious/longing", Longing, fresh=Longing)
+    life.grow("subconscious/dreamer", Dreamer, fresh=Dreamer)
     return life
