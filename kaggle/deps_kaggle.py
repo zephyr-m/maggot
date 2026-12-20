@@ -29,7 +29,7 @@ subprocess.run([sys.executable, "-m", *export], cwd=src, check=True)
 pip = [sys.executable, "-m", "pip", "install", "-q", "--target", str(site)]
 subprocess.run([*pip, "-r", str(req)], check=True)
 env = os.environ | {"PYTHONPATH": str(site), "PATH": f"{site}/bin:{os.environ['PATH']}"}  # obj2mjcf
-for mod in ("worlds.room3d.body", "worlds.room3d.scans"):
+for mod in ("worlds.room3d.body", "worlds.room3d.scans", "worlds.room3d.meadow"):
     subprocess.run([sys.executable, "-m", mod, "fetch"], cwd=src, env=env, check=True)
 with tarfile.open(OUT / "site.tar", "w") as tar:  # один файл: у вывода Kaggle предел числа файлов
     tar.add(site, arcname="site")

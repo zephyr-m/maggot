@@ -4,6 +4,8 @@ import json
 import sys
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 import kaggle_run  # noqa: E402
@@ -29,11 +31,12 @@ def test_report_puts_verdict_renderer_and_results_into_annotations(tmp_path, mon
     log = type("R", (), {"stdout": "seed 1001 2.5h: done\nFAIL"})()
     monkeypatch.setattr(kaggle_run.subprocess, "run", lambda *a, **k: log)
     args = type("A", (), {"config": "runs/hands.json", "ref": "main"})()
-    kaggle_run._report("zephyrmuldash/maggot-hands", tmp_path, args)
+    with pytest.raises(SystemExit):  # FAIL вехи — красная проверка
+        kaggle_run._report("zephyrmuldash/maggot-hands", tmp_path, args)
     out = capsys.readouterr().out
     assert "глаза рисует Tesla T4" in out
     assert '::notice::hands.json: {"2.5h": {"passed": false}}' in out
-    assert "::warning::вехи не пройдены или сбой (код 1)" in out
+    assert "::error::вехи не пройдены (код 1)" in out
     assert "seed 1001 2.5h: done%0AFAIL" in out
 
 

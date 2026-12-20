@@ -36,12 +36,15 @@ jobs:
           INPUT_REF: ${{ inputs.ref }}
           HEAD_REF: ${{ github.head_ref }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           if [ -n "$INPUT_CONFIG" ]; then
             echo "configs=$INPUT_CONFIG" >> "$GITHUB_OUTPUT"
             echo "ref=$INPUT_REF" >> "$GITHUB_OUTPUT"
           else
             configs=$(git diff --name-only "$BASE_SHA" HEAD -- 'runs/*.json' | tr '\n' ' ')
+            asked=$(printf '%s\n' "$PR_BODY" | tr -d '\r' | sed -n 's/^Прогон: *//p' | head -1)  # строка «Прогон: runs/x.json» в описании PR
+            configs=${asked:-$configs}
             configs=${configs:-runs/hands.json}
             echo "configs=$configs" >> "$GITHUB_OUTPUT"
             echo "ref=$HEAD_REF" >> "$GITHUB_OUTPUT"
