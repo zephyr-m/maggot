@@ -24,6 +24,8 @@ Maggot (Опарыш) — мозг для роботов Zephyr, который 
 
 ## Говорить с Maggot (живой режим)
 
+На NixOS (ZEP-144) сначала `nix-shell` в корне (`shell.nix`): библиотеки окон, звука и GL, карта NVIDIA, espeak-ng для зонда голоса 2.8 и `.venv`.
+
 ```bash
 uv sync --frozen --group mother && source .venv/bin/activate   # один раз: микрофон, Whisper, Rerun (uv.lock)
 python -m runs.live data/mother/s001 --seed 1001 --minutes 20  # говорить и видеть окно Rerun
