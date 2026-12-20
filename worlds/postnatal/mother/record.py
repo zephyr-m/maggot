@@ -118,21 +118,29 @@ def record(session_dir, seed, episodes, mic, screen, rate=RATE, listener=None):
     session_dir.mkdir(parents=True, exist_ok=True)
     total = episodes[-1].t1
     chunks, n, shown = [], 0, -1
-    for block in mic:
-        chunks.append(block)
-        n += len(block)
+    try:  # Ctrl+C или сбой посреди сессии: записанное всё равно ложится на диск (ZEP-131)
+        for block in mic:
+            chunks.append(block)
+            n += len(block)
+            if listener is not None:
+                listener(block)
+            t = n / rate
+            ep = schedule.at(episodes, t)
+            if ep is None or ep.i != shown:
+                screen.show(ep, t, total)
+                shown = ep.i if ep else -1
+            if t >= total:
+                break
+    finally:
         if listener is not None:
-            listener(block)
-        t = n / rate
-        ep = schedule.at(episodes, t)
-        if ep is None or ep.i != shown:
-            screen.show(ep, t, total)
-            shown = ep.i if ep else -1
-        if t >= total:
-            break
-    if listener is not None:
-        listener.close()
-    write_wav(session_dir / "voice.wav", np.concatenate(chunks), rate)
+            listener.close()
+        _write(session_dir, seed, episodes, chunks, n, rate)
+    return session_dir / "session.json"
+
+
+def _write(session_dir, seed, episodes, chunks, n, rate):
+    """voice.wav и session.json того, что успели записать."""
+    write_wav(session_dir / "voice.wav", np.concatenate(chunks) if chunks else np.zeros(0, np.int16), rate)
     meta = {
         "seed": seed,
         "rate": rate,
@@ -141,9 +149,7 @@ def record(session_dir, seed, episodes, mic, screen, rate=RATE, listener=None):
         "audio": "voice.wav",
         "episodes": schedule.to_json(episodes),
     }
-    path = session_dir / "session.json"
-    path.write_text(json.dumps(meta, ensure_ascii=False, indent=1))
-    return path
+    (session_dir / "session.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1))
 
 
 def load(session_dir):
