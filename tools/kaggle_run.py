@@ -126,7 +126,9 @@ def _deps(ref, work, end):
     _kaggle("kernels", "push", "-p", str(work))
     if "complete" in _wait(did, end):
         return did
-    _note("warning", f"готовые зависимости {did} не собрались: прогон ставит всё сам")
+    log = subprocess.run(["kaggle", "kernels", "logs", did], capture_output=True, text=True, check=False)
+    tail = "\n".join(log.stdout.strip().splitlines()[-15:])
+    _note("warning", f"готовые зависимости {did} не собрались: прогон ставит всё сам; хвост лога:\n{tail}")
     return None
 
 
@@ -145,12 +147,14 @@ def _report(kid, out, a):
     """Итог в проверку PR: кто рисовал, вердикт, сводки results/, файлы и хвост лога Kaggle."""
     code, gl = _find(out, "returncode.txt"), _find(out, "renderer.txt")
     files = [
-        str(f.relative_to(out)) for f in sorted(out.rglob("*")) if f.is_file() and "kernel" not in f.parts
+        str(f.relative_to(out))
+        for f in sorted(out.rglob("*"))
+        if f.is_file() and not {"kernel", "deps"} & set(f.parts)
     ]
     log = subprocess.run(["kaggle", "kernels", "logs", kid], capture_output=True, text=True, check=False)
     _note("notice", f"Kaggle {a.config} на {a.ref}: глаза рисует {gl}; файлы: {', '.join(files) or 'нет'}")
     for f in sorted(out.rglob("*.json")):
-        if "kernel" not in f.parts:
+        if "kernel" not in f.parts and "deps" not in f.parts:
             _note("notice", f"{f.name}: {f.read_text(encoding='utf-8')[:1500]}")
     tail = "\n".join(log.stdout.strip().splitlines()[-15:])
     if code == "gpu":
