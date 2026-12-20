@@ -11,12 +11,6 @@ from worlds.postnatal.mother import schedule
 from worlds.room3d import body
 
 
-@pytest.fixture(autouse=True)
-def _toddler():
-    """Тело ToddlerBot скачано (кэш .cache/toddlerbot): тест не зависит от порядка воркеров xdist."""
-    body.fetch()
-
-
 class _RoomView(_View):
     """Фальшивое окно 3D: запоминает глаза, позы, луч и предметы."""
 
@@ -29,6 +23,7 @@ class _RoomView(_View):
 
 
 def test_live_in_room_shows_both_eyes_and_gaze_on_thing(tmp_path):
+    body.fetch()  # тело ToddlerBot (кэш): тест не зависит от порядка воркеров xdist
     eps = schedule.make(1001, 0.3)
     view = _RoomView()
     see = lambda fr: fr.reshape(len(fr), -1)  # noqa: E731 — пиксели вместо зрения 2.3
@@ -65,6 +60,7 @@ def test_rerun_logs_eyes_pinhole_and_gaze_arrow():
 
 def test_mother_points_eyes_follow_and_word_feature_restarts():
     """Совместное внимание (ZEP-114): мама показала предмет — глаза на нём, признак эпизода заново."""
+    body.fetch()
     eps = [e for e in schedule.make(1001, 3.0) if len(e.concepts) > 1]
     ep = eps[0]
     view = _RoomView()
