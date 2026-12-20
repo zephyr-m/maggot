@@ -27,11 +27,11 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6  # uv вместо pip: установка ~5 с вместо ~50 с, кэш колёс
+      - uses: astral-sh/setup-uv@v7  # uv вместо pip: установка ~5 с вместо ~50 с, кэш колёс
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -59,24 +59,24 @@ jobs:
   pytest:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6  # uv вместо pip: установка ~5 с вместо ~50 с, кэш колёс
+      - uses: astral-sh/setup-uv@v7  # uv вместо pip: установка ~5 с вместо ~50 с, кэш колёс
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
       - run: sudo apt-get install -y -q libegl1 libegl-mesa0 espeak-ng  # рендер MuJoCo без экрана (worlds/room3d); голос мамы (voice)
       - run: uv sync --frozen && echo "$UV_PROJECT_ENVIRONMENT/bin" >> "$GITHUB_PATH"
       # настоящие предметы 3D-комнаты (ZEP-98, ZEP-103): кэш между прогонами, ключ — список и хеши
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .cache/scans
           key: scans-${{ hashFiles('worlds/room3d/scans.py') }}
       - run: python -m worlds.room3d.scans fetch
       # поляна 3D-мира (ZEP-104): небо, трава, дерево Poly Haven
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: .cache/meadow
           key: meadow-${{ hashFiles('worlds/room3d/meadow.py') }}
@@ -89,7 +89,7 @@ jobs:
           OPENBLAS_NUM_THREADS: "1"
           MKL_NUM_THREADS: "1"
       - run: python -m runs.run runs/womb_demo.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: physics2d_demo
           path: results/physics2d_demo.png
@@ -98,7 +98,7 @@ jobs:
   saltic:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: tools/saltic/smoke.sh
 
   # Что изменил PR: heavy на PR нужен, только если тронуты числа вех (пороги, спинной мозг, родительская метакогниция, мир, УЗИ, results/).
@@ -108,7 +108,7 @@ jobs:
     outputs:
       numbers: ${{ steps.filter.outputs.numbers }}
     steps:
-      - uses: dorny/paths-filter@v3
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
@@ -135,11 +135,11 @@ jobs:
       || needs.changes.outputs.numbers == 'true')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - uses: astral-sh/setup-uv@v6  # uv вместо pip: установка ~5 с вместо ~50 с, кэш колёс
+      - uses: astral-sh/setup-uv@v7  # uv вместо pip: установка ~5 с вместо ~50 с, кэш колёс
         with:
           enable-cache: true
           cache-dependency-glob: uv.lock
@@ -148,7 +148,7 @@ jobs:
       # torch не в uv.lock (pyproject, override-dependencies): CPU-сборка закреплённой версии
       - run: uv pip install --python "$UV_PROJECT_ENVIRONMENT" torch==2.16.0 --index-url https://download.pytorch.org/whl/cpu
       # мозги сидов при рождении (runs/brains.py, ZEP-80): кэш между прогонами, ключ — код, из которого они растут
-      - uses: actions/cache@v4
+      - uses: actions/cache@v6
         with:
           path: runs/out/brains
           key: brains-${{ hashFiles('parent/**/*.py', 'spine/**/*.py', 'worlds/**/*.py') }}
@@ -160,11 +160,11 @@ jobs:
       - run: python -m runs.run runs/v4.json
       - run: python -m runs.run runs/ultrasound.json
       - run: cat runs/out/journal.csv
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ultrasound
           path: results/ultrasound.*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: sb3_womb
           path: results/sb3_womb.json

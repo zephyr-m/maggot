@@ -22,10 +22,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 360
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - run: pip install -q kaggle six  # kaggle 2.2.5 забыл зависимость six
@@ -67,7 +67,7 @@ jobs:
           for c in $CONFIGS; do
             python tools/kaggle_run.py "$c" --ref "$REF" --out "kaggle-out/$(basename "$c" .json)" | tee -a "$GITHUB_STEP_SUMMARY"
           done
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: kaggle-out
