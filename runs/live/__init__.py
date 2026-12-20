@@ -30,6 +30,7 @@
 
 import argparse
 import contextlib
+import logging
 import sys
 import threading
 from itertools import pairwise
@@ -487,12 +488,19 @@ def main(argv=None):
             browser(view, running, point, hug, mute)
     finally:  # Ctrl+C или закрыли окно посреди сессии: прожитое не теряется (ZEP-125)
         stop.set()  # разговор допишет сессию сам, а не оборвётся (ZEP-132)
-        talking = not idle.is_set()
-        if talking:
+        if not idle.is_set():
             print("сохраняю сессию…", flush=True)
-            idle.wait(STOP_WAIT)
+            finish(idle)  # ночь — только после последнего слова (ZEP-138)
         life.close_day()
     return 0
+
+
+def finish(idle, wait=STOP_WAIT):
+    """Дождаться, пока разговор допишет сессию (idle — threading.Event). Долго — тревога, но ждём дальше:
+    ночь раньше последних слов положила бы их в закрытый день (карта, D11)."""
+    if not idle.wait(wait):
+        logging.getLogger("maggot").warning("разговор не кончился за %.0f с — жду, пока допишет", wait)
+        idle.wait()
 
 
 class _Blank:

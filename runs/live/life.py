@@ -23,6 +23,8 @@
 
 import importlib
 import json
+import logging
+import shutil
 import threading
 import time
 from pathlib import Path
@@ -45,8 +47,13 @@ NIGHT_STEPS = 12  # шагов ночного проигрывания пар д
 SEEN_EVERY = 1.0  # с: кадр дня глаз — в образ дня подсознания (сны), не чаще (память)
 LIFE = "life"  # папка жизни рядом с сессиями: data/mother/life/
 FILE = "life.npz"
-KEEP = 5  # прошлых копий
+KEEP = 5  # прошлых копий: последние сохранения (каждое слово) и, отдельно, последние дни
+DAYS = "days"  # копии по дням (ротация «дед — отец — сын»): life/days/day-<n>.npz
+DAY = "day.f32"  # кадры дня для снов — не в файле жизни, а дописываются сюда (диск Б1, ZEP-138)
 TRUSTED = ("parent", "heads", "spine", "worlds", "runs", "numpy", "sklearn", "sksfa", "scipy")
+
+
+log = logging.getLogger("maggot")  # тревога (ZEP-137)
 
 
 class LifeError(Exception):
@@ -79,6 +86,8 @@ def encode(x, arrays, where="мозг"):
     if isinstance(x, np.ndarray | np.generic):
         if np.asarray(x).dtype.hasobject:
             raise LifeError(f"{where}: массив объектов не сохраняю")
+        if np.asarray(x).dtype.kind in "fc" and not np.isfinite(x).all():
+            raise LifeError(f"{where}: в мозге nan или inf — не записываю, на диске прошлая целая жизнь")
         arrays.append(np.asarray(x))
         return {"$a": len(arrays) - 1, "scalar": isinstance(x, np.generic)}
     if isinstance(x, list | tuple | set | frozenset):
@@ -141,8 +150,17 @@ def _key(k):
 
 def write(path, life):
     """Сохранить словарь частей: сначала во временный файл, потом подменить (сбой не портит жизнь)."""
+    _put(path, _pack(life))
+
+
+def _pack(life):
+    """Словарь частей → (дерево JSON, массивы); nan, чужой класс — LifeError до всякой записи."""
     arrays = []
-    tree = json.dumps(encode(life, arrays), ensure_ascii=False)
+    return json.dumps(encode(life, arrays), ensure_ascii=False), arrays
+
+
+def _put(path, packed):
+    tree, arrays = packed
     tmp = path.with_suffix(".tmp.npz")
     np.savez(tmp, tree=np.array(tree), **{f"a{i}": a for i, a in enumerate(arrays)})
     tmp.replace(path)
@@ -233,12 +251,14 @@ class Life:
         self.parts, self.days = parts or {}, days or []
         self.lock = threading.RLock()  # части меняют потоки сессии и голоса; запись — целиком (не в файл)
         self.session, self.clock, self.saved = None, 0.0, None  # сессия, что идёт сейчас, и её время, с
+        self.flushed = 0  # сколько кадров дня для снов уже дописано в DAY
 
     @classmethod
     def open(cls, root, seed):
         """Продолжить жизнь из root/life (последняя целая копия) или начать новую (ещё не родился)."""
         folder = Path(root) / LIFE
-        for path in [folder / FILE, *(folder / f"life.{i}.npz" for i in range(1, KEEP + 1))]:
+        days = sorted((folder / DAYS).glob("day-*.npz"), key=lambda p: -int(p.stem.split("-")[1]))
+        for path in [folder / FILE, *(folder / f"life.{i}.npz" for i in range(1, KEEP + 1)), *days]:
             if not path.exists():
                 continue
             try:
@@ -248,7 +268,9 @@ class Life:
                 continue
             if seed is not None and state["seed"] != seed:  # None — открыть любую (отчёт)
                 raise LifeError(f"жизнь в {folder} — сида {state['seed']}, а запуск просит {seed}")
-            return cls(root, state["seed"], state["parts"], state["days"])
+            life = cls(root, state["seed"], state["parts"], state["days"])
+            life._unflush()
+            return life
         return cls(root, seed)
 
     @property
@@ -299,26 +321,69 @@ class Life:
             self.lived(self.session, self.clock / 60)
             self.session = None
             self.night()
-            self.save()
+            if self.save():
+                self._keep_day()
 
     def save(self):
-        """Сохранить; прошлые KEEP копий сдвигаются (life.1 — самая свежая)."""
+        """Сохранить; прошлые KEEP копий сдвигаются (life.1 — самая свежая). Мозг с nan или
+        несохраняемый — запись отказывает (тревога), на диске остаётся прошлая целая жизнь. Отдаёт,
+        записано ли."""
         with self.lock:
-            self._save()
+            try:
+                self._save()
+            except LifeError as e:
+                log.error("жизнь не записана: %s", e)
+                return False
         self.saved = time.strftime("%H:%M:%S")
+        return True
 
     def _save(self):
         self.dir.mkdir(parents=True, exist_ok=True)
+        dreamer = self.parts.get("subconscious/dreamer")
+        frames = dreamer.day if dreamer is not None else []
+        if dreamer is not None:
+            dreamer.day = []  # кадры дня — в DAY, не в файл жизни
+        try:
+            packed = _pack({"version": len(STEPS), "seed": self.seed, "parts": self.parts, "days": self.days})
+        finally:
+            if dreamer is not None:
+                dreamer.day = frames
+        self._flush(frames)
         for i in range(KEEP - 1, 0, -1):
             older = self.dir / f"life.{i}.npz"
             if older.exists():
                 older.replace(self.dir / f"life.{i + 1}.npz")
         if (self.dir / FILE).exists():
             (self.dir / FILE).replace(self.dir / "life.1.npz")
-        write(
-            self.dir / FILE,
-            {"version": len(STEPS), "seed": self.seed, "parts": self.parts, "days": self.days},
-        )
+        _put(self.dir / FILE, packed)
+
+    def _flush(self, frames):
+        """Новые кадры дня — дописать в DAY (numpy tofile); ночь их забрала — файла дня нет."""
+        path = self.dir / DAY
+        if not frames or self.flushed > len(frames):
+            path.unlink(missing_ok=True)
+            self.flushed = 0
+        if frames:
+            with path.open("ab") as f:
+                np.asarray(frames[self.flushed :], np.float32).tofile(f)
+            self.flushed = len(frames)
+
+    def _unflush(self):
+        """Открыли жизнь посреди дня (сбой до ночи): кадры дня — из DAY обратно в образ дня."""
+        dreamer, path = self.parts.get("subconscious/dreamer"), self.dir / DAY
+        if dreamer is None or dreamer.shape is None or not path.exists():
+            return
+        frames = np.fromfile(path, np.float32).reshape(-1, int(np.prod(dreamer.shape)))
+        dreamer.day = list(frames)
+        self.flushed = len(frames)
+
+    def _keep_day(self):
+        """Копия на конец дня (ротация «дед — отец — сын»): KEEP последних дней, отдельно от копий слов."""
+        folder = self.dir / DAYS
+        folder.mkdir(exist_ok=True)
+        shutil.copy2(self.dir / FILE, folder / f"day-{len(self.days)}.npz")
+        for old in sorted(folder.glob("day-*.npz"), key=lambda p: int(p.stem.split("-")[1]))[:-KEEP]:
+            old.unlink()
 
 
 def birth(life, seed):
