@@ -54,3 +54,11 @@ def test_night_learns_image_of_the_day_and_dreams_after_reload(tmp_path):
     dreams = back.dream(3, np.random.default_rng(2))
     assert dreams.shape == (3, 2, 8, 8, 3) and dreams.dtype == np.uint8
     with_heads(tmp_path, {"subconscious/dreamer": Dreamer()}).night()  # пустой день — без образа, не падает
+
+
+def test_night_lets_subconscious_learn_its_day(tmp_path):
+    """Given подсознание слышало подсказки дня (такт голов, ZEP-141), When ночь, Then оно их выучило и забыло."""
+    life = with_heads(tmp_path)
+    life.parts["subconscious"].hear(0.3, 1.0)
+    life.night(log=False)
+    assert life.parts["subconscious"].heard == [] and life.parts["subconscious"].voice

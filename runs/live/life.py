@@ -334,6 +334,9 @@ class Life:
         words = self.get("consciousness/words")
         if words is not None:
             words.replay(steps)
+        sub = self.parts.get("subconscious")
+        if hasattr(sub, "sleep"):  # пачка дня подсознания из такта голов (ZEP-141) — учится ночью
+            sub.sleep()
         if log and self.days:  # дневной сон посреди сессии (ZEP-134) — не ночь прошлого дня
             self.days[-1]["night"] = {"frames": frames, "replay": steps if words is not None else 0}
 

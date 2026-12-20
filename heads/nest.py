@@ -44,6 +44,13 @@ class Nest:
         self.meta = meta
         self.places = {name: Place(hidden, seed * 10 + i) for i, name in enumerate(PLACES)}
 
+    @classmethod
+    def of(cls, meta, subconscious, consciousness):
+        """Порт из трёх голов, что уже выросли (живая жизнь, ZEP-141): тот же такт, что в утробе."""
+        nest = cls.__new__(cls)
+        nest.meta, nest.places = meta, {"subconscious": subconscious, "consciousness": consciousness}
+        return nest
+
     def before(self, parent, command, errs):
         """Порт такта «до кадра»: p метакогниции и выходы мест 2 и 3."""
         x = self.x = features(parent, command, errs, True if self.meta is None else self.meta.value)
