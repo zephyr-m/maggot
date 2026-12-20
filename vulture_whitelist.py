@@ -30,6 +30,7 @@ _.azimuth  # MjvCamera.azimuth: читает рендер MuJoCo (там же)
 _.distance  # MjvCamera.distance: читает рендер MuJoCo (там же)
 _.MAX_IMAGE_PIXELS  # PIL.Image.MAX_IMAGE_PIXELS: читает Pillow (worlds/room3d/meadow.py, панорама 8K)
 _glade  # autouse-фикстура pytest: зовёт pytest (tests/worlds/conftest.py)
+_quiet  # autouse-фикстура pytest: зовёт pytest (tests/runs/test_live_alarm.py)
 source  # поле dataclass Step: ссылка на источник ступени (milestones/mental_age.py)
 
 _.__new__  # конструктор подкласса ndarray: зовёт Python (worlds/prenatal/womb.py, клип с телом)

@@ -5,9 +5,9 @@
 после повтора — похвала, попытка становится опорой (ZEP-127). Карта «поза → звук» живёт в жизни.
 """
 
+import logging
 import pickle
 import queue
-import sys
 import threading
 import time
 
@@ -77,7 +77,7 @@ class Speaker:
                 self._do(*job)
             except Exception as e:  # поток голоса не должен умирать молча (ZEP-125)
                 self.view.said(f"⚠️ не смог повторить: {e}")
-                print(f"голос: {e!r}", file=sys.stderr, flush=True)
+                logging.getLogger("maggot").exception("голос: %r", e)  # тревога (диск А)
             finally:
                 self.jobs.task_done()
 

@@ -29,6 +29,7 @@
 """
 
 import argparse
+import contextlib
 import sys
 import threading
 from itertools import pairwise
@@ -44,7 +45,7 @@ from runs.live.life import SEEN_EVERY, Life, birth, seeing
 from runs.live.pulse import Pulse
 from runs.live.report import vitals
 from runs.live.speaker import Speaker, legacy
-from runs.live.window import HINT, Rerun, browser
+from runs.live.window import HINT, Rerun, alarms, browser
 from worlds.postnatal import world
 from worlds.postnatal.mother import align, journal, record, schedule, transcribe
 from worlds.postnatal.mother.__main__ import live
@@ -194,9 +195,14 @@ class Room3D:
         if ep.i != self.ep:
             self._start(ep)
         room = self.room
-        while room.frame < int((t - ep.t0) * room3d.FPS):
-            room.step()
-            room.look(room.where(self.target or ep.concepts[0]))  # глаза — за первым понятием или за мамой
+        with (
+            self.game.lock() if self.game is not None else contextlib.nullcontext()
+        ):  # окно рисует те же данные
+            while room.frame < int((t - ep.t0) * room3d.FPS):
+                room.step()
+                room.look(
+                    room.where(self.target or ep.concepts[0])
+                )  # глаза — за первым понятием или за мамой
         eyes = self._see(room.eyes())
         self.focus = self.target or ep.concepts[0]
         if self.pulse is not None:
@@ -224,6 +230,7 @@ class Mind:
         self.awake, self.heard_word = 0.0, False  # с какого t копится сон; слово с прошлого такта
         self.rng = np.random.default_rng(len(life.days) if life is not None else 0)
         self.speaker, self.rate, self.sound, self.start = speaker, rate, [], 0  # звук мамы за RECENT с
+        self.lock = threading.RLock()  # такт микрофона и слово из потока Whisper — по очереди (диск А)
 
     def listen(self, block):
         """Блок микрофона — в память уха (последние RECENT с)."""
@@ -247,6 +254,10 @@ class Mind:
 
     def tick(self, t):
         """Блок микрофона: показать кадр сцены, которую он видит сейчас."""
+        with self.lock:
+            self._tick(t)
+
+    def _tick(self, t):
         ep = schedule.at(self.eps, t)
         if self.life is not None:
             self.life.clock = t
@@ -281,7 +292,11 @@ class Mind:
         self.view.vitals(vitals(self.life, self.speaker.heard if self.speaker else None, now))
 
     def hear(self, word):
-        """Слово мамы: к эпизоду (с задержкой взгляда), учит связь, показывает, что ждёт."""
+        """Слово мамы (из потока Whisper): к эпизоду (с задержкой взгляда), учит связь, показывает, что ждёт."""
+        with self.lock:
+            self._hear(word)
+
+    def _hear(self, word):
         t = max((word.t0 + word.t1) / 2 - align.LAG, 0.0)
         ep = schedule.at(self.eps, t)
         self.view.at(t)
@@ -420,6 +435,7 @@ def main(argv=None):
         print("Enter в терминале — выключить или включить микрофон.", flush=True)
         keys = sys.stdin
     view, mute = Rerun(room=not a.flat, web=not a.native), Mute(keys)
+    alarms(view, Path(a.dir).parent / "live.log")  # сбой не молчит: окно и data/mother/live.log (диск А)
     speaker = None if a.quiet else Speaker(life, a.seed, view)
     longing = life.parts["subconscious/longing"]
     source = source or Flat(a.seed, see)

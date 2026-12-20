@@ -5,6 +5,7 @@ Gradio) приходит событие selection_change: мама кликну�
 Zephyr 20.12). Данные идут в браузер потоком rrd (rr.binary_stream).
 """
 
+import logging
 import threading
 import time
 
@@ -116,6 +117,7 @@ class Rerun:
                         rrb.TimeSeriesView(origin="голос", name="Твой голос: громкость"),
                         rrb.TextLogView(origin="услышал", name="Ты сказал"),
                         rrb.TextLogView(origin="повторил", name="Он повторил"),
+                        rrb.TextLogView(origin="тревога", name="⚠️ Тревога: что сломалось"),
                     ),
                     rrb.Vertical(
                         rrb.TextDocumentView(origin="ждёт", name="Какое слово он ждёт"),
@@ -204,6 +206,10 @@ class Rerun:
         self.rr.set_time("сессия", duration=self.t)  # голос пишет из своего потока: время — своё (ZEP-125)
         self.rr.log("повторил", self.rr.TextLog(text))
 
+    def alarm(self, text):
+        """Тревога (питч целостности, диск А): сбой виден в окне, а не только в терминале."""
+        self.rr.log("тревога", self.rr.TextLog(text, level="WARN"))
+
     def vitals(self, text):
         """Панель «Жизнь» (ZEP-125): день, запись, слова и как он их узнаёт, повторы, тяга."""
         self.rr.log("жизнь", self.rr.TextDocument(text, media_type="text/markdown"))
@@ -218,3 +224,38 @@ class Rerun:
 
     def bond(self, word, p):
         self.rr.log(f"связь/{word}", self.rr.Scalars(p))
+
+
+class Alarm(logging.Handler):
+    """Одна тревога живого режима (питч целостности, диск А): всё, что пишется в журнал `maggot`
+    с уровнем WARNING и выше (переполнение микрофона, упавший поток, отказ записи), — в окно (view.alarm)
+    строкой «⚠️ …». Полный текст с трассировкой — в файл журнала (FileHandler, см. alarms)."""
+
+    def __init__(self, view):
+        super().__init__(logging.WARNING)
+        self.view = view
+
+    def emit(self, record):
+        try:
+            self.view.alarm(f"⚠️ {record.getMessage()}")
+        except Exception:  # окно закрыто: тревога остаётся в файле
+            self.handleError(record)
+
+
+def alarms(view, path):
+    """Журнал `maggot` → окно и файл path; сбой любого потока (threading.excepthook) — тоже тревога."""
+    log = logging.getLogger("maggot")
+    log.setLevel(logging.INFO)
+    log.handlers = [Alarm(view), logging.FileHandler(path, encoding="utf-8")]
+    log.handlers[1].setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(threadName)s: %(message)s"))
+
+    def crashed(args):
+        log.error(
+            "поток «%s» упал: %r",
+            args.thread.name if args.thread else "?",
+            args.exc_value,
+            exc_info=(args.exc_type, args.exc_value, args.exc_traceback),
+        )
+
+    threading.excepthook = crashed
+    return log
