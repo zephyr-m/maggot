@@ -17,6 +17,7 @@ RAY = np.array([1.0, 0.78, 0.0, 1.0], np.float32)  # жёлтый луч взг�
 MARK = np.array([1.0, 0.31, 0.63, 0.7], np.float32)  # розовая метка маминого взгляда, как в Rerun
 WIDTH = 0.006  # толщина луча, м
 DOT = 0.05  # радиус метки, м
+DIM = 0.25  # во сне свет в окне — четверть (ZEP-134)
 VIEW = (90.0, -30.0, 1.2)  # первая камера: из-за его спины (азимут к +y), сверху под 30°, не ближе 1.2 м
 
 
@@ -51,6 +52,7 @@ class Game:
         self.point, self.hug, self.launch = point, hug, launch
         self.room = self.handle = None
         self.chosen = None  # кого мама выбрала последним: имя, BABY или None
+        self.light = None  # свет окна до сна (ZEP-134)
 
     def show(self, room, origin, point, where):
         if room is not self.room:
@@ -81,6 +83,19 @@ class Game:
         cam.azimuth, cam.elevation, cam.distance = was.azimuth, was.elevation, was.distance
         cam.lookat[:] = was.lookat
         old.close()
+
+    def sleep(self, on):
+        """Спит (ZEP-134): свет в окне гаснет до DIM, проснулся — как было."""
+        if self.room is None:
+            return
+        light = self.room.model.vis.headlight
+        if on:
+            self.light = light.diffuse.copy(), light.ambient.copy()
+            light.diffuse[:], light.ambient[:] = self.light[0] * DIM, self.light[1] * DIM
+        elif self.light is not None:
+            light.diffuse[:], light.ambient[:] = self.light
+        if self.handle is not None and self.handle.is_running():
+            self.handle.sync()
 
     def close(self):
         if self.handle is not None:

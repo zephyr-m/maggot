@@ -86,6 +86,7 @@ def test_birth_once_then_brain_answers_the_same(tmp_path, monkeypatch):
         "consciousness/vision",
         "subconscious/longing",
         "subconscious/dreamer",
+        "subconscious/sleep",
         "consciousness/scene",
     }
     life.save()
