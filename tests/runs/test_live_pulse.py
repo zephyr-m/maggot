@@ -1,5 +1,6 @@
 """Пульс живого режима (ZEP-129): удивление, любопытство, скука и фокус — на панели «Жизнь» на ходу."""
 
+import time
 from types import SimpleNamespace
 
 import numpy as np
@@ -102,3 +103,14 @@ def test_panel_says_why_consciousness_leads():
         feels({"surprise": 1.0, "curiosity": 0.0, "boredom": 0.5, "lead": "подсказало подсознание"})
     )
     assert "**Ведёт:** сознание — подсказало подсознание" in text
+
+
+def test_three_heads_fit_the_tact_budget():
+    """Given три головы в такте (ZEP-141, риск питча), When пульс видит кадры, Then такт короче 0,1 с."""
+    parent, heads = _budded()
+    pulse = Pulse(parent, heads=heads)
+    eyes = np.random.default_rng(1).integers(0, 255, (20, 2, 64, 64, 3), dtype=np.uint8)
+    t0 = time.perf_counter()
+    for e in eyes:
+        pulse.see(e)
+    assert (time.perf_counter() - t0) / len(eyes) < 0.1

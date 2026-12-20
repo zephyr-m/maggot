@@ -256,6 +256,7 @@ class Life:
         self.session, self.clock, self.saved = None, 0.0, None  # сессия, что идёт сейчас, и её время, с
         self.flushed = 0  # сколько кадров дня для снов уже дописано в DAY
         self.readonly = False  # 2D-сессия (--flat): жизнь только читается, в файл не пишется (Г5, ZEP-139)
+        self.checkup = None  # УЗИ живого после ночи (runs/live/checkup.py, ZEP-142): life → итог; None — нет
 
     @classmethod
     def open(cls, root, seed):
@@ -353,6 +354,9 @@ class Life:
             self.lived(self.session, self.clock / 60)
             self.session = None
             self.night()
+            if self.checkup is not None and self.days[-1]["minutes"] >= MIN_DAY:  # пробный запуск не меряем
+                print("УЗИ живого после ночи (несколько минут)…", flush=True)
+                self.days[-1]["checkup"] = self.checkup(self)
             if self.save():
                 self._keep_day()
 
@@ -431,15 +435,23 @@ def birth(life, seed):
         life.parts["subconscious"] = nest.places["subconscious"]
         life.parts["consciousness"] = nest.places["consciousness"]
     if life.get("consciousness/vision") is None:  # зрение дозревает на дне той комнаты, где он живёт
-        day = room_day(seed)
+        day, vision, scene = room_sight(seed)
         life.grow("subconscious/dreamer", lambda: day)  # этот же день — первый образ его снов
-        frames = np.asarray(day.day).reshape(-1, *day.shape).mean((1, 4)).astype(np.float32)
-        vision = life.grow("consciousness/vision", lambda: Vision(seed).learn(frames))
-        life.grow("consciousness/scene", lambda: Scene(vision.see(frames)))
+        life.grow("consciousness/vision", lambda: vision)
+        life.grow("consciousness/scene", lambda: scene)
     life.grow("subconscious/longing", Longing, fresh=Longing)
     life.grow("subconscious/dreamer", Dreamer, fresh=Dreamer)
     life.grow("subconscious/sleep", Sleep, fresh=Sleep)
     return life
+
+
+def room_sight(seed, **room):
+    """Зрение, дозревшее на дне 3D-комнаты (как при рождении жизни; веха 2.2 в 3D, ZEP-142):
+    (день комнаты — образ снов, зрение, масштаб сцены); room — как у room3d.Room."""
+    day = room_day(seed, **room)
+    frames = np.asarray(day.day).reshape(-1, *day.shape).mean((1, 4)).astype(np.float32)
+    vision = Vision(seed).learn(frames)
+    return day, vision, Scene(vision.see(frames))
 
 
 class Scene:

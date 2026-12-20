@@ -14,7 +14,8 @@ on:
   pull_request:
     types: [labeled]
 permissions:
-  contents: read
+  contents: write  # итоги results/ — коммитом в ветку PR (ZEP-142)
+  actions: write  # CI на коммите бота — через workflow_dispatch, как у сторожа
 jobs:
   modal:
     if: github.event_name == 'workflow_dispatch' || contains(fromJSON('["modal", "kaggle"]'), github.event.label.name)
@@ -24,6 +25,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ github.head_ref || github.ref }}  # ветка PR, а не merge-коммит: итоги коммитятся в неё
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -66,6 +68,26 @@ jobs:
               exit 1
             fi
           done
+      - name: Итоги — в results/ ветки PR (ZEP-142)
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          git pull -q --ff-only origin "$HEAD_REF"  # второй прогон (Kaggle и Modal вместе) — поверх первого
+          find modal-out -path '*/results/*.json' -exec cp {} results/ \;
+          git status --short results/
+      - uses: stefanzweifel/git-auto-commit-action@ba8f12b1ba51822476f48735ae8e6308bd9f8be6  # v7.3.1
+        id: commit
+        if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+        with:
+          commit_message: "Итоги прогона Modal: results/ (ZEP-142)"
+          file_pattern: results/*.json
+      - name: CI на коммите бота  # коммит GITHUB_TOKEN CI сам не запускает (ZEP-61)
+        if: ${{ !cancelled() && steps.commit.outputs.changes_detected == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/tests.yml/dispatches" -f ref="$HEAD_REF" -f "inputs[heavy]=false"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
