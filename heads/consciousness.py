@@ -160,10 +160,10 @@ class Voice:
         self.heard.append(heard)
 
     def recall(self, target):
-        """Первая попытка: для каждой части слова — поза из лепета, где эта часть звучала ближе всего."""
-        poses, heard = np.array(self.poses), np.array(self.heard)
-        near = [np.argmin(((heard[:, k] - target[k]) ** 2).sum(1)) for k in range(len(target))]
-        return np.array([poses[i, k] for k, i in enumerate(near)])
+        """Первая попытка: для каждой части (слога) слова — поза из лепета, которая звучала ближе всего
+        к ней в любом месте слова (слогов в словах разное число, ZEP-130)."""
+        poses, heard = np.concatenate(self.poses), np.concatenate(self.heard)
+        return poses[[np.argmin(((heard - t) ** 2).sum(1)) for t in target]]
 
     def repeat(self, target, hear, nudge, rng, tries, start=None, praised=None):
         """Повтор: по памяти, потом tries проб рядом; оставляет пробу, если на слух она ближе к маме.
@@ -174,6 +174,8 @@ class Voice:
         на слух он дальше (ZEP-127). Возвращает (позы, услышанное, расстояние первой попытки)."""
         poses = self.recall(target)
         heard = hear(poses)
+        n = len(target)  # прошлый повтор — опора, только если слогов столько же
+        praised, start = (p if p is not None and len(p) == n else None for p in (praised, start))
         if praised is not None:
             poses, heard = praised, hear(praised)
         elif start is not None:
@@ -190,5 +192,18 @@ class Voice:
 
 
 def distance(a, b):
-    """Насколько звучание a не похоже на b: среднеквадратичная разница формы спектра."""
-    return float(np.sqrt(((np.asarray(a) - np.asarray(b)) ** 2).mean()))
+    """Насколько звучание a не похоже на b: среднеквадратичная разница формы спектра. Слогов разное
+    число — оба растянуты по времени до большего (линейно, нормировка длительности)."""
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    n = max(len(a), len(b))
+    a, b = _stretch(a, n), _stretch(b, n)
+    return float(np.sqrt(((a - b) ** 2).mean()))
+
+
+def _stretch(x, n):
+    """Части × полосы → n частей по времени (линейная интерполяция)."""
+    if len(x) == n:
+        return x
+    t = np.linspace(0.0, 1.0, n)
+    s = np.linspace(0.0, 1.0, len(x))
+    return np.stack([np.interp(t, s, x[:, k]) for k in range(x.shape[1])], 1)
