@@ -38,7 +38,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           REF: ${{ inputs.ref }}
           TRAIN_ARGS: ${{ inputs.train_args }}
-          ATTACH: ${{ inputs.attach && '--attach' || '' }}
+          ATTACH: ${{ inputs.attach }}
         run: |
           if [ -z "$KAGGLE_API_TOKEN$KAGGLE_KEY" ]; then
             echo "::error::Нет ключа Kaggle в секретах репозитория (KAGGLE_API_TOKEN или KAGGLE_USERNAME + KAGGLE_KEY)"
@@ -47,7 +47,8 @@ jobs:
           # как в kaggle.yml: новый ключ (KGAT_…) — KAGGLE_API_TOKEN, старый (32 символа) — KAGGLE_USERNAME + KAGGLE_KEY
           if [ -z "$KAGGLE_API_TOKEN" ] && [[ "$KAGGLE_KEY" == KGAT_* ]]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; fi
           if [ -n "$KAGGLE_API_TOKEN" ]; then unset KAGGLE_KEY KAGGLE_USERNAME; else unset KAGGLE_API_TOKEN; export KAGGLE_USERNAME="${KAGGLE_USERNAME:-zephyrmuldash}"; fi
-          python -m saltic_coder.launch --ref "$REF" --train-args "$TRAIN_ARGS" $ATTACH --out saltic-coder-out | tee -a "$GITHUB_STEP_SUMMARY"
+          extra=(); if [ "$ATTACH" = true ]; then extra=(--attach); fi
+          python -m saltic_coder.launch --ref "$REF" --train-args "$TRAIN_ARGS" "${extra[@]}" --out saltic-coder-out | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
