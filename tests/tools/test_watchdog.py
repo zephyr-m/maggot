@@ -216,3 +216,13 @@ def test_merge_queue_runs_pytest():
     pytest_job = text.split("\n  pytest:")[1].split("\n  saltic:")[0]
     # условие у pytest — только фильтр путей PR (ZEP-151): merge_group и остальные события идут всегда
     assert "if:" not in pytest_job or "github.event_name != 'pull_request' ||" in pytest_job
+
+
+def test_saltic_coder_only_pr_waits_for_lint():
+    # Given PR только в saltic_coder (pytest пропущен фильтром, ZEP-151), Then обязательная проверка «pytest»
+    # всё равно есть — заглушка ждёт lint и saltic и красная, если красные они.
+    text = (ROOT / ".github/workflows/tests.yml").read_text()
+    gate = text.split("\n  pytest-gate:")[1].split("\n  heavy:")[0]
+    assert "name: pytest" in gate
+    assert "needs: [changes, lint, saltic]" in gate
+    assert "needs.changes.outputs.brain != 'true'" in gate
