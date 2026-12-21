@@ -135,13 +135,14 @@ def test_live_log_reopens_while_running(tmp_path, monkeypatch):
 
 
 def test_attach_watches_without_push(tmp_path, monkeypatch):
-    # Given обучение уже идёт на Kaggle, When launch --attach, Then новая версия не пушится, а за идущей следим.
+    # Given обучение уже идёт на Kaggle, When launch --attach 2, Then новая версия не пушится, а следим именно
+    # за версией 2: без номера Kaggle берёт последнюю, а это может быть отменённая.
     calls = []
-    monkeypatch.setattr(launch.kaggle_run, "_kaggle", lambda *a: calls.append(a[:2]) or "")
+    monkeypatch.setattr(launch.kaggle_run, "_kaggle", lambda *a: calls.append(a) or "")
     monkeypatch.setattr(launch.kaggle_run, "_wait", lambda *_a, **_k: "kernelworkerstatus.complete")
     monkeypatch.setattr(launch.Progress, "follow", lambda *_a: None)
     monkeypatch.setattr(launch.subprocess, "run", lambda *_a, **_k: type("R", (), {"stdout": ""})())
     monkeypatch.setattr(launch, "summary", lambda _out: {"after": {"solved": 1}})
-    launch.main(["--attach", "--out", str(tmp_path)])
-    assert ("kernels", "push") not in calls
-    assert ("kernels", "output") in calls
+    launch.main(["--attach", "2", "--out", str(tmp_path)])
+    assert not [c for c in calls if c[:2] == ("kernels", "push")]
+    assert ("kernels", "output", "zephyrmuldash/saltic-coder/2") in [c[:3] for c in calls]

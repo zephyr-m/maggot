@@ -140,14 +140,16 @@ def main(argv=None):
     ap.add_argument("--hours", type=float, default=5.5, help="сколько ждать (лимит job GitHub — 6 ч)")
     ap.add_argument(
         "--attach",
-        action="store_true",
-        help="не пушить новую версию, а следить за уже идущей (лог, итог, бенч)",
+        metavar="ВЕРСИЯ",
+        help="не пушить новую версию, а следить за идущей версией N (лог, итог, бенч)",
     )
     a = ap.parse_args(argv)
     when = time.strftime("%d.%m %H:%M UTC", time.gmtime())
     if a.attach:
-        kid = f"{kaggle_run.USER}/{SLUG}"
-        progress = Progress(f"saltic-coder: слежу за идущим обучением на Kaggle, {when}")
+        kid = (
+            f"{kaggle_run.USER}/{SLUG}/{a.attach}"  # без версии Kaggle берёт последнюю — она может быть не та
+        )
+        progress = Progress(f"saltic-coder: слежу за версией {a.attach} на Kaggle, {when}")
     else:
         work = a.out / "kernel"
         shutil.rmtree(work, ignore_errors=True)
