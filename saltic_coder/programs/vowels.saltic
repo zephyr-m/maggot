@@ -1,0 +1,17 @@
+-- Посчитай гласные буквы в строке «паук прыгает точно» и выведи количество.
+
+use io
+use core.str
+
+program() {
+    @text = "паук прыгает точно"
+    @vowels = "аеёиоуыэюя"
+    @count = 0
+    drum (str.count(text)) {
+        (str.contains(vowels, str.letter(text, beat))) {
+            count = count + 1
+        }
+    }
+    io.show("{count}")
+    out none
+}

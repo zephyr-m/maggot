@@ -1,0 +1,41 @@
+-- Опиши Box Order с enum Status (NEW, PAID, SHIPPED, DONE) и навыком advance(), который двигает заказ на следующий статус (DONE остаётся DONE). Продвинь заказ 5 раз и выведи «доставлен», если статус DONE.
+
+use io
+
+Order = Box {
+    status = Status.NEW
+
+    Status = enum {
+        NEW,
+        PAID,
+        SHIPPED,
+        DONE
+    }
+
+    skill advance() {
+        (status) {
+            .NEW => {
+                status = Status.PAID
+            },
+            .PAID => {
+                status = Status.SHIPPED
+            },
+            .SHIPPED => {
+                status = Status.DONE
+            },
+            .DONE => { }
+        }
+        out none
+    }
+}
+
+program() {
+    @order = Order {}
+    drum (5) {
+        order.advance()
+    }
+    (order.status == Order.Status.DONE) {
+        io.show("доставлен")
+    }
+    out none
+}

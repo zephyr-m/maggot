@@ -1,0 +1,37 @@
+-- Опиши Box Phonebook с группами names и phones и навыком find(name), который для неизвестного имени возвращает error.NotFound. Добавь «Аня» 111 и «Борис» 222. Найди «Борис» и «Вера»; выведи номер или имя ошибки на своей строке.
+
+use io
+use core.group
+
+Phonebook = Box {
+    names = [],
+    phones = []
+
+    skill add(name, phone) {
+        names = group.add(names, name)
+        phones = group.add(phones, phone)
+        out none
+    }
+
+    skill find(name) {
+        drum (names) {
+            (group.get(names, beat) == name) {
+                out group.get(phones, beat)
+            }
+        }
+        out error.NotFound
+    }
+}
+
+program() {
+    @book = Phonebook {}
+    book.add("Аня", 111)
+    book.add("Борис", 222)
+    @phone = book.find("Борис")
+    io.show("{phone}")
+    book.find("Вера") rescue |err| {
+        io.show("{err}")
+        0
+    }
+    out none
+}

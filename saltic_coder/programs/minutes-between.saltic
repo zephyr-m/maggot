@@ -1,0 +1,18 @@
+-- Посчитай, сколько минут прошло между 09:45 и 13:20, и выведи число.
+
+use io
+
+Clock = Box {
+    skill minutes(hours, mins) {
+        out hours * 60 + mins
+    }
+}
+
+program() {
+    @clock = Clock {}
+    @start = clock.minutes(9, 45)
+    @finish = clock.minutes(13, 20)
+    @passed = finish - start
+    io.show("{passed}")
+    out none
+}

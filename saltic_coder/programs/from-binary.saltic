@@ -1,0 +1,17 @@
+-- Переведи двоичную строку «101101» в десятичное число и выведи его.
+
+use io
+use core.str
+
+program() {
+    @bits = "101101"
+    @value = 0
+    drum (str.count(bits)) {
+        value = value * 2
+        (str.letter(bits, beat) == "1") {
+            value = value + 1
+        }
+    }
+    io.show("{value}")
+    out none
+}

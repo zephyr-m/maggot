@@ -1,0 +1,23 @@
+-- Найди цифровой корень числа 9875 (складывай цифры, пока не останется одна) и выведи его.
+
+use io
+
+program() {
+    @n = 9875
+    always {
+        (n < 10) {
+            leave
+        }
+        @sum = 0
+        @rest = n
+        drum (10) {
+            (rest > 0) {
+                sum = sum + rest % 10
+                rest = rest / 10
+            }
+        }
+        n = sum
+    }
+    io.show("{n}")
+    out none
+}

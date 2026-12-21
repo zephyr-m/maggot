@@ -1,0 +1,25 @@
+-- Опиши Box Todo с группой tasks и навыком done(task), который для отсутствующей задачи возвращает error.NoSuchTask. В пустом списке отметь выполненной «уборка» и выведи имя ошибки.
+
+use io
+use core.group
+
+Todo = Box {
+    tasks = []
+
+    skill done(task) {
+        (group.contains(tasks, task) == no) {
+            out error.NoSuchTask
+        }
+        tasks = group.without(tasks, task)
+        out none
+    }
+}
+
+program() {
+    @todo = Todo {}
+    todo.done("уборка") rescue |err| {
+        io.show("{err}")
+        none
+    }
+    out none
+}

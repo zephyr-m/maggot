@@ -1,0 +1,20 @@
+-- Опиши Box Circle с полем radius и навыком area(), считающим площадь с π ≈ 314/100 целочисленно. Для радиуса 10 выведи площадь.
+
+use io
+
+Circle = Box {
+    radius = 0
+
+    skill area() {
+        out radius * radius * 314 / 100
+    }
+}
+
+program() {
+    @circle = Circle {
+        radius = 10
+    }
+    @area = circle.area()
+    io.show("{area}")
+    out none
+}

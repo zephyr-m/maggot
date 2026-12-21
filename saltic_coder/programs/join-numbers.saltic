@@ -1,0 +1,16 @@
+-- Собери строку из чисел от 1 до 5 через запятую с пробелом («1, 2, 3, 4, 5») и выведи её.
+
+use io
+
+program() {
+    @line = ""
+    drum (5) {
+        @n = beat + 1
+        (beat > 0) {
+            line = "{line}, "
+        }
+        line = "{line}{n}"
+    }
+    io.show(line)
+    out none
+}

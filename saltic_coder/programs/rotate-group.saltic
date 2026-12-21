@@ -1,0 +1,19 @@
+-- Сдвинь группу [1, 2, 3, 4, 5] циклически влево на 2 позиции и выведи результат через пробел.
+
+use io
+use core.group
+
+program() {
+    @items = [1, 2, 3, 4, 5]
+    @size = group.count(items)
+    @line = ""
+    drum (items) {
+        @n = group.get(items, (beat + 2) % size)
+        (beat > 0) {
+            line = "{line} "
+        }
+        line = "{line}{n}"
+    }
+    io.show(line)
+    out none
+}

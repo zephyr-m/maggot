@@ -1,0 +1,16 @@
+-- Посчитай сумму элементов группы [10, 1, 20, 2, 30, 3], стоящих на нечётных позициях (1, 3, 5 при счёте с нуля), и выведи её.
+
+use io
+use core.group
+
+program() {
+    @numbers = [10, 1, 20, 2, 30, 3]
+    @sum = 0
+    drum (numbers) {
+        (beat % 2 == 1) {
+            sum = sum + group.get(numbers, beat)
+        }
+    }
+    io.show("{sum}")
+    out none
+}

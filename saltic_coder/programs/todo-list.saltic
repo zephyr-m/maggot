@@ -1,0 +1,30 @@
+-- Опиши Box Todo с группой tasks и навыками add(task) и done(task) (убирает задачу через group.without). Добавь «купить хлеб», «написать код», «позвонить маме», выполни «написать код» и выведи оставшиеся задачи, каждую на своей строке.
+
+use io
+use core.group
+
+Todo = Box {
+    tasks = []
+
+    skill add(task) {
+        tasks = group.add(tasks, task)
+        out none
+    }
+
+    skill done(task) {
+        tasks = group.without(tasks, task)
+        out none
+    }
+}
+
+program() {
+    @todo = Todo {}
+    todo.add("купить хлеб")
+    todo.add("написать код")
+    todo.add("позвонить маме")
+    todo.done("написать код")
+    drum (todo.tasks) {
+        io.show(group.get(todo.tasks, beat))
+    }
+    out none
+}

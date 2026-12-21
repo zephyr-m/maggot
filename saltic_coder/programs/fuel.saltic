@@ -1,0 +1,33 @@
+-- Опиши Box Car с полями fuel = 40 и consumption = 8 (литров на 100 км) и навыком drive(km): если топлива не хватает — error.NoFuel. Проедь 200 км, потом 400 км; выведи остаток топлива или имя ошибки после каждой поездки.
+
+use io
+use core.group
+
+Car = Box {
+    fuel = 40,
+    consumption = 8
+
+    skill drive(km) {
+        @need = km * consumption / 100
+        (need > fuel) {
+            out error.NoFuel
+        }
+        fuel = fuel - need
+        out fuel
+    }
+}
+
+program() {
+    @car = Car {}
+    @trips = [200, 400]
+    drum (trips) {
+        @left = car.drive(group.get(trips, beat)) rescue |err| {
+            io.show("{err}")
+            -1
+        }
+        (left >= 0) {
+            io.show("{left}")
+        }
+    }
+    out none
+}

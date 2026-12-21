@@ -1,0 +1,29 @@
+-- Опиши Box Clicker с полями count = 0 и limit = 3 и навыком click(), который возвращает error.LimitReached, если счётчик уже на пределе. Кликни 5 раз; в конце выведи значение счётчика и сколько кликов было отклонено.
+
+use io
+
+Clicker = Box {
+    count = 0,
+    limit = 3
+
+    skill click() {
+        (count >= limit) {
+            out error.LimitReached
+        }
+        count = count + 1
+        out count
+    }
+}
+
+program() {
+    @clicker = Clicker {}
+    @rejected = 0
+    drum (5) {
+        clicker.click() rescue |err| {
+            rejected = rejected + 1
+            0
+        }
+    }
+    io.show("{clicker.count} {rejected}")
+    out none
+}

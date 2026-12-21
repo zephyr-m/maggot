@@ -1,0 +1,11 @@
+-- Проверь, есть ли число 42 в группе [7, 13, 42, 99], и выведи yes или no.
+
+use io
+use core.group
+
+program() {
+    @numbers = [7, 13, 42, 99]
+    @found = group.contains(numbers, 42)
+    io.show("{found}")
+    out none
+}

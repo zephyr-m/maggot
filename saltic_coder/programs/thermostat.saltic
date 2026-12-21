@@ -1,0 +1,27 @@
+-- Опиши Box Thermostat с полем target = 21 и навыком action(current): ниже цели на 2 и больше — «греть», выше на 2 и больше — «охлаждать», иначе «ждать». Для температур [17, 21, 25] выведи действие на своей строке.
+
+use io
+use core.group
+
+Thermostat = Box {
+    target = 21
+
+    skill action(current) {
+        (current <= target - 2) {
+            out "греть"
+        }
+        (current >= target + 2) {
+            out "охлаждать"
+        }
+        out "ждать"
+    }
+}
+
+program() {
+    @thermostat = Thermostat {}
+    @readings = [17, 21, 25]
+    drum (readings) {
+        io.show(thermostat.action(group.get(readings, beat)))
+    }
+    out none
+}

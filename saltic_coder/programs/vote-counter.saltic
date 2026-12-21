@@ -1,0 +1,20 @@
+-- Посчитай голоса из группы ["да", "нет", "да", "да", "нет"] и выведи «да: 3, нет: 2».
+
+use io
+use core.group
+
+program() {
+    @votes = ["да", "нет", "да", "да", "нет"]
+    @yes_count = 0
+    @no_count = 0
+    drum (votes) {
+        (group.get(votes, beat) == "да") {
+            yes_count = yes_count + 1
+        }
+        (group.get(votes, beat) == "нет") {
+            no_count = no_count + 1
+        }
+    }
+    io.show("да: {yes_count}, нет: {no_count}")
+    out none
+}

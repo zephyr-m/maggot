@@ -1,0 +1,16 @@
+-- Выведи слова строки «один два три четыре» в обратном порядке через пробел.
+
+use io
+use core.str
+use core.group
+
+program() {
+    @words = str.split("один два три четыре", " ")
+    @size = group.count(words)
+    @reversed = []
+    drum (words) {
+        reversed = group.add(reversed, group.get(words, size - 1 - beat))
+    }
+    io.show(str.join(reversed, " "))
+    out none
+}

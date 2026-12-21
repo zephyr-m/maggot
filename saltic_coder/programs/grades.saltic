@@ -1,0 +1,26 @@
+-- Для баллов [95, 72, 58, 85] выведи оценку: 90 и выше — «отлично», от 70 — «хорошо», иначе — «плохо». Оценку выбирает навык Box Grader.
+
+use io
+use core.group
+
+Grader = Box {
+    skill grade(score) {
+        (score >= 90) {
+            out "отлично"
+        }
+        (score >= 70) {
+            out "хорошо"
+        }
+        out "плохо"
+    }
+}
+
+program() {
+    @grader = Grader {}
+    @scores = [95, 72, 58, 85]
+    drum (scores) {
+        @mark = grader.grade(group.get(scores, beat))
+        io.show(mark)
+    }
+    out none
+}

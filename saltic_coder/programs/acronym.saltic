@@ -1,0 +1,15 @@
+-- Собери аббревиатуру заглавными буквами из фразы «акторная модель языка» и выведи её.
+
+use io
+use core.str
+use core.group
+
+program() {
+    @words = str.split("акторная модель языка", " ")
+    @acronym = ""
+    drum (words) {
+        acronym = str.concat(acronym, str.letter(group.get(words, beat), 0))
+    }
+    io.show(str.upper(acronym))
+    out none
+}

@@ -1,0 +1,19 @@
+-- Опиши Box Greeter с полем name и навыком hello(), который возвращает строку «Привет, <имя>!». Создай приветствие для имени «Зефир» и выведи его.
+
+use io
+
+Greeter = Box {
+    name = ""
+
+    skill hello() {
+        out "Привет, {name}!"
+    }
+}
+
+program() {
+    @greeter = Greeter {
+        name = "Зефир"
+    }
+    io.show(greeter.hello())
+    out none
+}

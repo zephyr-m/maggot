@@ -1,0 +1,29 @@
+-- Опиши Box Robot с полем steps = 0 и навыком move(command): «шаг» увеличивает steps, любая другая команда — error.UnknownCommand. Выполни ["шаг", "прыжок", "шаг"], для ошибки выведи её имя, в конце выведи число шагов.
+
+use io
+use core.group
+
+Robot = Box {
+    steps = 0
+
+    skill move(command) {
+        (command == "шаг") {
+            steps = steps + 1
+            out none
+        }
+        out error.UnknownCommand
+    }
+}
+
+program() {
+    @robot = Robot {}
+    @commands = ["шаг", "прыжок", "шаг"]
+    drum (commands) {
+        robot.move(group.get(commands, beat)) rescue |err| {
+            io.show("{err}")
+            none
+        }
+    }
+    io.show("{robot.steps}")
+    out none
+}

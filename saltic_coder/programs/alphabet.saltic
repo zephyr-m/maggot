@@ -1,0 +1,13 @@
+-- Выведи первые 10 букв латинского алфавита одной строкой, получая их из кодов байтов.
+
+use io
+use core.str
+
+program() {
+    @letters = ""
+    drum (10) {
+        letters = str.concat(letters, str.from_byte(97 + beat))
+    }
+    io.show(letters)
+    out none
+}

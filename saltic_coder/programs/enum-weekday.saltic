@@ -1,0 +1,58 @@
+-- Опиши Box Calendar с enum Day (MON, TUE, WED, THU, FRI, SAT, SUN) и навыком next(day). Начни с FRI, сделай 3 шага вперёд и выведи «выходной», если день SAT или SUN, иначе «рабочий».
+
+use io
+
+Calendar = Box {
+    Day = enum {
+        MON,
+        TUE,
+        WED,
+        THU,
+        FRI,
+        SAT,
+        SUN
+    }
+
+    skill next(day) {
+        (day) {
+            .MON => {
+                out Day.TUE
+            },
+            .TUE => {
+                out Day.WED
+            },
+            .WED => {
+                out Day.THU
+            },
+            .THU => {
+                out Day.FRI
+            },
+            .FRI => {
+                out Day.SAT
+            },
+            .SAT => {
+                out Day.SUN
+            },
+            .SUN => {
+                out Day.MON
+            }
+        }
+        out day
+    }
+}
+
+program() {
+    @calendar = Calendar {}
+    @day = Calendar.Day.FRI
+    drum (3) {
+        day = calendar.next(day)
+    }
+    @weekend = (day == Calendar.Day.SAT) ○○ (day == Calendar.Day.SUN)
+    (weekend) {
+        io.show("выходной")
+    }
+    (weekend == no) {
+        io.show("рабочий")
+    }
+    out none
+}

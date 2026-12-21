@@ -1,0 +1,16 @@
+-- Посчитай, сколько раз буква «а» встречается в строке «банан на балконе», и выведи число.
+
+use io
+use core.str
+
+program() {
+    @text = "банан на балконе"
+    @count = 0
+    drum (str.count(text)) {
+        (str.letter(text, beat) == "а") {
+            count = count + 1
+        }
+    }
+    io.show("{count}")
+    out none
+}

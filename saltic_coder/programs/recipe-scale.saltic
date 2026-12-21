@@ -1,0 +1,18 @@
+-- Рецепт на 2 порции: мука 300, сахар 100, яйца 2. Пересчитай на 6 порций и выведи количества через пробел в том же порядке.
+
+use io
+use core.group
+
+program() {
+    @amounts = [300, 100, 2]
+    @line = ""
+    drum (amounts) {
+        @scaled = group.get(amounts, beat) * 6 / 2
+        (beat > 0) {
+            line = "{line} "
+        }
+        line = "{line}{scaled}"
+    }
+    io.show(line)
+    out none
+}

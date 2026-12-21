@@ -1,0 +1,16 @@
+-- Выведи числа от 10 до 0 с шагом 2 через пробел в одну строку.
+
+use io
+
+program() {
+    @line = ""
+    drum (6) {
+        @n = 10 - beat * 2
+        (beat > 0) {
+            line = "{line} "
+        }
+        line = "{line}{n}"
+    }
+    io.show(line)
+    out none
+}

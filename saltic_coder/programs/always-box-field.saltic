@@ -1,0 +1,27 @@
+-- Собери строку «ааааа» в цикле always: внешнюю строковую переменную внутри always менять нельзя, поэтому копи её в поле Box Builder с навыком append(part). Выведи результат.
+
+use io
+use core.str
+
+Builder = Box {
+    text = ""
+
+    skill append(part) {
+        text = str.concat(text, part)
+        out none
+    }
+}
+
+program() {
+    @builder = Builder {}
+    @count = 0
+    always {
+        builder.append("а")
+        count = count + 1
+        (count == 5) {
+            leave
+        }
+    }
+    io.show(builder.text)
+    out none
+}

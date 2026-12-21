@@ -1,0 +1,22 @@
+-- Машина проехала 240 км за 3 часа. Опиши Box Trip с полями distance и hours и навыком speed() и выведи скорость в виде «80 км/ч».
+
+use io
+
+Trip = Box {
+    distance = 0,
+    hours = 0
+
+    skill speed() {
+        out distance / hours
+    }
+}
+
+program() {
+    @trip = Trip {
+        distance = 240,
+        hours = 3
+    }
+    @speed = trip.speed()
+    io.show("{speed} км/ч")
+    out none
+}

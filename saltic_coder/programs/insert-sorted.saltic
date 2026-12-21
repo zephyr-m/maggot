@@ -1,0 +1,34 @@
+-- Вставь число 6 в отсортированную группу [1, 4, 9, 12] так, чтобы порядок сохранился, и выведи результат через пробел.
+
+use io
+use core.group
+
+program() {
+    @numbers = [1, 4, 9, 12]
+    @value = 6
+    @result = []
+    @placed = no
+    drum (numbers) {
+        @n = group.get(numbers, beat)
+        (placed == no) {
+            (value < n) {
+                result = group.add(result, value)
+                placed = yes
+            }
+        }
+        result = group.add(result, n)
+    }
+    (placed == no) {
+        result = group.add(result, value)
+    }
+    @line = ""
+    drum (result) {
+        @n = group.get(result, beat)
+        (beat > 0) {
+            line = "{line} "
+        }
+        line = "{line}{n}"
+    }
+    io.show(line)
+    out none
+}

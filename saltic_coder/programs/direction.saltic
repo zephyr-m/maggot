@@ -1,0 +1,54 @@
+-- Опиши Box Compass с enum Side (NORTH, EAST, SOUTH, WEST) и навыком turn_right(). Начни с NORTH, повернись направо 3 раза и выведи сторону по-английски строчными буквами.
+
+use io
+
+Compass = Box {
+    side = Side.NORTH
+
+    Side = enum {
+        NORTH,
+        EAST,
+        SOUTH,
+        WEST
+    }
+
+    skill turn_right() {
+        (side) {
+            .NORTH => {
+                side = Side.EAST
+            },
+            .EAST => {
+                side = Side.SOUTH
+            },
+            .SOUTH => {
+                side = Side.WEST
+            },
+            .WEST => {
+                side = Side.NORTH
+            }
+        }
+        out none
+    }
+
+    skill name() {
+        (side == Side.NORTH) {
+            out "north"
+        }
+        (side == Side.EAST) {
+            out "east"
+        }
+        (side == Side.SOUTH) {
+            out "south"
+        }
+        out "west"
+    }
+}
+
+program() {
+    @compass = Compass {}
+    drum (3) {
+        compass.turn_right()
+    }
+    io.show(compass.name())
+    out none
+}

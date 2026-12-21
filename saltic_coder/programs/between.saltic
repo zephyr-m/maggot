@@ -1,0 +1,14 @@
+-- Для чисел [5, 12, 20, 25] выведи yes, если число лежит строго между 10 и 21, иначе no — каждый ответ на своей строке. Используй звено ○.
+
+use io
+use core.group
+
+program() {
+    @numbers = [5, 12, 20, 25]
+    drum (numbers) {
+        @n = group.get(numbers, beat)
+        @inside = (n > 10) ○ (n < 21)
+        io.show("{inside}")
+    }
+    out none
+}

@@ -1,0 +1,26 @@
+-- Раздели группу [1, 2, 3, 4, 5, 6, 7] на части по 3 элемента с помощью group.slice и выведи сумму каждой части на своей строке.
+
+use io
+use core.group
+
+program() {
+    @numbers = [1, 2, 3, 4, 5, 6, 7]
+    @size = group.count(numbers)
+    @start = 0
+    drum (3) {
+        (start < size) {
+            @stop = start + 3
+            (stop > size) {
+                stop = size
+            }
+            @chunk = group.slice(numbers, start, stop)
+            @sum = 0
+            drum (chunk) {
+                sum = sum + group.get(chunk, beat)
+            }
+            io.show("{sum}")
+            start = stop
+        }
+    }
+    out none
+}

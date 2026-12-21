@@ -1,0 +1,28 @@
+-- Сделай первую букву каждого слова строки «паук плетёт сеть» заглавной и выведи результат.
+
+use io
+use core.str
+use core.group
+
+Text = Box {
+    skill capitalize(word) {
+        @size = str.count(word)
+        @head = str.upper(str.letter(word, 0))
+        @rest = ""
+        drum (size - 1) {
+            rest = str.concat(rest, str.letter(word, beat + 1))
+        }
+        out str.concat(head, rest)
+    }
+}
+
+program() {
+    @text = Text {}
+    @words = str.split("паук плетёт сеть", " ")
+    @parts = []
+    drum (words) {
+        parts = group.add(parts, text.capitalize(group.get(words, beat)))
+    }
+    io.show(str.join(parts, " "))
+    out none
+}

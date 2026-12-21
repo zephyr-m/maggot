@@ -1,0 +1,20 @@
+-- Опиши Box Inventory с полями apples = 5 и pears = 3 и навыком total(). Продай 2 яблока (уменьши поле) и выведи общее количество фруктов.
+
+use io
+
+Inventory = Box {
+    apples = 5,
+    pears = 3
+
+    skill total() {
+        out apples + pears
+    }
+}
+
+program() {
+    @stock = Inventory {}
+    stock.apples = stock.apples - 2
+    @total = stock.total()
+    io.show("{total}")
+    out none
+}

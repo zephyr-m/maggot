@@ -1,0 +1,35 @@
+-- Опиши Box Robot с полями x и y (оба 0) и навыком move(command), где команда — «вверх», «вниз», «влево» или «вправо». Выполни команды ["вверх", "вверх", "вправо", "вниз", "вправо", "вправо"] и выведи координаты «x y».
+
+use io
+use core.group
+
+Robot = Box {
+    x = 0,
+    y = 0
+
+    skill move(command) {
+        (command == "вверх") {
+            y = y + 1
+        }
+        (command == "вниз") {
+            y = y - 1
+        }
+        (command == "влево") {
+            x = x - 1
+        }
+        (command == "вправо") {
+            x = x + 1
+        }
+        out none
+    }
+}
+
+program() {
+    @robot = Robot {}
+    @commands = ["вверх", "вверх", "вправо", "вниз", "вправо", "вправо"]
+    drum (commands) {
+        robot.move(group.get(commands, beat))
+    }
+    io.show("{robot.x} {robot.y}")
+    out none
+}

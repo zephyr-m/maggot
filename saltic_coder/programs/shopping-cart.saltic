@@ -1,0 +1,41 @@
+-- Опиши Box Item с полями name, price и count. Для корзины из «хлеб» 40×2, «молоко» 90×1, «сыр» 300×1 выведи итоговую стоимость.
+
+use io
+use core.group
+
+Item = Box {
+    name = "",
+    price = 0,
+    count = 0
+
+    skill cost() {
+        out price * count
+    }
+}
+
+program() {
+    @cart = [
+        Item {
+            name = "хлеб",
+            price = 40,
+            count = 2
+        },
+        Item {
+            name = "молоко",
+            price = 90,
+            count = 1
+        },
+        Item {
+            name = "сыр",
+            price = 300,
+            count = 1
+        }
+    ]
+    @total = 0
+    drum (cart) {
+        @item = group.get(cart, beat)
+        total = total + item.cost()
+    }
+    io.show("{total}")
+    out none
+}

@@ -1,0 +1,17 @@
+-- Посчитай, сколько файлов из ["main.saltic", "notes.txt", "box.saltic", "README.md"] оканчиваются на «.saltic», и выведи количество.
+
+use io
+use core.str
+use core.group
+
+program() {
+    @files = ["main.saltic", "notes.txt", "box.saltic", "README.md"]
+    @count = 0
+    drum (files) {
+        (str.ends_with(group.get(files, beat), ".saltic")) {
+            count = count + 1
+        }
+    }
+    io.show("{count}")
+    out none
+}

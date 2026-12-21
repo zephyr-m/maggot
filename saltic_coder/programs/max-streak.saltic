@@ -1,0 +1,23 @@
+-- Найди самую длинную серию подряд идущих единиц в группе [1, 1, 0, 1, 1, 1, 0, 1] и выведи её длину.
+
+use io
+use core.group
+
+program() {
+    @bits = [1, 1, 0, 1, 1, 1, 0, 1]
+    @best = 0
+    @current = 0
+    drum (bits) {
+        (group.get(bits, beat) == 1) {
+            current = current + 1
+            (current > best) {
+                best = current
+            }
+        }
+        (group.get(bits, beat) == 0) {
+            current = 0
+        }
+    }
+    io.show("{best}")
+    out none
+}

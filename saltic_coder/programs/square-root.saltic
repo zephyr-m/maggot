@@ -1,0 +1,16 @@
+-- Найди целую часть квадратного корня из 200 перебором и выведи её.
+
+use io
+
+program() {
+    @n = 200
+    @root = 0
+    always {
+        ((root + 1) * (root + 1) > n) {
+            leave
+        }
+        root = root + 1
+    }
+    io.show("{root}")
+    out none
+}

@@ -1,0 +1,14 @@
+-- Посчитай, сколько чисел от 1 до 50 делятся на 7, и выведи количество.
+
+use io
+
+program() {
+    @count = 0
+    drum (50) {
+        ((beat + 1) % 7 == 0) {
+            count = count + 1
+        }
+    }
+    io.show("{count}")
+    out none
+}

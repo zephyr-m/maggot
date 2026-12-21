@@ -1,0 +1,13 @@
+-- Посчитай строки в тексте из трёх строк «один», «два», «три», записанном через перевод строки, и выведи количество.
+
+use io
+use core.str
+use core.group
+
+program() {
+    @text = "один\nдва\nтри"
+    @lines = str.lines(text)
+    @count = group.count(lines)
+    io.show("{count}")
+    out none
+}

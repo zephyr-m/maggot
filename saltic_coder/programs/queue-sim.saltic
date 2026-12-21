@@ -1,0 +1,14 @@
+-- Касса обслуживает очередь: время обслуживания клиентов [3, 5, 2, 4] минут. Выведи для каждого клиента минуту, в которую он уйдёт, на своей строке.
+
+use io
+use core.group
+
+program() {
+    @service = [3, 5, 2, 4]
+    @clock = 0
+    drum (service) {
+        clock = clock + group.get(service, beat)
+        io.show("{clock}")
+    }
+    out none
+}

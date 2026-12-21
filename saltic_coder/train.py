@@ -7,6 +7,8 @@
 Рецепт — из руководства Unsloth по Gemma 4 (unsloth.ai/docs/models/gemma-4/train): FastModel,
 шаблон чата gemma-4 без размышлений, loss только по ответам, экспорт save_pretrained_gguf.
 Чекпоинт — каждые --save-steps шагов в OUT/checkpoints: оборванный прогон продолжается с него.
+--from-lora ПАПКА (ZEP-152) — доучивание готового адаптера: модель грузится вместе с ним, новый
+адаптер не создаётся, а учится старый; --skip-bench-before — бенч «до» уже известен.
 """
 
 # isort: split
@@ -172,6 +174,25 @@ def train(model, tokenizer, ds, a):
     return trainer.train(resume_from_checkpoint=bool(resumed))
 
 
+def new_lora(model, r):
+    stage(3, f"LoRA r={r}", "учим не всю модель, а маленькие добавки к её слоям: быстро и влезает в память")
+    model = FastModel.get_peft_model(
+        model,
+        finetune_vision_layers=False,
+        finetune_language_layers=True,
+        finetune_attention_modules=True,
+        finetune_mlp_modules=True,
+        r=r,
+        lora_alpha=r,
+        lora_dropout=0,
+        bias="none",
+        use_gradient_checkpointing="unsloth",
+        random_state=3407,
+    )
+    model.print_trainable_parameters()
+    return model
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--data", type=Path, required=True)
@@ -187,43 +208,43 @@ def main(argv=None):
     ap.add_argument("--save-steps", type=int, default=100)
     ap.add_argument("--bench-n", type=int, default=4)
     ap.add_argument("--quant", default="q4_k_m")
+    ap.add_argument("--from-lora", type=Path, help="папка готового адаптера: доучиваем его, а не новый")
+    ap.add_argument("--skip-bench-before", action="store_true", help="бенч «до» уже есть у прошлого прогона")
     ap.add_argument("--gguf-tmp", dest="gguf_tmp", type=Path, default=Path("/kaggle/temp/gguf"))
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     judge = {"saltic_home": a.saltic_home, "n": a.bench_n, "k": a.bench_n}
 
-    stage(1, f"загрузка {a.model}", "базовая модель; в 4 битах (QLoRA) она влезает в видеокарту Kaggle")
+    source = a.from_lora or a.model
+    stage(1, f"загрузка {source}", "базовая модель; в 4 битах (QLoRA) она влезает в видеокарту Kaggle")
     gpu = torch.cuda.get_device_properties(0)
     note(f"видеокарта: {gpu.name}, {gpu.total_memory / 2**30:.1f} ГБ; bf16: {torch.cuda.is_bf16_supported()}")
+    if a.from_lora:
+        base = json.loads((a.from_lora / "adapter_config.json").read_text(encoding="utf-8"))
+        note(f"готовый адаптер: базовая модель {base.get('base_model_name_or_path')}, r={base.get('r')}")
+    # папка адаптера вместо имени модели: Unsloth сам грузит базовую модель и надевает адаптер
     model, tokenizer = FastModel.from_pretrained(
-        model_name=a.model, dtype=None, max_seq_length=a.max_seq, load_in_4bit=not a.full_precision
+        model_name=str(source), dtype=None, max_seq_length=a.max_seq, load_in_4bit=not a.full_precision
     )
     tokenizer = get_chat_template(tokenizer, chat_template="gemma-4")  # без режима размышлений
     note(f"занято памяти видеокарты: {torch.cuda.memory_allocated() / 2**30:.1f} ГБ")
 
-    stage(2, "бенч до обучения", "точка отсчёта: что модель умеет на Saltic, пока его не видела")
-    note(f"{a.bench_n} ответа на задачу; судья — компилятор Saltic и вывод программы")
-    bench(make_generate(model, tokenizer), a.compiler, report=a.out / "bench_before.json", **judge)
+    if a.skip_bench_before:
+        stage(2, "бенч до обучения — пропуск", "точка отсчёта уже есть у прошлого прогона")
+    else:
+        stage(2, "бенч до обучения", "точка отсчёта: что модель умеет на Saltic сейчас")
+        note(f"{a.bench_n} ответа на задачу; судья — компилятор Saltic и вывод программы")
+        bench(make_generate(model, tokenizer), a.compiler, report=a.out / "bench_before.json", **judge)
 
-    stage(
-        3,
-        f"LoRA r={a.lora_r}",
-        "учим не всю модель, а маленькие добавки к её слоям: быстро и влезает в память",
-    )
-    model = FastModel.get_peft_model(
-        model,
-        finetune_vision_layers=False,
-        finetune_language_layers=True,
-        finetune_attention_modules=True,
-        finetune_mlp_modules=True,
-        r=a.lora_r,
-        lora_alpha=a.lora_r,
-        lora_dropout=0,
-        bias="none",
-        use_gradient_checkpointing="unsloth",
-        random_state=3407,
-    )
-    model.print_trainable_parameters()
+    if a.from_lora:
+        stage(3, "LoRA — готовый адаптер", "учим дальше те же добавки к слоям, новые не создаём")
+        lora = [p for n, p in model.named_parameters() if "lora_" in n]
+        for p in lora:
+            p.requires_grad_(True)  # адаптер с диска может прийти замороженным — тогда учить нечего
+        note(f"слоёв адаптера: {len(lora)}, обучаемых чисел: {sum(p.numel() for p in lora):,}")
+        model.print_trainable_parameters()
+    else:
+        model = new_lora(model, a.lora_r)
 
     stage(4, "данные", "пары «задача → код на Saltic» из твоих репозиториев, в шаблоне чата модели")
     ds = dataset(tokenizer, a.data)

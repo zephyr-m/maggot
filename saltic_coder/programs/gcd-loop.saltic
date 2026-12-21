@@ -1,0 +1,23 @@
+-- Найди наименьшее общее кратное чисел 12 и 18 навыком Box Multiples через перебор и выведи его.
+
+use io
+
+Multiples = Box {
+    skill lcm(a, b) {
+        @candidate = a
+        always {
+            (candidate % b == 0) {
+                leave
+            }
+            candidate = candidate + a
+        }
+        out candidate
+    }
+}
+
+program() {
+    @multiples = Multiples {}
+    @result = multiples.lcm(12, 18)
+    io.show("{result}")
+    out none
+}

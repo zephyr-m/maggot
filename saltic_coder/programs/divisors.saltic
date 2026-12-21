@@ -1,0 +1,21 @@
+-- Выведи все делители числа 36 через пробел.
+
+use io
+
+program() {
+    @n = 36
+    @line = ""
+    @first = yes
+    drum (n) {
+        @d = beat + 1
+        (n % d == 0) {
+            (first == no) {
+                line = "{line} "
+            }
+            line = "{line}{d}"
+            first = no
+        }
+    }
+    io.show(line)
+    out none
+}

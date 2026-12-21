@@ -1,0 +1,28 @@
+-- Опиши Box Library с группой books и навыками add(title) и has(title). Добавь «Война и мир» и «Мастер и Маргарита», затем выведи результат проверки has для «Мастер и Маргарита» и для «Идиот» на отдельных строках.
+
+use io
+use core.group
+
+Library = Box {
+    books = []
+
+    skill add(title) {
+        books = group.add(books, title)
+        out none
+    }
+
+    skill has(title) {
+        out group.contains(books, title)
+    }
+}
+
+program() {
+    @library = Library {}
+    library.add("Война и мир")
+    library.add("Мастер и Маргарита")
+    @first = library.has("Мастер и Маргарита")
+    @second = library.has("Идиот")
+    io.show("{first}")
+    io.show("{second}")
+    out none
+}

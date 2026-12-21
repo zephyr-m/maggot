@@ -1,0 +1,25 @@
+-- Компьютер угадывает загаданное число 37 в диапазоне 1–100 делением пополам. Выведи, за сколько попыток он угадал.
+
+use io
+
+program() {
+    @secret = 37
+    @low = 1
+    @high = 100
+    @tries = 0
+    always {
+        @guess = (low + high) / 2
+        tries = tries + 1
+        (guess == secret) {
+            leave
+        }
+        (guess < secret) {
+            low = guess + 1
+        }
+        (guess > secret) {
+            high = guess - 1
+        }
+    }
+    io.show("{tries}")
+    out none
+}
