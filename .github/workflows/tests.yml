@@ -105,6 +105,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: tools/saltic/smoke.sh
+      # бенч saltic_coder (ZEP-151): эталоны зелёные, кривой и неверный код не засчитан
+      - run: python3 -m saltic_coder.bench --self-test --compiler "$(tools/install_saltic.sh)"
 
   # Тяжёлое: вехи на 3 отложенных сидах, SB3, стадия 1, v4, УЗИ, рождение 2.0 (~30 мин на сид).
   # Для мержа НЕ обязательно: мерж по быстрым lint + pytest. Запуск: каждую ночь, вручную

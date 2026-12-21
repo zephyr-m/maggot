@@ -1,0 +1,20 @@
+use io
+
+Counter = Box {
+    value = 0
+
+    skill tick() {
+        value = value + 1
+        out value
+    }
+}
+
+program() {
+    @counter = Counter {}
+    drum (5) {
+        counter.tick()
+    }
+    @total = counter.value
+    io.show("{total}")
+    out none
+}

@@ -1,0 +1,19 @@
+use io
+
+program() {
+    drum (15) {
+        @n = beat + 1
+        @label = "{n}"
+        (n % 3 == 0) {
+            label = "Fizz"
+        }
+        (n % 5 == 0) {
+            label = "Buzz"
+        }
+        (n % 15 == 0) {
+            label = "FizzBuzz"
+        }
+        io.show(label)
+    }
+    out none
+}
