@@ -1,0 +1,17 @@
+-- Разверни цифры числа 12345 и выведи получившееся число.
+
+use io
+
+program() {
+    @number = 12345
+    @reversed = 0
+    always {
+        (number == 0) {
+            leave
+        }
+        reversed = reversed * 10 + number % 10
+        number = number / 10
+    }
+    io.show("{reversed}")
+    out none
+}

@@ -1,0 +1,13 @@
+-- Выведи лесенку из звёздочек высотой 4: в первой строке одна звёздочка, во второй две и так далее.
+
+use io
+use core.str
+
+program() {
+    @line = ""
+    drum (4) {
+        line = str.concat(line, "*")
+        io.show(line)
+    }
+    out none
+}

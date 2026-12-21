@@ -1,0 +1,17 @@
+-- Собери новую группу, где каждое число из [2, 5, 9] удвоено, и выведи её элементы, каждый на своей строке.
+
+use io
+use core.group
+
+program() {
+    @numbers = [2, 5, 9]
+    @doubled = []
+    drum (numbers) {
+        doubled = group.add(doubled, group.get(numbers, beat) * 2)
+    }
+    drum (doubled) {
+        @n = group.get(doubled, beat)
+        io.show("{n}")
+    }
+    out none
+}

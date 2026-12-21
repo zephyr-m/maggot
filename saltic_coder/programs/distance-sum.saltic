@@ -1,0 +1,34 @@
+-- Опиши Box Route с группой legs (длины участков [12, 7, 30, 5]) и навыками total() и longest(). Выведи общую длину и длину самого длинного участка через пробел.
+
+use io
+use core.group
+
+Route = Box {
+    legs = [12, 7, 30, 5]
+
+    skill total() {
+        @sum = 0
+        drum (legs) {
+            sum = sum + group.get(legs, beat)
+        }
+        out sum
+    }
+
+    skill longest() {
+        @best = 0
+        drum (legs) {
+            (group.get(legs, beat) > best) {
+                best = group.get(legs, beat)
+            }
+        }
+        out best
+    }
+}
+
+program() {
+    @route = Route {}
+    @total = route.total()
+    @longest = route.longest()
+    io.show("{total} {longest}")
+    out none
+}

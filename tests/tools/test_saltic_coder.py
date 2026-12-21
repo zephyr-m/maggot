@@ -53,7 +53,10 @@ def test_broken_code_never_reaches_dataset(tmp_path, monkeypatch):
         (repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (repo / rel).write_text(FILE.replace("wallet", rel.split("/")[-2]), encoding="utf-8")
     out = tmp_path / "data"
-    monkeypatch.setattr("sys.argv", ["collect", "--repos", str(repo), "--out", str(out), "--eval-share", "0"])
+    monkeypatch.setattr(
+        "sys.argv",
+        ["collect", "--repos", str(repo), "--out", str(out), "--eval-share", "0", "--programs-repeat", "0"],
+    )
     collect.main()
     paths = {
         json.loads(line)["path"] for line in (out / "train.jsonl").read_text(encoding="utf-8").splitlines()
@@ -157,3 +160,65 @@ def test_live_log_mojibake_is_undone():
     # управляющие байты Kaggle печатает «шапкой»: так «шаг» и пришёл в задачу на самом деле
     assert launch.unmangle("Ñ^HÐ°Ð³ 90/557 Â· Ð¾Ñ^AÑ^BÐ°Ð»Ð¾Ñ^AÑ^L") == "шаг 90/557 · осталось"
     assert launch.unmangle("x ^H y") == "x ^H y"
+
+
+def test_programs_do_not_overlap_bench():
+    # Given учебные программы (ZEP-152), When их сверяют с бенчем, Then ни задачи, ни решения бенча
+    # в них нет: иначе бенч «после» мерил бы зубрёжку, а не умение.
+    tasks, programs = bench.load_tasks(), bench.load_tasks(bench.PROGRAMS)
+    bench_code = {(bench.HERE.parent / t["solution"]).read_text(encoding="utf-8").strip() for t in tasks}
+    assert len(programs) >= 200
+    assert len({p["id"] for p in programs}) == len(programs)
+    assert not {p["id"] for p in programs} & {t["id"] for t in tasks}
+    assert not {p["prompt"] for p in programs} & {t["prompt"] for t in tasks}
+    for p in programs:
+        code = (bench.HERE.parent / p["solution"]).read_text(encoding="utf-8")
+        assert code.strip() not in bench_code, p["id"]
+        assert "io.show" in code, p["id"]  # вывод программой, а не out — то, чего модели не хватило
+
+
+def test_program_example_is_bench_shaped():
+    # Given учебная программа, When collect делает пример, Then вопрос — как в бенче, ответ — её код.
+    ex = collect.program_examples(bench.PROGRAMS)
+    first = bench.load_tasks(bench.PROGRAMS)[0]
+    assert ex[0]["kind"] == "program"
+    assert ex[0]["messages"][0]["content"] == bench.prompt(first)
+    code = (bench.HERE.parent / first["solution"]).read_text(encoding="utf-8")
+    assert ex[0]["messages"][1]["content"] == collect.fence(code)
+
+
+def test_kernel_continues_from_lora(tmp_path):
+    # Given доучивание, When собран ноутбук, Then набор данных с адаптером подключён, аргументы вписаны.
+    launch.kernel("main", tmp_path, "--skip-bench-before", "--sample 400", launch.DATASET)
+    meta = json.loads((tmp_path / "kernel-metadata.json").read_text(encoding="utf-8"))
+    code = (tmp_path / "kaggle_train.py").read_text(encoding="utf-8")
+    assert meta["dataset_sources"] == ["zephyrmuldash/saltic-coder-lora"]
+    assert "COLLECT_ARGS = '--sample 400'" in code
+    assert "FROM_LORA = 'zephyrmuldash/saltic-coder-lora'" in code
+
+
+def test_upload_lora_takes_only_adapter(tmp_path, monkeypatch):
+    # Given вывод версии с адаптером, When адаптер выгружается, Then качается только lora/, набор
+    # данных создаётся из его файлов и ждёт готовности Kaggle.
+    calls = []
+
+    def fake_kaggle(*args):
+        calls.append(args)
+        lora = tmp_path / "lora-upload" / "output" / "out" / "lora"
+        lora.mkdir(parents=True)
+        (lora / "adapter_config.json").write_text("{}", encoding="utf-8")
+        return ""
+
+    def fake_run(cmd, **_kw):
+        calls.append(tuple(cmd))
+        return launch.subprocess.CompletedProcess(cmd, 0, "ready", "")
+
+    monkeypatch.setattr(launch.kaggle_run, "_kaggle", fake_kaggle)
+    monkeypatch.setattr(launch.subprocess, "run", fake_run)
+    assert launch.upload_lora("2", tmp_path / "lora-upload") == launch.DATASET
+    assert calls[0][:2] == ("kernels", "output") and "zephyrmuldash/saltic-coder/2" in calls[0]
+    assert calls[0][-2:] == ("--file-pattern", "lora/")
+    data = tmp_path / "lora-upload" / "dataset"
+    assert (data / "adapter_config.json").exists()
+    assert json.loads((data / "dataset-metadata.json").read_text(encoding="utf-8"))["id"] == launch.DATASET
+    assert any(c[:3] == ("kaggle", "datasets", "create") for c in calls)

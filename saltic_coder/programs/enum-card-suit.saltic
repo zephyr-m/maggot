@@ -1,0 +1,44 @@
+-- Опиши Box Card с enum Suit (HEARTS, DIAMONDS, CLUBS, SPADES) и навыком color(), который возвращает «красная» или «чёрная». Для карт с мастями DIAMONDS и SPADES выведи цвет на своей строке.
+
+use io
+
+Card = Box {
+    suit = Suit.HEARTS
+
+    Suit = enum {
+        HEARTS,
+        DIAMONDS,
+        CLUBS,
+        SPADES
+    }
+
+    skill color() {
+        (suit) {
+            .HEARTS => {
+                out "красная"
+            },
+            .DIAMONDS => {
+                out "красная"
+            },
+            .CLUBS => {
+                out "чёрная"
+            },
+            .SPADES => {
+                out "чёрная"
+            }
+        }
+        out ""
+    }
+}
+
+program() {
+    @first = Card {
+        suit = Card.Suit.DIAMONDS
+    }
+    @second = Card {
+        suit = Card.Suit.SPADES
+    }
+    io.show(first.color())
+    io.show(second.color())
+    out none
+}

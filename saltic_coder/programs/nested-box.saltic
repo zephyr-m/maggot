@@ -1,0 +1,37 @@
+-- Опиши Box Robot с вложенным Box Battery (поле charge = 100) и навыком work(), который тратит 30 заряда, а при заряде меньше 30 возвращает error.LowBattery. Работай, пока не поймаешь ошибку; выведи, сколько раз робот успел поработать.
+
+use io
+
+Robot = Box {
+    battery = Robot.Battery {},
+    jobs = 0
+
+    Battery = Box {
+        charge = 100
+    }
+
+    skill work() {
+        (battery.charge < 30) {
+            out error.LowBattery
+        }
+        battery.charge = battery.charge - 30
+        jobs = jobs + 1
+        out none
+    }
+}
+
+program() {
+    @robot = Robot {}
+    @stopped = no
+    always {
+        robot.work() rescue |err| {
+            stopped = yes
+            none
+        }
+        (stopped) {
+            leave
+        }
+    }
+    io.show("{robot.jobs}")
+    out none
+}

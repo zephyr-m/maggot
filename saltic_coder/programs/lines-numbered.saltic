@@ -1,0 +1,16 @@
+-- Разбей текст из трёх строк «утро», «день», «вечер» (через перевод строки) с помощью str.lines и выведи каждую строку с номером в виде «1. утро».
+
+use io
+use core.str
+use core.group
+
+program() {
+    @text = "утро\nдень\nвечер"
+    @lines = str.lines(text)
+    drum (lines) {
+        @number = beat + 1
+        @line = group.get(lines, beat)
+        io.show("{number}. {line}")
+    }
+    out none
+}

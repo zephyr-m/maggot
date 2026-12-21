@@ -1,0 +1,14 @@
+-- Выведи сумму главной диагонали матрицы [[2, 0, 1], [3, 5, 4], [6, 7, 9]].
+
+use io
+use core.group
+
+program() {
+    @matrix = [[2, 0, 1], [3, 5, 4], [6, 7, 9]]
+    @sum = 0
+    drum (matrix) {
+        sum = sum + group.get(group.get(matrix, beat), beat)
+    }
+    io.show("{sum}")
+    out none
+}

@@ -1,0 +1,19 @@
+-- Для слов строки «мир тесен как сеть» выведи длину каждого слова через пробел.
+
+use io
+use core.str
+use core.group
+
+program() {
+    @words = str.split("мир тесен как сеть", " ")
+    @line = ""
+    drum (words) {
+        @size = str.count(group.get(words, beat))
+        (beat > 0) {
+            line = "{line} "
+        }
+        line = "{line}{size}"
+    }
+    io.show(line)
+    out none
+}

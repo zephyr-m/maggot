@@ -1,0 +1,20 @@
+-- Выведи пирамиду высотой 3 из звёздочек, выровненную по центру пробелами: «  *», « ***», «*****».
+
+use io
+use core.str
+
+program() {
+    @height = 3
+    drum (height) {
+        @row = beat
+        @line = ""
+        drum (height - 1 - row) {
+            line = str.concat(line, " ")
+        }
+        drum (row * 2 + 1) {
+            line = str.concat(line, "*")
+        }
+        io.show(line)
+    }
+    out none
+}

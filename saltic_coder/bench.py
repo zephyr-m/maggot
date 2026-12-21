@@ -26,6 +26,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 TASKS = HERE / "bench" / "tasks.jsonl"
+# учебные программы (ZEP-152): задача → каноническое решение, тот же формат, что у бенча
+PROGRAMS = HERE / "programs" / "tasks.jsonl"
 ANSWER_HINT = "Ответь кодом в одном блоке ```saltic```."
 FENCE = re.compile(r"```(?:saltic)?[ \t]*\n(.*?)```", re.DOTALL)
 HEAP = "268435456"
@@ -114,11 +116,11 @@ def _row(task, answers, results, k):
     }
 
 
-def run(generate, compiler, *, saltic_home=None, n=1, k=1, rung=None, report=None, log=print):
+def run(generate, compiler, *, saltic_home=None, n=1, k=1, rung=None, report=None, log=print, tasks=TASKS):
     """generate(prompt, n) -> список из n ответов модели. → (сводка, строки по задачам)."""
     rows = []
     with tempfile.TemporaryDirectory() as tmp:
-        for t in load_tasks(rung=rung):
+        for t in load_tasks(tasks, rung=rung):
             answers = generate(prompt(t), n)
             results = [
                 judge(extract_code(a), t["expected_stdout"], compiler, tmp, saltic_home) for a in answers
@@ -145,15 +147,24 @@ def run(generate, compiler, *, saltic_home=None, n=1, k=1, rung=None, report=Non
     return summary, rows
 
 
-def references(task_prompt, n):
-    """Ответ «модели» — эталонное решение задачи (санити бенча)."""
-    by_prompt = {prompt(t): (HERE.parent / t["solution"]).read_text(encoding="utf-8") for t in load_tasks()}
-    return [by_prompt[task_prompt]] * n
+def references(tasks=TASKS):
+    """«Модель», которая отвечает эталонным решением задачи (санити бенча и учебных программ)."""
+    by_prompt = {
+        prompt(t): (HERE.parent / t["solution"]).read_text(encoding="utf-8") for t in load_tasks(tasks)
+    }
+
+    def generate(task_prompt, n):
+        return [by_prompt[task_prompt]] * n
+
+    return generate
 
 
 def self_test(compiler, saltic_home=None):
-    """Эталоны — все зелёные; кривой код и неверный вывод — ни одного засчитанного."""
-    ok, _ = run(references, compiler, saltic_home=saltic_home)
+    """Эталоны бенча и учебные программы — все зелёные; кривой код и неверный вывод — ни одного
+    засчитанного."""
+    ok, _ = run(references(), compiler, saltic_home=saltic_home)
+    quiet = lambda _s: None  # noqa: E731 — 200 строк учебных программ в лог не нужны, нужен итог
+    programs, _ = run(references(PROGRAMS), compiler, saltic_home=saltic_home, log=quiet, tasks=PROGRAMS)
     wrong = '```saltic\nuse io\n\nprogram() {\n    io.show("не то")\n    out none\n}\n```'
     broken = "```saltic\nuse io\nprogram() {\n    io.show(\n}\n```"
     bad, rows = run(
@@ -162,10 +173,13 @@ def self_test(compiler, saltic_home=None):
     fails = []
     if ok["solved"] != ok["tasks"]:
         fails.append(f"эталоны: {ok['solved']}/{ok['tasks']}")
+    if programs["solved"] != programs["tasks"]:
+        fails.append(f"учебные программы: {programs['solved']}/{programs['tasks']}")
     if bad["solved"]:
         fails.append(f"неверные ответы засчитаны: {bad['solved']}")
     if any(r["compiled"] != 1 for r in rows):
         fails.append("кривой код собрался или верный не собрался")
+    print(f"учебные программы: {programs['solved']}/{programs['tasks']} собрались и вывели ожидаемое")
     print("self-test:", "; ".join(fails) or "ok")
     return not fails
 

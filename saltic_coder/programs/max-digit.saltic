@@ -1,0 +1,19 @@
+-- Найди самую большую цифру числа 4719 и выведи её.
+
+use io
+
+program() {
+    @n = 4719
+    @best = 0
+    always {
+        (n == 0) {
+            leave
+        }
+        (n % 10 > best) {
+            best = n % 10
+        }
+        n = n / 10
+    }
+    io.show("{best}")
+    out none
+}

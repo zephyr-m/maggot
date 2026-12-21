@@ -1,0 +1,16 @@
+-- Посчитай, какой по счёту день года 15 марта в невисокосном году, и выведи число.
+
+use io
+use core.group
+
+program() {
+    @month_days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+    @month = 3
+    @day = 15
+    @total = day
+    drum (month - 1) {
+        total = total + group.get(month_days, beat)
+    }
+    io.show("{total}")
+    out none
+}

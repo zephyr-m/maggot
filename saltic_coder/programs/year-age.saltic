@@ -1,0 +1,22 @@
+-- Опиши Box Person с полями name и born и навыком age(year). Для «Ольга», рождённой в 1990, выведи «Ольга: 36» для 2026 года.
+
+use io
+
+Person = Box {
+    name = "",
+    born = 0
+
+    skill age(year) {
+        out year - born
+    }
+}
+
+program() {
+    @person = Person {
+        name = "Ольга",
+        born = 1990
+    }
+    @age = person.age(2026)
+    io.show("{person.name}: {age}")
+    out none
+}

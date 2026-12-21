@@ -1,0 +1,29 @@
+-- Опиши Box Signup с навыком check(name): пустое имя — error.Empty, длиннее 10 букв — error.TooLong, иначе вернуть имя строчными буквами. Проверь «Zephyr», «» и «VeryLongUserName»; для каждого выведи результат или имя ошибки.
+
+use io
+use core.str
+use core.group
+
+Signup = Box {
+    skill check(name) {
+        (str.is_empty(name)) {
+            out error.Empty
+        }
+        (str.count(name) > 10) {
+            out error.TooLong
+        }
+        out str.lower(name)
+    }
+}
+
+program() {
+    @signup = Signup {}
+    @names = ["Zephyr", "", "VeryLongUserName"]
+    drum (names) {
+        @result = signup.check(group.get(names, beat)) rescue |err| {
+            "{err}"
+        }
+        io.show(result)
+    }
+    out none
+}

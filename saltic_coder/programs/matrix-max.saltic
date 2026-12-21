@@ -1,0 +1,22 @@
+-- Найди наибольшее число в матрице [[3, 8, 1], [9, 2, 7], [4, 6, 5]] и выведи его вместе с номером строки (с нуля) через пробел.
+
+use io
+use core.group
+
+program() {
+    @matrix = [[3, 8, 1], [9, 2, 7], [4, 6, 5]]
+    @best = 0
+    @best_row = 0
+    drum (matrix) {
+        @row = group.get(matrix, beat)
+        @index = beat
+        drum (row) {
+            (group.get(row, beat) > best) {
+                best = group.get(row, beat)
+                best_row = index
+            }
+        }
+    }
+    io.show("{best} {best_row}")
+    out none
+}

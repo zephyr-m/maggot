@@ -1,0 +1,10 @@
+-- Выведи первые пять букв строки «программа» с помощью str.slice.
+
+use io
+use core.str
+
+program() {
+    @word = "программа"
+    io.show(str.slice(word, 0, 5))
+    out none
+}

@@ -1,0 +1,28 @@
+-- Для чисел [123, 45, 6] выведи сумму цифр каждого числа на своей строке. Сумму считает навык Box Digits.
+
+use io
+use core.group
+
+Digits = Box {
+    skill sum(n) {
+        @total = 0
+        always {
+            (n == 0) {
+                leave
+            }
+            total = total + n % 10
+            n = n / 10
+        }
+        out total
+    }
+}
+
+program() {
+    @digits = Digits {}
+    @numbers = [123, 45, 6]
+    drum (numbers) {
+        @s = digits.sum(group.get(numbers, beat))
+        io.show("{s}")
+    }
+    out none
+}

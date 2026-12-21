@@ -1,0 +1,20 @@
+-- Возведи 3 в степень 7 через Box Power с навыком raise(base, exponent) и выведи результат.
+
+use io
+
+Power = Box {
+    skill raise(base, exponent) {
+        @result = 1
+        drum (exponent) {
+            result = result * base
+        }
+        out result
+    }
+}
+
+program() {
+    @power = Power {}
+    @value = power.raise(3, 7)
+    io.show("{value}")
+    out none
+}

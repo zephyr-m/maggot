@@ -1,0 +1,17 @@
+-- Найди наименьшее число в группе [17, 4, 9, 23, 2, 11] и выведи его.
+
+use io
+use core.group
+
+program() {
+    @numbers = [17, 4, 9, 23, 2, 11]
+    @smallest = group.get(numbers, 0)
+    drum (numbers) {
+        @n = group.get(numbers, beat)
+        (n < smallest) {
+            smallest = n
+        }
+    }
+    io.show("{smallest}")
+    out none
+}

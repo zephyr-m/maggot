@@ -1,0 +1,19 @@
+-- Выведи таблицу умножения 3 на 3: в каждой строке произведения через пробел.
+
+use io
+
+program() {
+    drum (3) {
+        @row = beat + 1
+        @line = ""
+        drum (3) {
+            @value = row * (beat + 1)
+            (beat > 0) {
+                line = "{line} "
+            }
+            line = "{line}{value}"
+        }
+        io.show(line)
+    }
+    out none
+}

@@ -1,0 +1,35 @@
+-- Опиши Box Fraction с полями top и bottom и навыком simplified(), который сокращает дробь через НОД (вычисли его в навыке циклом). Сократи 12/16 и выведи «3/4».
+
+use io
+
+Fraction = Box {
+    top = 0,
+    bottom = 1
+
+    skill simplified() {
+        @a = top
+        @b = bottom
+        always {
+            (b == 0) {
+                leave
+            }
+            @rest = a % b
+            a = b
+            b = rest
+        }
+        out Fraction {
+            top = top / a,
+            bottom = bottom / a
+        }
+    }
+}
+
+program() {
+    @fraction = Fraction {
+        top = 12,
+        bottom = 16
+    }
+    @small = fraction.simplified()
+    io.show("{small.top}/{small.bottom}")
+    out none
+}

@@ -1,0 +1,17 @@
+-- Посчитай сумму всех чисел в группе групп [[1, 2, 3], [4, 5, 6], [7, 8, 9]] и выведи её.
+
+use io
+use core.group
+
+program() {
+    @rows = [[1, 2, 3], [4, 5, 6], [7, 8, 9]]
+    @sum = 0
+    drum (rows) {
+        @row = group.get(rows, beat)
+        drum (row) {
+            sum = sum + group.get(row, beat)
+        }
+    }
+    io.show("{sum}")
+    out none
+}

@@ -1,0 +1,26 @@
+-- Опиши Box Account с полем balance = 30 и навыком withdraw(amount), который при нехватке денег возвращает error.InsufficientFunds. Сними 50, поймай ошибку через rescue и выведи её имя, затем выведи баланс.
+
+use io
+
+Account = Box {
+    balance = 30
+
+    skill withdraw(amount) {
+        (amount > balance) {
+            out error.InsufficientFunds
+        }
+        balance = balance - amount
+        out balance
+    }
+}
+
+program() {
+    @account = Account {}
+    account.withdraw(50) rescue |err| {
+        io.show("{err}")
+        0
+    }
+    @balance = account.balance
+    io.show("{balance}")
+    out none
+}

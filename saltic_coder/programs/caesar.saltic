@@ -1,0 +1,16 @@
+-- Зашифруй слово «abc» шифром Цезаря со сдвигом 3 (только латинские строчные буквы) и выведи результат.
+
+use io
+use core.str
+
+program() {
+    @word = "abc"
+    @result = ""
+    drum (str.count(word)) {
+        @code = str.byte(word, beat)
+        @shifted = (code - 97 + 3) % 26 + 97
+        result = str.concat(result, str.from_byte(shifted))
+    }
+    io.show(result)
+    out none
+}

@@ -1,0 +1,19 @@
+-- Для строк ["паук", "", "сеть"] выведи «пусто» для пустой строки и саму строку иначе, каждую на своей строке.
+
+use io
+use core.str
+use core.group
+
+program() {
+    @texts = ["паук", "", "сеть"]
+    drum (texts) {
+        @text = group.get(texts, beat)
+        (str.is_empty(text)) {
+            io.show("пусто")
+        }
+        (str.is_empty(text) == no) {
+            io.show(text)
+        }
+    }
+    out none
+}

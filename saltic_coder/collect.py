@@ -1,16 +1,21 @@
 """Датасет для дообучения из репозиториев Saltic (ZEP-151).
 
-Два вида примеров:
-  file   — шапка файла (комментарии --) → весь файл. Шапка в Saltic и есть
-           описание задачи, так что это готовые пары «что сделать → код».
-  skill  — файл, где тело одного навыка заменено на <ДОПИШИ> → этот навык.
-           Учит писать код в контексте своего Box и своих use.
+Три вида примеров:
+  file    — шапка файла (комментарии --) → весь файл. Шапка в Saltic и есть
+            описание задачи, так что это готовые пары «что сделать → код».
+  skill   — файл, где тело одного навыка заменено на <ДОПИШИ> → этот навык.
+            Учит писать код в контексте своего Box и своих use.
+  program — учебная программа (ZEP-152, saltic_coder/programs): задача в виде бенча →
+            короткое каноническое решение с выводом через io.show. Только в train.
 
 Код берётся только с HEAD репозиториев: он уже прошёл global-check автора.
 Папки с намеренно ошибочным кодом (эталоны ошибок чекера, фикстуры) исключены.
 
 Пример:
     python -m saltic_coder.collect --repos ../saltic ../saltic-soft ../saltic-registry --out data
+
+Доучивание от готового адаптера (ZEP-152): --sample 400 --programs-repeat 3 — учебные программы
+трижды и 400 случайных примеров из репозиториев, чтобы не забыть остальное.
 """
 
 import argparse
@@ -20,6 +25,8 @@ import random
 import re
 from pathlib import Path
 
+HERE = Path(__file__).resolve().parent
+PROGRAMS = HERE / "programs" / "tasks.jsonl"
 ANSWER_HINT = "Ответь кодом в одном блоке ```saltic```."
 
 # Намеренно ошибочный код: учить на нём нельзя.
@@ -111,6 +118,25 @@ def skill_example(rel, text, name, start, end, max_chars):
     }
 
 
+def program_examples(path):
+    """Учебные программы → пары «задача, как в бенче → код». Подсказка та же, что у бенча."""
+    rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
+    return [
+        {
+            "path": r["solution"],
+            "kind": "program",
+            "messages": [
+                {"role": "user", "content": r["prompt"] + "\n\n" + ANSWER_HINT},
+                {
+                    "role": "assistant",
+                    "content": fence((HERE.parent / r["solution"]).read_text(encoding="utf-8")),
+                },
+            ],
+        }
+        for r in rows
+    ]
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--repos", nargs="+", required=True)
@@ -121,6 +147,13 @@ def main():
     ap.add_argument("--skills-per-file", type=int, default=4)
     ap.add_argument("--eval-share", type=float, default=0.05)
     ap.add_argument("--seed", type=int, default=3407)
+    ap.add_argument("--programs", type=Path, default=PROGRAMS, help="учебные программы (tasks.jsonl)")
+    ap.add_argument(
+        "--programs-repeat", type=int, default=1, help="сколько раз учебные программы идут в train"
+    )
+    ap.add_argument(
+        "--sample", type=int, default=0, help="оставить в train N примеров из репозиториев (0 — все)"
+    )
     args = ap.parse_args()
 
     rnd = random.Random(args.seed)
@@ -134,6 +167,7 @@ def main():
         "no_header": 0,
         "file": 0,
         "skill": 0,
+        "program": 0,
         "lines": 0,
     }
 
@@ -176,6 +210,12 @@ def main():
                 bucket.append(ex)
                 stats["skill"] += 1
 
+    rnd.shuffle(train)
+    if args.sample:
+        train = train[: args.sample]
+    programs = program_examples(args.programs)
+    stats["program"] = len(programs)
+    train += programs * args.programs_repeat
     rnd.shuffle(train)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)

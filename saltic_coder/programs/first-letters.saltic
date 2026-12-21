@@ -1,0 +1,16 @@
+-- Выведи первые буквы слов строки «маленький умный паук», склеенные в одно слово.
+
+use io
+use core.str
+use core.group
+
+program() {
+    @words = str.split("маленький умный паук", " ")
+    @initials = ""
+    drum (words) {
+        @first = str.letter(group.get(words, beat), 0)
+        initials = str.concat(initials, first)
+    }
+    io.show(initials)
+    out none
+}

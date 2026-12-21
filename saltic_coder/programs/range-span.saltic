@@ -1,0 +1,22 @@
+-- Выведи размах группы [15, 3, 22, 8, 11] (разность наибольшего и наименьшего).
+
+use io
+use core.group
+
+program() {
+    @numbers = [15, 3, 22, 8, 11]
+    @low = group.get(numbers, 0)
+    @high = group.get(numbers, 0)
+    drum (numbers) {
+        @n = group.get(numbers, beat)
+        (n < low) {
+            low = n
+        }
+        (n > high) {
+            high = n
+        }
+    }
+    @span = high - low
+    io.show("{span}")
+    out none
+}

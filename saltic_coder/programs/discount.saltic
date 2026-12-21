@@ -1,0 +1,16 @@
+-- Товары стоят [1200, 450, 3000]. Скидка 10% действует на товары дороже 1000. Выведи цены после скидки, каждую на своей строке.
+
+use io
+use core.group
+
+program() {
+    @prices = [1200, 450, 3000]
+    drum (prices) {
+        @price = group.get(prices, beat)
+        (price > 1000) {
+            price = price - price / 10
+        }
+        io.show("{price}")
+    }
+    out none
+}

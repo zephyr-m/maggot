@@ -1,0 +1,36 @@
+-- Отсортируй группу [5, 2, 9, 1, 7] по возрастанию навыком Box Sorter (пузырьком через group.replaced) и выведи числа через пробел.
+
+use io
+use core.group
+
+Sorter = Box {
+    skill sort(items) {
+        @size = group.count(items)
+        drum (size) {
+            drum (size - 1) {
+                @left = group.get(items, beat)
+                @right = group.get(items, beat + 1)
+                (left > right) {
+                    items = group.replaced(items, beat, right)
+                    items = group.replaced(items, beat + 1, left)
+                }
+            }
+        }
+        out items
+    }
+}
+
+program() {
+    @sorter = Sorter {}
+    @sorted = sorter.sort([5, 2, 9, 1, 7])
+    @line = ""
+    drum (sorted) {
+        @n = group.get(sorted, beat)
+        (beat > 0) {
+            line = "{line} "
+        }
+        line = "{line}{n}"
+    }
+    io.show(line)
+    out none
+}

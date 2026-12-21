@@ -1,0 +1,22 @@
+-- Посчитай, сколько пар чисел из группы [1, 5, 3, 7, 9, 2] дают в сумме 10 (каждая пара один раз), и выведи количество.
+
+use io
+use core.group
+
+program() {
+    @numbers = [1, 5, 3, 7, 9, 2]
+    @size = group.count(numbers)
+    @pairs = 0
+    drum (size) {
+        @i = beat
+        drum (size) {
+            (beat > i) {
+                (group.get(numbers, i) + group.get(numbers, beat) == 10) {
+                    pairs = pairs + 1
+                }
+            }
+        }
+    }
+    io.show("{pairs}")
+    out none
+}

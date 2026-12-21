@@ -1,0 +1,19 @@
+-- Сложи попарно элементы групп [1, 2, 3] и [10, 20, 30] и выведи суммы через пробел.
+
+use io
+use core.group
+
+program() {
+    @left = [1, 2, 3]
+    @right = [10, 20, 30]
+    @line = ""
+    drum (left) {
+        @sum = group.get(left, beat) + group.get(right, beat)
+        (beat > 0) {
+            line = "{line} "
+        }
+        line = "{line}{sum}"
+    }
+    io.show(line)
+    out none
+}

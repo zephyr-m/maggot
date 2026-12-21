@@ -1,0 +1,37 @@
+-- Опиши Box Parking с полями places = 2 и taken = 0, навыками arrive() (при отсутствии мест — error.Full) и leave_car(). Приедут три машины, затем одна уедет и приедет ещё одна. Выведи имя ошибки, когда она случится, и в конце число занятых мест.
+
+use io
+
+Parking = Box {
+    places = 2,
+    taken = 0
+
+    skill arrive() {
+        (taken >= places) {
+            out error.Full
+        }
+        taken = taken + 1
+        out taken
+    }
+
+    skill leave_car() {
+        (taken > 0) {
+            taken = taken - 1
+        }
+        out taken
+    }
+}
+
+program() {
+    @parking = Parking {}
+    drum (3) {
+        parking.arrive() rescue |err| {
+            io.show("{err}")
+            0
+        }
+    }
+    parking.leave_car()
+    parking.arrive()
+    io.show("{parking.taken}")
+    out none
+}

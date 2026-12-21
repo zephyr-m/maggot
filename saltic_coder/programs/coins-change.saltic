@@ -1,0 +1,21 @@
+-- Выдай сумму 87 монетами номиналом [50, 10, 5, 1] жадным способом и выведи число монет каждого номинала через пробел.
+
+use io
+use core.group
+
+program() {
+    @amount = 87
+    @coins = [50, 10, 5, 1]
+    @line = ""
+    drum (coins) {
+        @coin = group.get(coins, beat)
+        @count = amount / coin
+        amount = amount % coin
+        (beat > 0) {
+            line = "{line} "
+        }
+        line = "{line}{count}"
+    }
+    io.show(line)
+    out none
+}

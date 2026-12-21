@@ -1,0 +1,19 @@
+-- Проверь, читается ли число 12321 одинаково в обе стороны, и выведи yes или no.
+
+use io
+
+program() {
+    @n = 12321
+    @reversed = 0
+    @rest = n
+    always {
+        (rest == 0) {
+            leave
+        }
+        reversed = reversed * 10 + rest % 10
+        rest = rest / 10
+    }
+    @same = (reversed == n)
+    io.show("{same}")
+    out none
+}

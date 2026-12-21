@@ -4,6 +4,10 @@
 функции и берём. Ноутбук — saltic_coder/kaggle_train.py с вписанными REF и аргументами
 обучения, метаданные — с GPU и интернетом. Ключ — KAGGLE_API_TOKEN или KAGGLE_USERNAME +
 KAGGLE_KEY (секреты репозитория; workflow .github/workflows/saltic-coder.yml).
+
+--from-version N (ZEP-152) — доучивание: адаптер из вывода версии N уходит набором данных
+Kaggle DATASET и подключается к ноутбуку; данные — учебные программы и выборка из репозиториев,
+бенч «до» пропускается.
 """
 
 import argparse
@@ -25,6 +29,10 @@ import kaggle_run  # noqa: E402
 SLUG = "saltic-coder"
 EVERY = 600  # с между обновлениями хода прогона на GitHub
 TAIL = 40  # строк лога Kaggle в обновлении
+DATASET = f"{kaggle_run.USER}/{SLUG}-lora"  # адаптер для доучивания (ZEP-152)
+# доучивание: программы трижды + 400 примеров из репозиториев, чтобы не забыть остальное
+CONTINUE_COLLECT = "--sample 400 --programs-repeat 3"
+CONTINUE_TRAIN = "--skip-bench-before --lr 1e-4"
 
 
 CARET = re.compile(r"\^([@-_])")  # байты 0x80–0x9F Kaggle печатает «шапкой»: 0x88 → «^H»
@@ -124,12 +132,15 @@ class Progress:
             self._api("PATCH", f"issues/{self.issue}", {"state": "closed", "state_reason": reason})
 
 
-def kernel(ref, work, train_args=""):
-    """Папка ноутбука: kaggle_train.py с вписанными REF и аргументами, метаданные с GPU."""
+def kernel(ref, work, train_args="", collect_args="", lora=None):
+    """Папка ноутбука: kaggle_train.py с вписанными REF и аргументами, метаданные с GPU.
+    lora — набор данных Kaggle с адаптером для доучивания."""
     work.mkdir(parents=True, exist_ok=True)
     code = (ROOT / "saltic_coder" / "kaggle_train.py").read_text(encoding="utf-8")
     code = code.replace('os.environ.get("SALTIC_CODER_REF", "main")', repr(ref))
     code = code.replace('os.environ.get("SALTIC_CODER_ARGS", "")', repr(train_args))
+    code = code.replace('os.environ.get("SALTIC_CODER_COLLECT", "")', repr(collect_args))
+    code = code.replace('os.environ.get("SALTIC_CODER_LORA", "")', repr(lora or ""))
     (work / "kaggle_train.py").write_text(code, encoding="utf-8")
     meta = json.loads((ROOT / "kaggle" / "kernel-metadata.json").read_text(encoding="utf-8"))
     meta |= {
@@ -139,9 +150,46 @@ def kernel(ref, work, train_args=""):
         "enable_gpu": True,
         "enable_internet": True,
         "kernel_sources": [],
+        "dataset_sources": [lora] if lora else [],
     }
     (work / "kernel-metadata.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
     return meta["id"]
+
+
+def upload_lora(version, work):
+    """Адаптер из вывода версии N → набор данных DATASET (новый или его новая версия). Качаем
+    только lora/: в выводе бывают гигабайты GGUF, раннеру GitHub они ни к чему."""
+    got = work / "output"
+    kid = f"{kaggle_run.USER}/{SLUG}/{version}"
+    kaggle_run._kaggle("kernels", "output", kid, "-p", str(got), "--file-pattern", "lora/")
+    configs = sorted(got.rglob("adapter_config.json"))
+    if not configs:
+        kaggle_run._note("error", f"в выводе {kid} нет адаптера (lora/adapter_config.json)")
+        sys.exit(1)
+    data = work / "dataset"
+    shutil.copytree(configs[0].parent, data)
+    meta = {"title": f"{SLUG} lora", "id": DATASET, "licenses": [{"name": "CC0-1.0"}]}
+    (data / "dataset-metadata.json").write_text(json.dumps(meta, indent=1), encoding="utf-8")
+    size = sum(f.stat().st_size for f in data.iterdir()) / 2**20
+    print(f"адаптер версии {version}: {size:.0f} МБ → набор данных {DATASET}", flush=True)
+    made = subprocess.run(
+        ["kaggle", "datasets", "create", "-p", str(data), "-q"], capture_output=True, text=True, check=False
+    )
+    if made.returncode:  # набор уже есть — новая версия
+        print(made.stdout.strip(), made.stderr.strip(), flush=True)
+        kaggle_run._kaggle("datasets", "version", "-p", str(data), "-m", f"адаптер версии {version}", "-q")
+    # пока Kaggle разбирает загрузку, ноутбук набор не видит
+    end = time.time() + 1800
+    while time.time() < end:
+        status = subprocess.run(
+            ["kaggle", "datasets", "status", DATASET], capture_output=True, text=True, check=False
+        )
+        print(f"набор данных: {status.stdout.strip()}", flush=True)
+        if "ready" in status.stdout:
+            return DATASET
+        time.sleep(30)
+    kaggle_run._note("error", f"набор данных {DATASET} не готов за 30 мин")
+    sys.exit(1)
 
 
 def summary(out):
@@ -165,6 +213,11 @@ def main(argv=None):
         metavar="ВЕРСИЯ",
         help="не пушить новую версию, а следить за идущей версией N (лог, итог, бенч)",
     )
+    ap.add_argument(
+        "--from-version",
+        metavar="ВЕРСИЯ",
+        help="доучить адаптер из вывода версии N на учебных программах (ZEP-152)",
+    )
     a = ap.parse_args(argv)
     when = time.strftime("%d.%m %H:%M UTC", time.gmtime())
     if a.attach:
@@ -175,8 +228,13 @@ def main(argv=None):
     else:
         work = a.out / "kernel"
         shutil.rmtree(work, ignore_errors=True)
-        kid = kernel(a.ref, work, a.train_args)
-        progress = Progress(f"saltic-coder: обучение на Kaggle, {a.ref}, {when}")
+        lora, collect_args, train_args = None, "", a.train_args
+        if a.from_version:
+            lora = upload_lora(a.from_version, a.out / "lora-upload")
+            collect_args, train_args = CONTINUE_COLLECT, f"{CONTINUE_TRAIN} {a.train_args}".strip()
+        kid = kernel(a.ref, work, train_args, collect_args, lora)
+        what = f"доучивание версии {a.from_version}" if a.from_version else "обучение"
+        progress = Progress(f"saltic-coder: {what} на Kaggle, {a.ref}, {when}")
         kaggle_run._kaggle("kernels", "push", "-p", str(work), "--accelerator", kaggle_run.ACCELERATOR)
     progress.follow(kid, a.out / "kaggle-live.log")
     status = kaggle_run._wait(kid, time.time() + a.hours * 3600, on_poll=progress)

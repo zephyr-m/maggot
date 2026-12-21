@@ -1,0 +1,15 @@
+-- Найди первую степень двойки, которая больше 1000, с помощью always и leave, и выведи её.
+
+use io
+
+program() {
+    @power = 1
+    always {
+        (power > 1000) {
+            leave
+        }
+        power = power * 2
+    }
+    io.show("{power}")
+    out none
+}

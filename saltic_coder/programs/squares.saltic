@@ -1,0 +1,12 @@
+-- Выведи квадраты чисел от 1 до 5, каждый на своей строке.
+
+use io
+
+program() {
+    drum (5) {
+        @n = beat + 1
+        @square = n * n
+        io.show("{square}")
+    }
+    out none
+}

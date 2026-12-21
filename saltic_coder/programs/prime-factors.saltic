@@ -1,0 +1,28 @@
+-- Разложи число 360 на простые множители и выведи их через пробел в порядке возрастания.
+
+use io
+
+program() {
+    @n = 360
+    @line = ""
+    @first = yes
+    @d = 2
+    drum (360) {
+        (n == 1) {
+            leave
+        }
+        (n % d == 0) {
+            (first == no) {
+                line = "{line} "
+            }
+            line = "{line}{d}"
+            first = no
+            n = n / d
+        }
+        ((n % d == 0) == no) {
+            d = d + 1
+        }
+    }
+    io.show(line)
+    out none
+}

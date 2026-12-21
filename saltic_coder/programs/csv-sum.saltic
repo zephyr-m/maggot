@@ -1,0 +1,26 @@
+-- Разбери строку «10,20,30,40» по запятым, переведи части в числа навыком Box Parser (по цифрам через коды байтов) и выведи сумму.
+
+use io
+use core.str
+use core.group
+
+Parser = Box {
+    skill number(text) {
+        @value = 0
+        drum (str.count(text)) {
+            value = value * 10 + str.byte(text, beat) - 48
+        }
+        out value
+    }
+}
+
+program() {
+    @parser = Parser {}
+    @parts = str.split("10,20,30,40", ",")
+    @sum = 0
+    drum (parts) {
+        sum = sum + parser.number(group.get(parts, beat))
+    }
+    io.show("{sum}")
+    out none
+}

@@ -1,0 +1,17 @@
+-- Посчитай, сколько цифр в числе 1024000, и выведи количество.
+
+use io
+
+program() {
+    @number = 1024000
+    @digits = 0
+    always {
+        digits = digits + 1
+        number = number / 10
+        (number == 0) {
+            leave
+        }
+    }
+    io.show("{digits}")
+    out none
+}

@@ -1,0 +1,17 @@
+-- Найди позицию (с нуля) слова «паук» в группе ["муха", "жук", "паук", "оса"] и выведи её.
+
+use io
+use core.group
+
+program() {
+    @animals = ["муха", "жук", "паук", "оса"]
+    @position = -1
+    drum (animals) {
+        (group.get(animals, beat) == "паук") {
+            position = beat
+            leave
+        }
+    }
+    io.show("{position}")
+    out none
+}

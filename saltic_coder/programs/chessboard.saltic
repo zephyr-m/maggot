@@ -1,0 +1,21 @@
+-- Выведи доску 4 на 4 из символов «#» и «.» в шахматном порядке: первая строка начинается с «#».
+
+use io
+use core.str
+
+program() {
+    drum (4) {
+        @row = beat
+        @line = ""
+        drum (4) {
+            ((row + beat) % 2 == 0) {
+                line = str.concat(line, "#")
+            }
+            ((row + beat) % 2 == 1) {
+                line = str.concat(line, ".")
+            }
+        }
+        io.show(line)
+    }
+    out none
+}

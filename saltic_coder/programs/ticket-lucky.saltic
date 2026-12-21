@@ -1,0 +1,13 @@
+-- Проверь, счастливый ли билет 123402: сумма первых трёх цифр равна сумме последних трёх. Выведи yes или no.
+
+use io
+
+program() {
+    @ticket = 123402
+    @right = ticket % 10 + ticket / 10 % 10 + ticket / 100 % 10
+    @head = ticket / 1000
+    @left = head % 10 + head / 10 % 10 + head / 100 % 10
+    @lucky = (left == right)
+    io.show("{lucky}")
+    out none
+}

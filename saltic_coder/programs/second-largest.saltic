@@ -1,0 +1,26 @@
+-- Найди второе по величине число в группе [12, 45, 7, 33, 45, 20] (повторы не считаются) и выведи его.
+
+use io
+use core.group
+
+program() {
+    @numbers = [12, 45, 7, 33, 45, 20]
+    @first = group.get(numbers, 0)
+    drum (numbers) {
+        @n = group.get(numbers, beat)
+        (n > first) {
+            first = n
+        }
+    }
+    @second = -1
+    drum (numbers) {
+        @n = group.get(numbers, beat)
+        (n < first) {
+            (n > second) {
+                second = n
+            }
+        }
+    }
+    io.show("{second}")
+    out none
+}

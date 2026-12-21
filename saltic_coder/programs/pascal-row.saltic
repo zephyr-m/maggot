@@ -1,0 +1,26 @@
+-- Выведи пятую строку треугольника Паскаля (1 4 6 4 1) через пробел, вычислив её из предыдущих строк.
+
+use io
+use core.group
+
+program() {
+    @row = [1]
+    drum (4) {
+        @next = [1]
+        drum (group.count(row) - 1) {
+            next = group.add(next, group.get(row, beat) + group.get(row, beat + 1))
+        }
+        next = group.add(next, 1)
+        row = next
+    }
+    @line = ""
+    drum (row) {
+        @n = group.get(row, beat)
+        (beat > 0) {
+            line = "{line} "
+        }
+        line = "{line}{n}"
+    }
+    io.show(line)
+    out none
+}
