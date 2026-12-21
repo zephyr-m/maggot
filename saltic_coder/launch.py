@@ -247,7 +247,9 @@ def main(argv=None):
     seen = summary(a.out)
     for name, s in seen.items():
         kaggle_run._note("notice", f"бенч {name}: {json.dumps(s, ensure_ascii=False)}")
-    if "complete" not in status or "after" not in seen:
+    # только сборка GGUF (--export-only): бенча нет, итог — сам файл
+    built = "--export-only" in a.train_args and any(a.out.rglob("*.gguf"))
+    if "complete" not in status or ("after" not in seen and not built):
         tail = "\n".join(log.stdout.strip().splitlines()[-40:])
         why = status.strip() or "время вышло"
         kaggle_run._note(

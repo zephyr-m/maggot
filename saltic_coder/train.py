@@ -210,6 +210,9 @@ def main(argv=None):
     ap.add_argument("--quant", default="q4_k_m")
     ap.add_argument("--from-lora", type=Path, help="папка готового адаптера: доучиваем его, а не новый")
     ap.add_argument("--skip-bench-before", action="store_true", help="бенч «до» уже есть у прошлого прогона")
+    ap.add_argument(
+        "--export-only", action="store_true", help="только GGUF из --from-lora: без обучения и бенча"
+    )
     ap.add_argument("--gguf-tmp", dest="gguf_tmp", type=Path, default=Path("/kaggle/temp/gguf"))
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -228,6 +231,11 @@ def main(argv=None):
     )
     tokenizer = get_chat_template(tokenizer, chat_template="gemma-4")  # без режима размышлений
     note(f"занято памяти видеокарты: {torch.cuda.memory_allocated() / 2**30:.1f} ГБ")
+
+    if a.export_only:
+        stage(6, "только сборка GGUF", "адаптер уже обучен — склеиваем его с моделью и жмём в 4 бита")
+        export_gguf(model, tokenizer, a)
+        return
 
     if a.skip_bench_before:
         stage(2, "бенч до обучения — пропуск", "точка отсчёта уже есть у прошлого прогона")
@@ -266,13 +274,24 @@ def main(argv=None):
     # Экспорт пишет 16-битную копию, f16 GGUF и только потом q4 — ~21 ГБ разом, а в /kaggle/working
     # их 19 (прогон версии 2 упал на этом). Собираем на временном диске, в вывод — только итоговый файл.
     shutil.rmtree(a.out / "checkpoints", ignore_errors=True)  # обучение кончилось, место нужнее
+    export_gguf(model, tokenizer, a)
+
+
+def export_gguf(model, tokenizer, a):
+    """GGUF на временном диске → в вывод только итоговый квант. Нет файла — громкий отказ."""
     model.save_pretrained_gguf(str(a.gguf_tmp), tokenizer, quantization_method=a.quant)
     (a.out / "gguf").mkdir(exist_ok=True)
-    for f in a.gguf_tmp.rglob("*.gguf"):
-        if a.quant.lower() in f.name.lower():
-            shutil.move(f, a.out / "gguf" / f.name)
-    for f in sorted(a.out.rglob("*.gguf")):
+    # Unsloth дописывает к папке «_gguf» (/kaggle/temp/gguf → gguf_gguf): прогон версии 4 искал
+    # только в самой папке и молча потерял файл. Ищем во всех папках с этим началом.
+    for d in a.gguf_tmp.parent.glob(f"{a.gguf_tmp.name}*"):
+        for f in d.rglob("*.gguf"):
+            if a.quant.lower() in f.name.lower():
+                shutil.move(f, a.out / "gguf" / f.name)
+    found = sorted((a.out / "gguf").glob("*.gguf"))
+    for f in found:
         note(f"{f.name}: {f.stat().st_size / 2**30:.2f} ГБ")
+    if not found:
+        raise SystemExit(f"GGUF {a.quant} не найден рядом с {a.gguf_tmp} — в вывод ничего не попало")
     note(f"готово за {(time.time() - T0) / 60:.0f} мин")
 
 
