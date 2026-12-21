@@ -1,0 +1,10 @@
+use io
+use core.group
+use core.str
+
+program() {
+    @words = str.split("маленький паук прыгает точно", " ")
+    @count = group.count(words)
+    io.show("{count}")
+    out none
+}

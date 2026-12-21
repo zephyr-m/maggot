@@ -1,0 +1,8 @@
+use io
+use core.str
+
+program() {
+    @parts = str.split("один два три", " ")
+    io.show(str.join(parts, "-"))
+    out none
+}

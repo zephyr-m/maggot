@@ -1,0 +1,17 @@
+use io
+
+Math = Box {
+    skill fact(n) {
+        (n <= 1) {
+            out 1
+        }
+        out n * fact(n - 1)
+    }
+}
+
+program() {
+    @math = Math {}
+    @result = math.fact(10)
+    io.show("{result}")
+    out none
+}

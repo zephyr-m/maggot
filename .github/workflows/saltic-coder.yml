@@ -1,0 +1,52 @@
+name: saltic-coder
+# ZEP-151: дообучение маленькой модели на Saltic (Gemma 4 E2B, Unsloth, QLoRA) на Kaggle с видеокартой.
+# Кнопка: Actions → saltic-coder → Run workflow (ветка и доп. аргументы обучения). Ключ Kaggle — те же
+# секреты, что у kaggle.yml: KAGGLE_API_TOKEN или KAGGLE_USERNAME + KAGGLE_KEY. Вывод (бенч до и после,
+# статистика данных, журнал) — артефакт прогона; модель (lora/, gguf/) — в выводе ноутбука на Kaggle.
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Ветка Maggot
+        default: main
+      train_args:
+        description: Доп. аргументы saltic_coder.train (например --epochs 2)
+        default: ""
+permissions:
+  contents: read
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q kaggle six  # kaggle 2.2.5 забыл зависимость six
+      - name: Обучение на Kaggle (GPU)
+        shell: bash
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          KAGGLE_USERNAME: ${{ secrets.KAGGLE_USERNAME }}
+          KAGGLE_KEY: ${{ secrets.KAGGLE_KEY }}
+          REF: ${{ inputs.ref }}
+          TRAIN_ARGS: ${{ inputs.train_args }}
+        run: |
+          if [ -z "$KAGGLE_API_TOKEN$KAGGLE_KEY" ]; then
+            echo "::error::Нет ключа Kaggle в секретах репозитория (KAGGLE_API_TOKEN или KAGGLE_USERNAME + KAGGLE_KEY)"
+            exit 1
+          fi
+          # как в kaggle.yml: новый ключ (KGAT_…) — KAGGLE_API_TOKEN, старый (32 символа) — KAGGLE_USERNAME + KAGGLE_KEY
+          if [ -z "$KAGGLE_API_TOKEN" ] && [[ "$KAGGLE_KEY" == KGAT_* ]]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; fi
+          if [ -n "$KAGGLE_API_TOKEN" ]; then unset KAGGLE_KEY KAGGLE_USERNAME; else unset KAGGLE_API_TOKEN; export KAGGLE_USERNAME="${KAGGLE_USERNAME:-zephyrmuldash}"; fi
+          python -m saltic_coder.launch --ref "$REF" --train-args "$TRAIN_ARGS" --out saltic-coder-out | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: saltic-coder-out
+          path: |
+            saltic-coder-out/
+            !saltic-coder-out/**/gguf/**
+            !saltic-coder-out/**/lora/**
+            !saltic-coder-out/**/checkpoints/**

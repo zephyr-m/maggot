@@ -1,0 +1,65 @@
+"""Ноутбук Kaggle для saltic_coder (ZEP-151): клон Maggot и языка, Unsloth, сбор данных, обучение.
+
+Пушит его saltic_coder/launch.py (кнопка: Actions → saltic-coder → Run workflow); REF и
+параметры вписываются в копию. Вывод — /kaggle/working/out: lora/, gguf/, бенч до и после,
+статистика данных; returncode.txt — код обучения (0 — дошло до конца).
+"""
+
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+REF = os.environ.get("SALTIC_CODER_REF", "main")
+TRAIN_ARGS = os.environ.get("SALTIC_CODER_ARGS", "")  # доп. аргументы saltic_coder.train
+LANG = ("saltic", "saltic-soft", "saltic-registry")  # язык и весь код на нём
+TEMP, WORK = Path("/kaggle/temp"), Path("/kaggle/working")
+
+
+def clone(name, ref=None, depth="1"):
+    dst = TEMP / name
+    if not dst.is_dir():
+        branch = ["--branch", ref] if ref else []
+        url = f"https://github.com/zephyr-m/{name}.git"
+        subprocess.run(["git", "clone", "-q", "--depth", depth, *branch, url, str(dst)], check=True)
+    return dst
+
+
+def main():
+    TEMP.mkdir(parents=True, exist_ok=True)
+    maggot = clone("maggot", REF, "50")
+    repos = [clone(name) for name in LANG]
+    home = repos[0]
+    compiler = home / "bootstrap" / "saltic"
+    compiler.resolve().chmod(0o755)
+    pip = [sys.executable, "-m", "pip", "install", "-q"]
+    subprocess.run([*pip, "unsloth"], check=True)
+    subprocess.run([*pip, "--upgrade", "transformers>=4.56", "trl", "datasets"], check=True)
+
+    def step(*args):
+        return subprocess.run([sys.executable, "-m", *args], cwd=maggot, check=False).returncode
+
+    data, out = WORK / "data", WORK / "out"
+    code = step("saltic_coder.bench", "--self-test", "--compiler", str(compiler), "--saltic-home", str(home))
+    code = code or step("saltic_coder.collect", "--repos", *map(str, repos), "--out", str(data))
+    if not code:
+        code = step(
+            "saltic_coder.train",
+            *(
+                "--data",
+                str(data),
+                "--out",
+                str(out),
+                "--compiler",
+                str(compiler),
+                "--saltic-home",
+                str(home),
+            ),
+            *TRAIN_ARGS.split(),
+        )
+    out.mkdir(parents=True, exist_ok=True)
+    (out / "returncode.txt").write_text(str(code), encoding="utf-8")
+    sys.exit(code)
+
+
+main()
