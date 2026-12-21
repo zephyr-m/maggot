@@ -1,9 +1,0 @@
--- Выведи строку «SALTIC Это ЯЗЫК» строчными буквами.
-
-use io
-use core.str
-
-program() {
-    io.show(str.lower("SALTIC Это ЯЗЫК"))
-    out none
-}
