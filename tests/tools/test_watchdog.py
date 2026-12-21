@@ -63,6 +63,13 @@ def test_cancelled_ci_is_kicked():
     assert _plan(check=_check(conclusion="cancelled"), head_age=10).kick
 
 
+def test_skipped_pytest_counts_as_green():
+    # Given PR только в saltic_coder: pytest пропущен фильтром путей (ZEP-151), Then CI не перезапускается.
+    plan = _plan(check=_check(conclusion="skipped"))
+    assert not plan.kick
+    assert plan.stuck is None
+
+
 def test_missing_ci_for_30_minutes_is_stuck():
     # Given проверки pytest нет 30+ мин, Then stuck «CI не стартовал» (и ещё один запуск).
     plan = _plan(check=None, head_age=31)
@@ -207,4 +214,5 @@ def test_merge_queue_runs_pytest():
     text = (ROOT / ".github/workflows/tests.yml").read_text()
     assert "\n  merge_group:" in text
     pytest_job = text.split("\n  pytest:")[1].split("\n  saltic:")[0]
-    assert "if:" not in pytest_job
+    # условие у pytest — только фильтр путей PR (ZEP-151): merge_group и остальные события идут всегда
+    assert "if:" not in pytest_job or "github.event_name != 'pull_request' ||" in pytest_job

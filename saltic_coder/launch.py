@@ -9,6 +9,7 @@ KAGGLE_KEY (секреты репозитория; workflow .github/workflows/sa
 import argparse
 import json
 import shutil
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -63,12 +64,17 @@ def main(argv=None):
     kaggle_run._kaggle("kernels", "push", "-p", str(work), "--accelerator", kaggle_run.ACCELERATOR)
     status = kaggle_run._wait(kid, time.time() + a.hours * 3600)
     kaggle_run._kaggle("kernels", "output", kid, "-p", str(a.out))
+    # лог ноутбука — в артефакт целиком, хвост — в аннотацию: ошибку видно без захода на Kaggle
+    log = subprocess.run(["kaggle", "kernels", "logs", kid], capture_output=True, text=True, check=False)
+    (a.out / "kaggle.log").write_text(log.stdout, encoding="utf-8")
     seen = summary(a.out)
     for name, s in seen.items():
         kaggle_run._note("notice", f"бенч {name}: {json.dumps(s, ensure_ascii=False)}")
     if "complete" not in status or "after" not in seen:
+        tail = "\n".join(log.stdout.strip().splitlines()[-40:])
+        why = status.strip() or "время вышло"
         kaggle_run._note(
-            "error", f"Kaggle: {kid} не дошёл до бенча после обучения ({status.strip() or 'время вышло'})"
+            "error", f"Kaggle: {kid} не дошёл до бенча после обучения ({why}); хвост лога:\n{tail}"
         )
         sys.exit(1)
 
