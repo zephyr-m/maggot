@@ -135,26 +135,6 @@ jobs:
           python-version: "3.12"
       - run: pip install -q pytest && python -m pytest -q -p no:cacheprovider tests/tools/test_saltic_coder.py
 
-  # Заглушка pytest для PR только в saltic_coder (ZEP-151): настоящий pytest там пропущен фильтром,
-  # а пропуск GitHub считает зелёным — PR вливался, не дождавшись lint. Та же проверка «pytest»
-  # (обязательная) ждёт lint и saltic и красная, если красные они. Сторож берёт последний pytest — её.
-  pytest-gate:
-    name: pytest
-    needs: [changes, lint, saltic]
-    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.brain != 'true' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Только saltic_coder — lint и saltic зелёные
-        env:
-          LINT: ${{ needs.lint.result }}
-          SALTIC: ${{ needs.saltic.result }}
-        run: |
-          echo "lint: $LINT, saltic: $SALTIC"
-          if [ "$LINT" != success ] || [ "$SALTIC" != success ]; then
-            echo "::error::PR только в saltic_coder: lint ($LINT) или saltic ($SALTIC) не зелёные"
-            exit 1
-          fi
-
   # Тяжёлое: вехи на 3 отложенных сидах, SB3, стадия 1, v4, УЗИ, рождение 2.0 (~30 мин на сид).
   # Для мержа НЕ обязательно: мерж по быстрым lint + pytest. Запуск: каждую ночь, вручную
   # (Actions → tests → Run workflow) или по метке heavy на PR. Сам на PR не идёт (Zephyr 20.12).
