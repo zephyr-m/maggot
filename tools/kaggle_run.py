@@ -105,14 +105,18 @@ def main(argv=None):
     _report(kid, out, a)
 
 
-def _wait(kid, end):
-    """Ждать конца ноутбука kid (или срока end); статус в нижнем регистре."""
+def _wait(kid, end, on_poll=None):
+    """Ждать конца ноутбука kid (или срока end); статус в нижнем регистре.
+
+    on_poll(статус, лог) — на каждом опросе (saltic_coder выкладывает ход прогона, ZEP-151)."""
     status = ""
     while time.time() < end:
         time.sleep(POLL)
         status = _kaggle("kernels", "status", kid).lower()
         log = subprocess.run(["kaggle", "kernels", "logs", kid], capture_output=True, text=True, check=False)
         print("  …", " | ".join(log.stdout.strip().splitlines()[-3:]), flush=True)  # ход прогона
+        if on_poll:
+            on_poll(status, log.stdout)
         if any(d in status for d in DONE):
             break
     return status

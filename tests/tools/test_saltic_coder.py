@@ -86,3 +86,31 @@ def test_kernel_carries_ref_and_gpu(tmp_path):
     assert meta["enable_gpu"] and meta["enable_internet"]
     assert "REF = 'claude/x'" in code
     assert "TRAIN_ARGS = '--epochs 2'" in code
+
+
+def test_progress_posts_once_then_edits_and_throttles(monkeypatch):
+    # Given прогон в Actions, When Kaggle опрашивается каждую минуту, Then одна задача, один комментарий,
+    # правка не чаще EVERY; без токена — тишина.
+    calls = []
+
+    def api(_self, method, path, body):
+        calls.append((method, path))
+        return {"number": 9} if path == "issues" else {"id": 77}
+
+    monkeypatch.setattr(launch.Progress, "_api", api)
+    env = {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "zephyr-m/maggot", "GITHUB_RUN_ID": "1"}
+    p = launch.Progress("ход", env)
+    p("running", "шаг 1")
+    p("running", "шаг 2")  # раньше EVERY — молчит
+    p("complete", "конец", force=True)
+    p.close(ok=True)
+    assert calls == [
+        ("POST", "issues"),
+        ("POST", "issues/9/comments"),
+        ("PATCH", "issues/comments/77"),
+        ("PATCH", "issues/9"),
+    ]
+    silent = launch.Progress("ход", {})
+    silent("running", "лог")
+    silent.close(ok=True)
+    assert len(calls) == 4
