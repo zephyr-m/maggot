@@ -56,18 +56,33 @@ LEGEND = """  как читать строки обучения:
 
 
 class StepLog(TrainerCallback):
-    """Строка в лог на каждую запись trainer: шаг из всех, loss, сколько осталось.
+    """Строка в лог на каждую запись trainer, с подписями; проверка на eval — отдельной строкой.
 
-    Полоса tqdm в лог Kaggle не попадает (не терминал): без этого обучение молчит часами."""
+    Полоса tqdm в лог Kaggle не годится: она перерисовывает строку, и всё слипается в одну."""
+
+    LABELS = (("loss", "loss"), ("grad_norm", "сила шага"), ("learning_rate", "шаг обучения"))
 
     def __init__(self):
         self.start = time.time()
+        self.best = None
 
     def on_log(self, args, state, control, logs=None, **_kwargs):  # подпись TrainerCallback
+        logs = logs or {}
         done, total = state.global_step, state.max_steps or 1
         left = (time.time() - self.start) / max(done, 1) * (total - done) / 60
-        shown = {k: round(v, 4) if isinstance(v, float) else v for k, v in (logs or {}).items()}
-        print(f"шаг {done}/{total} · осталось ~{left:.0f} мин · {json.dumps(shown)}", flush=True)
+        head = f"шаг {done}/{total} ({done / total:.0%}) · осталось ~{left:.0f} мин"
+        if "eval_loss" in logs:
+            now = logs["eval_loss"]
+            trend = (
+                ""
+                if self.best is None
+                else (" ↓ лучше" if now < self.best else " ↑ хуже — следи: переобучение?")
+            )
+            self.best = now if self.best is None else min(self.best, now)
+            print(f"  ✔ ПРОВЕРКА на eval · {head} · eval_loss {now:.4f}{trend}", flush=True)
+        elif "loss" in logs:
+            parts = [f"{name} {logs[key]:.4g}" for key, name in self.LABELS if key in logs]
+            print(f"  {head} · " + " · ".join(parts), flush=True)
 
 
 def make_generate(model, tokenizer, temperature=0.7, max_new_tokens=1024):

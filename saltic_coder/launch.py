@@ -56,10 +56,36 @@ class Progress:
             print(f"::warning::ход прогона на GitHub не записан: {e}", flush=True)
             return None
 
+    def follow(self, kid, path):
+        """Живой лог: разовый `kaggle kernels logs` отдаёт лог только после конца прогона,
+        поток идёт через --follow — пишем его в файл и берём хвост оттуда. Поток закрылся
+        (ноутбук ещё в очереди, обрыв) — на следующем опросе открываем заново: сервер
+        отдаёт лог с начала, поэтому файл пишется заново, а не дописывается."""
+        self.kid, self.live = kid, path
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("w", encoding="utf-8") as sink:
+            self.proc = subprocess.Popen(
+                ["kaggle", "kernels", "logs", kid, "--follow"], stdout=sink, stderr=sink
+            )
+        return self.proc
+
+    def stop(self):
+        if getattr(self, "proc", None) and self.proc.poll() is None:
+            self.proc.terminate()
+
     def __call__(self, status, log, force=False):
+        if (
+            getattr(self, "proc", None)
+            and self.proc.poll() is not None
+            and not any(d in status for d in kaggle_run.DONE)
+        ):
+            self.follow(self.kid, self.live)
         if not self.issue or (not force and time.time() - self.last < EVERY):
             return
         self.last = time.time()
+        live = getattr(self, "live", None)
+        if live and live.exists() and live.stat().st_size and not log.strip():
+            log = live.read_text(encoding="utf-8", errors="replace")
         tail = "\n".join(log.strip().splitlines()[-TAIL:])[-60000:]
         body = {
             "body": f"**{status.strip() or '…'}** · {time.strftime('%H:%M UTC', time.gmtime())}\n\n```\n{tail}\n```"
@@ -120,7 +146,9 @@ def main(argv=None):
         f"saltic-coder: обучение на Kaggle, {a.ref}, {time.strftime('%d.%m %H:%M UTC', time.gmtime())}"
     )
     kaggle_run._kaggle("kernels", "push", "-p", str(work), "--accelerator", kaggle_run.ACCELERATOR)
+    progress.follow(kid, a.out / "kaggle-live.log")
     status = kaggle_run._wait(kid, time.time() + a.hours * 3600, on_poll=progress)
+    progress.stop()
     kaggle_run._kaggle("kernels", "output", kid, "-p", str(a.out))
     # лог ноутбука — в артефакт целиком, хвост — в аннотацию: ошибку видно без захода на Kaggle
     log = subprocess.run(["kaggle", "kernels", "logs", kid], capture_output=True, text=True, check=False)
