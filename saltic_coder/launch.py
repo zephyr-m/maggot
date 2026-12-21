@@ -138,14 +138,22 @@ def main(argv=None):
     ap.add_argument("--train-args", default="", help="доп. аргументы saltic_coder.train, например --epochs 2")
     ap.add_argument("--out", type=Path, default=ROOT / "runs" / "out" / SLUG)
     ap.add_argument("--hours", type=float, default=5.5, help="сколько ждать (лимит job GitHub — 6 ч)")
-    a = ap.parse_args(argv)
-    work = a.out / "kernel"
-    shutil.rmtree(work, ignore_errors=True)
-    kid = kernel(a.ref, work, a.train_args)
-    progress = Progress(
-        f"saltic-coder: обучение на Kaggle, {a.ref}, {time.strftime('%d.%m %H:%M UTC', time.gmtime())}"
+    ap.add_argument(
+        "--attach",
+        action="store_true",
+        help="не пушить новую версию, а следить за уже идущей (лог, итог, бенч)",
     )
-    kaggle_run._kaggle("kernels", "push", "-p", str(work), "--accelerator", kaggle_run.ACCELERATOR)
+    a = ap.parse_args(argv)
+    when = time.strftime("%d.%m %H:%M UTC", time.gmtime())
+    if a.attach:
+        kid = f"{kaggle_run.USER}/{SLUG}"
+        progress = Progress(f"saltic-coder: слежу за идущим обучением на Kaggle, {when}")
+    else:
+        work = a.out / "kernel"
+        shutil.rmtree(work, ignore_errors=True)
+        kid = kernel(a.ref, work, a.train_args)
+        progress = Progress(f"saltic-coder: обучение на Kaggle, {a.ref}, {when}")
+        kaggle_run._kaggle("kernels", "push", "-p", str(work), "--accelerator", kaggle_run.ACCELERATOR)
     progress.follow(kid, a.out / "kaggle-live.log")
     status = kaggle_run._wait(kid, time.time() + a.hours * 3600, on_poll=progress)
     progress.stop()

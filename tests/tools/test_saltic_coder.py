@@ -132,3 +132,16 @@ def test_live_log_reopens_while_running(tmp_path, monkeypatch):
     p("kernelworkerstatus.complete", "")
     assert len(opened) == 2
     assert opened[0][-1] == "--follow"
+
+
+def test_attach_watches_without_push(tmp_path, monkeypatch):
+    # Given обучение уже идёт на Kaggle, When launch --attach, Then новая версия не пушится, а за идущей следим.
+    calls = []
+    monkeypatch.setattr(launch.kaggle_run, "_kaggle", lambda *a: calls.append(a[:2]) or "")
+    monkeypatch.setattr(launch.kaggle_run, "_wait", lambda *_a, **_k: "kernelworkerstatus.complete")
+    monkeypatch.setattr(launch.Progress, "follow", lambda *_a: None)
+    monkeypatch.setattr(launch.subprocess, "run", lambda *_a, **_k: type("R", (), {"stdout": ""})())
+    monkeypatch.setattr(launch, "summary", lambda _out: {"after": {"solved": 1}})
+    launch.main(["--attach", "--out", str(tmp_path)])
+    assert ("kernels", "push") not in calls
+    assert ("kernels", "output") in calls
