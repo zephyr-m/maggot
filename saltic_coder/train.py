@@ -25,6 +25,7 @@ from pathlib import Path
 import torch
 from datasets import load_dataset
 from transformers import TrainerCallback
+from transformers.trainer_callback import PrinterCallback
 from trl import SFTConfig, SFTTrainer
 
 from saltic_coder.bench import run as bench
@@ -165,6 +166,7 @@ def train(model, tokenizer, ds, a):
         ),
         callbacks=[StepLog()],
     )
+    trainer.remove_callback(PrinterCallback)  # без tqdm он печатает сырой словарь — дубль строк StepLog
     # учим только ответы: задача и контекст файла в loss не идут
     trainer = train_on_responses_only(trainer, instruction_part=USER_TURN, response_part=MODEL_TURN)
     return trainer.train(resume_from_checkpoint=bool(resumed))

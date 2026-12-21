@@ -13,9 +13,8 @@ on:
         description: Доп. аргументы saltic_coder.train (например --epochs 2)
         default: ""
       attach:
-        description: Не запускать новое обучение, а следить за уже идущим (живой лог, итог, бенч)
-        type: boolean
-        default: false
+        description: Номер версии на Kaggle, за которой следить без нового обучения (пусто — новое обучение)
+        default: ""
 permissions:
   contents: read
   issues: write  # ход прогона — задачей GitHub с меткой saltic-coder (лог Kaggle раз в 10 мин)
@@ -47,7 +46,7 @@ jobs:
           # как в kaggle.yml: новый ключ (KGAT_…) — KAGGLE_API_TOKEN, старый (32 символа) — KAGGLE_USERNAME + KAGGLE_KEY
           if [ -z "$KAGGLE_API_TOKEN" ] && [[ "$KAGGLE_KEY" == KGAT_* ]]; then export KAGGLE_API_TOKEN="$KAGGLE_KEY"; fi
           if [ -n "$KAGGLE_API_TOKEN" ]; then unset KAGGLE_KEY KAGGLE_USERNAME; else unset KAGGLE_API_TOKEN; export KAGGLE_USERNAME="${KAGGLE_USERNAME:-zephyrmuldash}"; fi
-          extra=(); if [ "$ATTACH" = true ]; then extra=(--attach); fi
+          extra=(); if [ -n "$ATTACH" ]; then extra=(--attach "$ATTACH"); fi
           python -m saltic_coder.launch --ref "$REF" --train-args "$TRAIN_ARGS" "${extra[@]}" --out saltic-coder-out | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: always()
