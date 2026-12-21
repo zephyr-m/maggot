@@ -114,3 +114,21 @@ def test_progress_posts_once_then_edits_and_throttles(monkeypatch):
     silent("running", "лог")
     silent.close(ok=True)
     assert len(calls) == 4
+
+
+def test_live_log_reopens_while_running(tmp_path, monkeypatch):
+    # Given поток --follow закрылся (ноутбук был в очереди), When опрос и прогон ещё идёт, Then поток открыт заново;
+    # прогон закончился — заново не открываем.
+    opened = []
+
+    class Proc:
+        def poll(self):
+            return 0
+
+    monkeypatch.setattr(launch.subprocess, "Popen", lambda *a, **k: opened.append(a[0]) or Proc())
+    p = launch.Progress("ход", {})
+    p.follow("zephyrmuldash/saltic-coder", tmp_path / "live.log")
+    p("kernelworkerstatus.running", "")
+    p("kernelworkerstatus.complete", "")
+    assert len(opened) == 2
+    assert opened[0][-1] == "--follow"

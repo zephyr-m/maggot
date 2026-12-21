@@ -47,8 +47,16 @@ def main():
     subprocess.run([*pip, "unsloth"], check=True)
     subprocess.run([*pip, "--upgrade", "transformers>=4.56", "trl", "datasets"], check=True)
 
+    # полоски прогресса перерисовывают строку через \r — в логе Kaggle они слипаются в кашу
+    quiet = os.environ | {
+        "TQDM_DISABLE": "1",
+        "HF_HUB_DISABLE_PROGRESS_BARS": "1",
+        "HF_DATASETS_DISABLE_PROGRESS_BARS": "1",
+        "PYTHONUNBUFFERED": "1",
+    }
+
     def step(*args):
-        return subprocess.run([sys.executable, "-m", *args], cwd=maggot, check=False).returncode
+        return subprocess.run([sys.executable, "-m", *args], cwd=maggot, env=quiet, check=False).returncode
 
     data, out = WORK / "data", WORK / "out"
     stage("самопроверка бенча: эталоны собираются и проходят, мусор не засчитан — иначе судье верить нельзя")
