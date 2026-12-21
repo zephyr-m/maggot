@@ -17,15 +17,57 @@ from unsloth.chat_templates import get_chat_template, train_on_responses_only
 # isort: split
 import argparse
 import json
+import math
 import shutil
+import time
 from pathlib import Path
 
+import torch
 from datasets import load_dataset
+from transformers import TrainerCallback
 from trl import SFTConfig, SFTTrainer
 
 from saltic_coder.bench import run as bench
 
 USER_TURN, MODEL_TURN = "<|turn>user\n", "<|turn>model\n"  # разметка шаблона gemma-4
+BATCH, ACCUM = 1, 8
+STAGES = 6
+T0 = time.time()
+
+
+def stage(n, title, why):
+    """Шапка этапа в лог: что делаем и зачем — лог читается как учебник, а не как шум."""
+    print(
+        f"\n{'═' * 72}\nЭТАП {n}/{STAGES} · {title}  (с начала {(time.time() - T0) / 60:.1f} мин)", flush=True
+    )
+    print(f"  зачем: {why}\n{'═' * 72}", flush=True)
+
+
+def note(text):
+    print(f"  · {text}", flush=True)
+
+
+LEGEND = """  как читать строки обучения:
+  · loss — насколько модель ошибается, угадывая следующий токен ответа. Падает — учится.
+  · eval_loss — то же на отложенных файлах, которых она не видела. Это честная оценка.
+  · loss падает, а eval_loss растёт — переобучение: модель зубрит, а не понимает.
+  · grad_norm — сила шага; резкие скачки до сотен — обучение может сорваться.
+  · learning_rate — размер шага: сначала разгон (warmup), потом плавно вниз (cosine)."""
+
+
+class StepLog(TrainerCallback):
+    """Строка в лог на каждую запись trainer: шаг из всех, loss, сколько осталось.
+
+    Полоса tqdm в лог Kaggle не попадает (не терминал): без этого обучение молчит часами."""
+
+    def __init__(self):
+        self.start = time.time()
+
+    def on_log(self, args, state, control, logs=None, **_kwargs):  # подпись TrainerCallback
+        done, total = state.global_step, state.max_steps or 1
+        left = (time.time() - self.start) / max(done, 1) * (total - done) / 60
+        shown = {k: round(v, 4) if isinstance(v, float) else v for k, v in (logs or {}).items()}
+        print(f"шаг {done}/{total} · осталось ~{left:.0f} мин · {json.dumps(shown)}", flush=True)
 
 
 def make_generate(model, tokenizer, temperature=0.7, max_new_tokens=1024):
@@ -72,6 +114,12 @@ def dataset(tokenizer, data):
 
 def train(model, tokenizer, ds, a):
     ckpt = a.out / "checkpoints"
+    steps = math.ceil(len(ds["train"]) / (BATCH * ACCUM) * a.epochs)
+    note(f"шагов: {steps} (пример за раз: {BATCH}, копим {ACCUM} → один шаг на {BATCH * ACCUM} примеров)")
+    note(f"чекпоинт и проверка на eval — каждые {a.save_steps} шагов")
+    resumed = sorted(ckpt.glob("checkpoint-*"))
+    if resumed:
+        note(f"продолжаю с {resumed[-1].name}")
     trainer = SFTTrainer(
         model=model,
         tokenizer=tokenizer,
@@ -80,11 +128,12 @@ def train(model, tokenizer, ds, a):
         args=SFTConfig(
             dataset_text_field="text",
             max_length=a.max_seq,
-            per_device_train_batch_size=1,
-            gradient_accumulation_steps=8,
+            per_device_train_batch_size=BATCH,
+            gradient_accumulation_steps=ACCUM,
             num_train_epochs=a.epochs,
             learning_rate=a.lr,
-            warmup_ratio=0.03,
+            # transformers переименовал warmup_ratio в warmup_steps: 3 % шагов считаем сами
+            warmup_steps=max(1, math.ceil(steps * 0.03)),
             lr_scheduler_type="cosine",
             optim="adamw_8bit",
             weight_decay=0.001,
@@ -97,11 +146,13 @@ def train(model, tokenizer, ds, a):
             output_dir=str(ckpt),
             seed=3407,
             report_to="none",
+            disable_tqdm=True,  # ход — строками StepLog
         ),
+        callbacks=[StepLog()],
     )
     # учим только ответы: задача и контекст файла в loss не идут
     trainer = train_on_responses_only(trainer, instruction_part=USER_TURN, response_part=MODEL_TURN)
-    return trainer.train(resume_from_checkpoint=any(ckpt.glob("checkpoint-*")))
+    return trainer.train(resume_from_checkpoint=bool(resumed))
 
 
 def main(argv=None):
@@ -123,12 +174,24 @@ def main(argv=None):
     a.out.mkdir(parents=True, exist_ok=True)
     judge = {"saltic_home": a.saltic_home, "n": a.bench_n, "k": a.bench_n}
 
+    stage(1, f"загрузка {a.model}", "базовая модель; в 4 битах (QLoRA) она влезает в видеокарту Kaggle")
+    gpu = torch.cuda.get_device_properties(0)
+    note(f"видеокарта: {gpu.name}, {gpu.total_memory / 2**30:.1f} ГБ; bf16: {torch.cuda.is_bf16_supported()}")
     model, tokenizer = FastModel.from_pretrained(
         model_name=a.model, dtype=None, max_seq_length=a.max_seq, load_in_4bit=not a.full_precision
     )
     tokenizer = get_chat_template(tokenizer, chat_template="gemma-4")  # без режима размышлений
+    note(f"занято памяти видеокарты: {torch.cuda.memory_allocated() / 2**30:.1f} ГБ")
+
+    stage(2, "бенч до обучения", "точка отсчёта: что модель умеет на Saltic, пока его не видела")
+    note(f"{a.bench_n} ответа на задачу; судья — компилятор Saltic и вывод программы")
     bench(make_generate(model, tokenizer), a.compiler, report=a.out / "bench_before.json", **judge)
 
+    stage(
+        3,
+        f"LoRA r={a.lora_r}",
+        "учим не всю модель, а маленькие добавки к её слоям: быстро и влезает в память",
+    )
     model = FastModel.get_peft_model(
         model,
         finetune_vision_layers=False,
@@ -142,14 +205,29 @@ def main(argv=None):
         use_gradient_checkpointing="unsloth",
         random_state=3407,
     )
-    stats = train(model, tokenizer, dataset(tokenizer, a.data), a)
-    (a.out / "train_stats.json").write_text(json.dumps(stats.metrics, indent=2), encoding="utf-8")
+    model.print_trainable_parameters()
 
+    stage(4, "данные", "пары «задача → код на Saltic» из твоих репозиториев, в шаблоне чата модели")
+    ds = dataset(tokenizer, a.data)
+    note(f"train: {len(ds['train'])} примеров, eval: {len(ds['eval'])} (eval — файлы, которых нет в train)")
+    note("пример (начало):\n" + ds["train"][0]["text"][:600])
+
+    stage(5, "обучение", "модель видит задачу и учится выдавать ответ; loss считается только по ответу")
+    print(LEGEND, flush=True)
+    stats = train(model, tokenizer, ds, a)
+    (a.out / "train_stats.json").write_text(json.dumps(stats.metrics, indent=2), encoding="utf-8")
+    note(f"итог обучения: {json.dumps(stats.metrics)}")
+
+    stage(6, "бенч после и сохранение", "сравнить с этапом 2 и выгрузить модель для дома (GGUF, 4 бита)")
     bench(make_generate(model, tokenizer), a.compiler, report=a.out / "bench_after.json", **judge)
     model.save_pretrained(a.out / "lora")
     tokenizer.save_pretrained(a.out / "lora")
+    note("адаптер LoRA сохранён; собираю GGUF — это llama.cpp, займёт минут 10")
     model.save_pretrained_gguf(str(a.out / "gguf"), tokenizer, quantization_method=a.quant)
     shutil.copy(a.data / "stats.json", a.out / "data_stats.json")
+    for f in sorted(a.out.rglob("*.gguf")):
+        note(f"{f.name}: {f.stat().st_size / 2**30:.2f} ГБ")
+    note(f"готово за {(time.time() - T0) / 60:.0f} мин")
 
 
 if __name__ == "__main__":
