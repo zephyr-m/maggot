@@ -67,7 +67,7 @@ override-dependencies = ["torch; sys_platform == 'never'"]
 [tool.vulture]
 # Живой код + тесты; архив archive/ v0–v4 заморожен и не проверяется.
 paths = ["worlds", "spine", "parent", "heads", "milestones", "ultrasound", "runs", "prereg", "tests", "kaggle",
-         "tools", "saltic_coder", "vulture_whitelist.py"]
+         "tools", "vulture_whitelist.py"]
 min_confidence = 60
 exclude = ["runs/out"]  # прогоны и кэш мозгов (runs/brains.py), не код
 
@@ -131,7 +131,7 @@ exclude = ["milestones/thresholds.py"]
 max_lines = 512          # модуль не длиннее
 max_children = 8         # у узла не больше детей
 packages = ["worlds", "spine", "parent", "heads", "milestones", "ultrasound", "runs", "prereg"]
-extra_nodes = ["tests", "saltic_coder"]  # узлы без паспорта: только длина и дети
+extra_nodes = ["tests"]  # узлы без паспорта: только длина и дети
 
 [tool.archcheck.map]     # карта модулей: строка на пакет и подпакет (правило 4)
 file = "spec/architecture_trunk_and_branches.md"

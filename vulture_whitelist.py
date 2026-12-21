@@ -13,7 +13,6 @@ _.friction  # pymunk.Shape.friction (worlds/prenatal/physics2d.py, worlds/scenes
 metadata  # gymnasium.Env.metadata (worlds/prenatal/womb_env.py)
 _.action_space  # gymnasium.Env (worlds/prenatal/womb_env.py)
 _.observation_space  # gymnasium.Env (worlds/prenatal/womb_env.py)
-_.on_log  # transformers.TrainerCallback (saltic_coder/train.py, ZEP-151)
 options  # gymnasium.Env.reset(seed, options) (worlds/prenatal/womb_env.py)
 _.render  # gymnasium.Env.render (worlds/prenatal/womb_env.py)
 _.damping  # pymunk.Space.damping: читает Pymunk (worlds/postnatal/mobile.py)

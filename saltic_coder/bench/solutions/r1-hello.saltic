@@ -1,6 +1,0 @@
-use io
-
-program() {
-    io.show("привет, мир")
-    out none
-}
