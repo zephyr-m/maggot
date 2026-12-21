@@ -8,10 +8,13 @@ KAGGLE_KEY (секреты репозитория; workflow .github/workflows/sa
 
 import argparse
 import json
+import os
 import shutil
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -19,6 +22,58 @@ sys.path.insert(0, str(ROOT / "tools"))
 import kaggle_run  # noqa: E402
 
 SLUG = "saltic-coder"
+EVERY = 600  # с между обновлениями хода прогона на GitHub
+TAIL = 40  # строк лога Kaggle в обновлении
+
+
+class Progress:
+    """Ход прогона в задаче GitHub (ZEP-151): журнал шага Actions виден только после конца шага,
+    а задачу читают когда угодно. Одна задача на прогон, один комментарий, правится раз в EVERY с.
+    Нет GITHUB_TOKEN (запуск с машины) — молчит. Сбой GitHub прогон не роняет."""
+
+    def __init__(self, title, env=os.environ):
+        self.token, self.repo = env.get("GITHUB_TOKEN"), env.get("GITHUB_REPOSITORY")
+        self.issue = self.comment = None
+        self.last = 0.0
+        if self.token and self.repo:
+            run = (
+                f"{env.get('GITHUB_SERVER_URL', '')}/{self.repo}/actions/runs/{env.get('GITHUB_RUN_ID', '')}"
+            )
+            made = self._api("POST", "issues", {"title": title, "body": f"Прогон: {run}", "labels": [SLUG]})
+            self.issue = made and made["number"]
+
+    def _api(self, method, path, body):
+        req = urllib.request.Request(
+            f"https://api.github.com/repos/{self.repo}/{path}",
+            data=json.dumps(body).encode(),
+            method=method,
+            headers={"Authorization": f"Bearer {self.token}", "Accept": "application/vnd.github+json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return json.load(resp)
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            print(f"::warning::ход прогона на GitHub не записан: {e}", flush=True)
+            return None
+
+    def __call__(self, status, log, force=False):
+        if not self.issue or (not force and time.time() - self.last < EVERY):
+            return
+        self.last = time.time()
+        tail = "\n".join(log.strip().splitlines()[-TAIL:])[-60000:]
+        body = {
+            "body": f"**{status.strip() or '…'}** · {time.strftime('%H:%M UTC', time.gmtime())}\n\n```\n{tail}\n```"
+        }
+        if self.comment:
+            self._api("PATCH", f"issues/comments/{self.comment}", body)
+        else:
+            made = self._api("POST", f"issues/{self.issue}/comments", body)
+            self.comment = made and made["id"]
+
+    def close(self, ok):
+        if self.issue:
+            reason = "completed" if ok else "not_planned"
+            self._api("PATCH", f"issues/{self.issue}", {"state": "closed", "state_reason": reason})
 
 
 def kernel(ref, work, train_args=""):
@@ -61,12 +116,16 @@ def main(argv=None):
     work = a.out / "kernel"
     shutil.rmtree(work, ignore_errors=True)
     kid = kernel(a.ref, work, a.train_args)
+    progress = Progress(
+        f"saltic-coder: обучение на Kaggle, {a.ref}, {time.strftime('%d.%m %H:%M UTC', time.gmtime())}"
+    )
     kaggle_run._kaggle("kernels", "push", "-p", str(work), "--accelerator", kaggle_run.ACCELERATOR)
-    status = kaggle_run._wait(kid, time.time() + a.hours * 3600)
+    status = kaggle_run._wait(kid, time.time() + a.hours * 3600, on_poll=progress)
     kaggle_run._kaggle("kernels", "output", kid, "-p", str(a.out))
     # лог ноутбука — в артефакт целиком, хвост — в аннотацию: ошибку видно без захода на Kaggle
     log = subprocess.run(["kaggle", "kernels", "logs", kid], capture_output=True, text=True, check=False)
     (a.out / "kaggle.log").write_text(log.stdout, encoding="utf-8")
+    progress(status, log.stdout, force=True)
     seen = summary(a.out)
     for name, s in seen.items():
         kaggle_run._note("notice", f"бенч {name}: {json.dumps(s, ensure_ascii=False)}")
@@ -76,7 +135,9 @@ def main(argv=None):
         kaggle_run._note(
             "error", f"Kaggle: {kid} не дошёл до бенча после обучения ({why}); хвост лога:\n{tail}"
         )
+        progress.close(ok=False)
         sys.exit(1)
+    progress.close(ok=True)
 
 
 if __name__ == "__main__":
