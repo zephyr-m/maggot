@@ -9,6 +9,7 @@ KAGGLE_KEY (секреты репозитория; workflow .github/workflows/sa
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,27 @@ import kaggle_run  # noqa: E402
 SLUG = "saltic-coder"
 EVERY = 600  # с между обновлениями хода прогона на GitHub
 TAIL = 40  # строк лога Kaggle в обновлении
+
+
+CARET = re.compile(r"\^([@-_])")  # байты 0x80–0x9F Kaggle печатает «шапкой»: 0x88 → «^H»
+
+
+def unmangle(text):
+    """Поток `kaggle kernels logs --follow` читает UTF-8 как latin-1 («шаг» → «Ñ^HÐ°Ð³»), а управляющие
+    байты 0x80–0x9F печатает как ^X. Возвращаем байты как были и читаем UTF-8 построчно;
+    строка не разобралась — оставляем как есть."""
+    fixed = []
+    for line in text.split("\n"):
+        raw = (
+            CARET.sub(lambda m: chr(0x40 + ord(m.group(1))), line)
+            if "Ð" in line or "Ñ" in line or "â" in line
+            else line
+        )
+        try:
+            fixed.append(raw.encode("latin-1").decode("utf-8"))
+        except (UnicodeEncodeError, UnicodeDecodeError):
+            fixed.append(line)
+    return "\n".join(fixed)
 
 
 class Progress:
@@ -85,7 +107,7 @@ class Progress:
         self.last = time.time()
         live = getattr(self, "live", None)
         if live and live.exists() and live.stat().st_size and not log.strip():
-            log = live.read_text(encoding="utf-8", errors="replace")
+            log = unmangle(live.read_text(encoding="utf-8", errors="replace"))
         tail = "\n".join(log.strip().splitlines()[-TAIL:])[-60000:]
         body = {
             "body": f"**{status.strip() or '…'}** · {time.strftime('%H:%M UTC', time.gmtime())}\n\n```\n{tail}\n```"
