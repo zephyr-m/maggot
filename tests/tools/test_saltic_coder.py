@@ -146,3 +146,12 @@ def test_attach_watches_without_push(tmp_path, monkeypatch):
     launch.main(["--attach", "2", "--out", str(tmp_path)])
     assert not [c for c in calls if c[:2] == ("kernels", "push")]
     assert ("kernels", "output", "zephyrmuldash/saltic-coder/2") in [c[:3] for c in calls]
+
+
+def test_live_log_mojibake_is_undone():
+    # Given поток Kaggle прочитал UTF-8 как latin-1, When хвост идёт в задачу, Then русский текст читается.
+    assert launch.unmangle("шаг 80/557 · осталось".encode().decode("latin-1")) == "шаг 80/557 · осталось"
+    assert launch.unmangle("уже нормальный текст") == "уже нормальный текст"
+    # управляющие байты Kaggle печатает «шапкой»: так «шаг» и пришёл в задачу на самом деле
+    assert launch.unmangle("Ñ^HÐ°Ð³ 90/557 Â· Ð¾Ñ^AÑ^BÐ°Ð»Ð¾Ñ^AÑ^L") == "шаг 90/557 · осталось"
+    assert launch.unmangle("x ^H y") == "x ^H y"
