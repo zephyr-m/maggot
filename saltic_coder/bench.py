@@ -33,9 +33,13 @@ NOISE = ("архитектор", "toolchain")  # советы и ход сбор
 
 
 def extract_code(text):
-    """Код из первого блока ```saltic```; блока нет — весь ответ."""
+    """Код из первого блока ```saltic```; блок не закрыт (ответ оборвался по длине) — всё после
+    открывающих кавычек; блока нет — весь ответ."""
     m = FENCE.search(text)
-    return (m.group(1) if m else text).strip() + "\n"
+    if m:
+        return m.group(1).strip() + "\n"
+    opened = re.match(r"\s*```(?:saltic)?[ \t]*\n", text)
+    return (text[opened.end() :] if opened else text).strip() + "\n"
 
 
 def normalize(out):
