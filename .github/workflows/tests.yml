@@ -56,7 +56,30 @@ jobs:
           bash <(curl -sSfL https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash) 1.7.12
           ./actionlint -color
 
+  # Что тронул PR (ZEP-151): только saltic_coder — тесты мозга не нужны, его тесты идут в job saltic.
+  changes:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      brain: ${{ steps.filter.outputs.brain }}
+    steps:
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
+        id: filter
+        with:
+          predicate-quantifier: every  # файл «мозга» — тот, что не попал ни в одно исключение
+          filters: |
+            brain:
+              - '**'
+              - '!saltic_coder/**'
+              - '!tests/tools/test_saltic_coder.py'
+              - '!.github/workflows/saltic-coder.yml'
+
   pytest:
+    needs: changes
+    # пропуск засчитывается как зелёный (обязательная проверка, сторож — ZEP-151); не PR — всегда
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || needs.changes.outputs.brain == 'true') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -105,8 +128,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: tools/saltic/smoke.sh
-      # бенч saltic_coder (ZEP-151): эталоны зелёные, кривой и неверный код не засчитан
+      # бенч saltic_coder (ZEP-151): эталоны зелёные, кривой и неверный код не засчитан; его тесты — здесь же, за секунды
       - run: python3 -m saltic_coder.bench --self-test --compiler "$(tools/install_saltic.sh)"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q pytest && python -m pytest -q -p no:cacheprovider tests/tools/test_saltic_coder.py
 
   # Тяжёлое: вехи на 3 отложенных сидах, SB3, стадия 1, v4, УЗИ, рождение 2.0 (~30 мин на сид).
   # Для мержа НЕ обязательно: мерж по быстрым lint + pytest. Запуск: каждую ночь, вручную

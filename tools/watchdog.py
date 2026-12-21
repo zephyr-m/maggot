@@ -75,13 +75,13 @@ def diagnose(pr, check, head_time, now):
     if state == "behind":
         return Plan(update_branch=True, kick=True)
     age = now - head_time
-    if check is None or check["conclusion"] in ("cancelled", "skipped", "stale"):
+    if check is None or check["conclusion"] in ("cancelled", "stale"):
         return Plan(kick=age >= KICK_AFTER, stuck="no_ci" if age >= STUCK_AFTER else None)
     if check["status"] != "completed":
         hung = now - (when(check["started_at"]) or head_time) >= HUNG_AFTER
         return Plan(cancel_hung=hung, kick=hung)
     waited = now - when(check["completed_at"]) >= STUCK_AFTER
-    if check["conclusion"] != "success":
+    if check["conclusion"] not in ("success", "skipped"):  # skipped — PR не трогает мозг (ZEP-151)
         return Plan(stuck="red" if waited else None)
     if not waited:
         return Plan()
