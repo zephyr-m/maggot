@@ -64,6 +64,8 @@ def test_broken_code_never_reaches_dataset(tmp_path, monkeypatch):
 def test_code_taken_from_fence():
     assert bench.extract_code("вот:\n```saltic\nuse io\n```\nвсё") == "use io\n"
     assert bench.extract_code("use io") == "use io\n"
+    # ответ оборвался по длине, закрывающих кавычек нет — компилятор не должен видеть ```
+    assert bench.extract_code("```saltic\nuse io\nuse io") == "use io\nuse io\n"
 
 
 def test_pass_at_k():

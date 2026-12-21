@@ -187,6 +187,7 @@ def main(argv=None):
     ap.add_argument("--save-steps", type=int, default=100)
     ap.add_argument("--bench-n", type=int, default=4)
     ap.add_argument("--quant", default="q4_k_m")
+    ap.add_argument("--gguf-tmp", dest="gguf_tmp", type=Path, default=Path("/kaggle/temp/gguf"))
     a = ap.parse_args(argv)
     a.out.mkdir(parents=True, exist_ok=True)
     judge = {"saltic_home": a.saltic_home, "n": a.bench_n, "k": a.bench_n}
@@ -239,9 +240,16 @@ def main(argv=None):
     bench(make_generate(model, tokenizer), a.compiler, report=a.out / "bench_after.json", **judge)
     model.save_pretrained(a.out / "lora")
     tokenizer.save_pretrained(a.out / "lora")
-    note("адаптер LoRA сохранён; собираю GGUF — это llama.cpp, займёт минут 10")
-    model.save_pretrained_gguf(str(a.out / "gguf"), tokenizer, quantization_method=a.quant)
     shutil.copy(a.data / "stats.json", a.out / "data_stats.json")
+    note("адаптер LoRA сохранён; собираю GGUF — это llama.cpp, займёт минут 10")
+    # Экспорт пишет 16-битную копию, f16 GGUF и только потом q4 — ~21 ГБ разом, а в /kaggle/working
+    # их 19 (прогон версии 2 упал на этом). Собираем на временном диске, в вывод — только итоговый файл.
+    shutil.rmtree(a.out / "checkpoints", ignore_errors=True)  # обучение кончилось, место нужнее
+    model.save_pretrained_gguf(str(a.gguf_tmp), tokenizer, quantization_method=a.quant)
+    (a.out / "gguf").mkdir(exist_ok=True)
+    for f in a.gguf_tmp.rglob("*.gguf"):
+        if a.quant.lower() in f.name.lower():
+            shutil.move(f, a.out / "gguf" / f.name)
     for f in sorted(a.out.rglob("*.gguf")):
         note(f"{f.name}: {f.stat().st_size / 2**30:.2f} ГБ")
     note(f"готово за {(time.time() - T0) / 60:.0f} мин")
